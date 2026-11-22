@@ -10,7 +10,7 @@ import { useState } from 'react'
 import {
   LayoutDashboard, TrendingUp, Activity, Shield,
   Settings as SettingsIcon, FileText, Zap, FlaskConical,
-  PanelLeftClose, PanelLeftOpen, Menu, X
+  Database, PanelLeftClose, PanelLeftOpen, Menu, X
 } from 'lucide-react'
 import Dashboard from './pages/Dashboard'
 import Trades from './pages/Trades'
@@ -28,6 +28,7 @@ import InstrumentCatalog from './pages/InstrumentCatalog'
 import PaperTrades from './pages/PaperTrades'
 import Scanner from './pages/Scanner'
 import QuickTest from './pages/QuickTest'
+import Data from './pages/Data'
 
 const TOOLS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -35,6 +36,7 @@ const TOOLS = [
   { to: '/trades',   label: 'Deriv History', icon: TrendingUp  },
   { to: '/signals',  label: 'Deriv Signals', icon: Activity    },
   { to: '/backtest', label: 'Full Strategy Lab', icon: FlaskConical },
+  { to: '/data', label: 'CSV Data', icon: Database },
   { to: '/analyze', label: 'Analyze assets', icon: FlaskConical },
   { to: '/scanner', label: 'Forward scanner', icon: Activity },
   { to: '/paper-trades', label: 'Paper trades', icon: FlaskConical },
@@ -174,6 +176,7 @@ export default function App() {
             <Route path="/trades"   element={<Trades />} />
             <Route path="/signals"  element={<Signals />} />
             <Route path="/backtest" element={<Backtest />} />
+            <Route path="/data" element={<Data />} />
             <Route path="/analyze" element={<Analyze />} />
             <Route path="/scanner" element={<Scanner />} />
             <Route path="/paper-trades" element={<PaperTrades />} />

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { 
+import {
   Play, FlaskConical, Check, X,
-  TrendingUp, BarChart3, History, Layers
+  TrendingUp, BarChart3, History, Layers, Database
 } from 'lucide-react';
 import { api } from '../api/client';
 import {
@@ -35,6 +35,8 @@ export default function Backtest() {
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<any[]>([]);
   const [recentRuns, setRecentRuns] = useState<any[]>([]);
+  const [datasets, setDatasets] = useState<any[]>([]);
+  const [datasetId, setDatasetId] = useState('');
 
   const fetchRecentRuns = async () => {
     try {
@@ -45,10 +47,32 @@ export default function Backtest() {
     }
   };
 
+  const fetchDatasets = async () => {
+    try {
+      const data = await api.get('/api/csv-data/datasets?limit=200') as any;
+      setDatasets(data.datasets || []);
+    } catch (err) {
+      console.error('Failed to fetch CSV datasets', err);
+    }
+  };
+
   useEffect(() => {
     const timer = window.setTimeout(() => void fetchRecentRuns(), 0)
     return () => window.clearTimeout(timer)
   }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void fetchDatasets(), 0)
+    return () => window.clearTimeout(timer)
+  }, []);
+
+  const selectedDataset = datasets.find((d: any) => d.id === datasetId) || null;
+
+  const tfSecondsToLabel = (s: number) =>
+    s % 86400 === 0 ? `D${s / 86400}` : s % 3600 === 0 ? `H${s / 3600}` : `M${s / 60}`;
+
+  const effectiveSymbols = selectedDataset ? [selectedDataset.symbol] : selectedSymbols;
+  const effectiveTimeframe = selectedDataset ? tfSecondsToLabel(selectedDataset.timeframe) : timeframe;
 
   const toggleStrategy = (id: string) => {
     setSelectedStrategies(prev => ({ ...prev, [id]: !prev[id] }));
@@ -61,16 +85,17 @@ export default function Backtest() {
   };
 
   const runBacktest = async () => {
-    if (selectedSymbols.length === 0) return;
+    if (effectiveSymbols.length === 0) return;
     setLoading(true);
     try {
-      const payload = {
-        symbols: selectedSymbols,
-        timeframe,
+      const payload: any = {
+        symbols: effectiveSymbols,
+        timeframe: effectiveTimeframe,
         days,
         min_confluence: minConfluence,
         ...selectedStrategies
       };
+      if (selectedDataset) payload.dataset_id = selectedDataset.id;
       const data = await api.post('/api/backtest/run', payload) as any[];
       setResults(data);
       fetchRecentRuns();
@@ -96,9 +121,9 @@ export default function Backtest() {
         </div>
         <button
           onClick={runBacktest}
-          disabled={loading || selectedSymbols.length === 0}
+          disabled={loading || effectiveSymbols.length === 0}
           className={`flex items-center gap-2 px-6 py-2.5 rounded-lg font-semibold transition-all ${
-            loading || selectedSymbols.length === 0
+            loading || effectiveSymbols.length === 0
               ? 'bg-slate-700 text-slate-500 cursor-not-allowed'
               : 'bg-cyan-500 hover:bg-cyan-400 text-slate-900 shadow-lg shadow-cyan-500/20'
           }`}
@@ -146,13 +171,45 @@ export default function Backtest() {
             </div>
           </div>
 
+          {/* Data Source */}
+          <div className="bg-slate-800 border border-slate-700 rounded-xl p-5 shadow-sm">
+            <h2 className="text-sm font-bold text-slate-300 uppercase tracking-wider mb-4 flex items-center gap-2">
+              <Database className="w-4 h-4 text-cyan-400" />
+              Data Source
+            </h2>
+            <select
+              value={datasetId}
+              onChange={e => setDatasetId(e.target.value)}
+              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 outline-none focus:border-cyan-500"
+            >
+              <option value="">Deriv (auto-backfill)</option>
+              {datasets.map((d: any) => (
+                <option key={d.id} value={d.id}>
+                  {d.name} — {d.symbol} {tfSecondsToLabel(d.timeframe)} ({d.row_count.toLocaleString()} rows)
+                </option>
+              ))}
+            </select>
+            {selectedDataset ? (
+              <p className="text-[11px] text-slate-400 mt-2">
+                Using uploaded dataset <span className="text-cyan-400">{selectedDataset.symbol}</span>{' '}
+                {tfSecondsToLabel(selectedDataset.timeframe)}:{' '}
+                {new Date(selectedDataset.first_ts).toLocaleString()} → {new Date(selectedDataset.last_ts).toLocaleString()}.
+                Assets and lookback below are overridden by the dataset.
+              </p>
+            ) : (
+              <p className="text-[11px] text-slate-500 mt-2">
+                Upload more historical CSV files on the <a href="/data" className="text-cyan-400 hover:underline">CSV Data</a> page.
+              </p>
+            )}
+          </div>
+
           {/* Symbols */}
           <div className="bg-slate-800 border border-slate-700 rounded-xl p-5 shadow-sm">
             <h2 className="text-sm font-bold text-slate-300 uppercase tracking-wider mb-4 flex items-center gap-2">
               <TrendingUp className="w-4 h-4 text-cyan-400" />
               Assets to Include
             </h2>
-            <div className="flex flex-wrap gap-2">
+            <div className={`flex flex-wrap gap-2 ${selectedDataset ? 'opacity-40 pointer-events-none' : ''}`}>
               {SYMBOLS.map(symbol => (
                 <button
                   key={symbol}
@@ -209,7 +266,12 @@ export default function Backtest() {
                     </div>
                     <div>
                       <h3 className="font-bold text-white text-lg">{res.symbol} Analysis</h3>
-                      <p className="text-xs text-slate-500">Backtest Period: {days} days · Timeframe: {timeframe}</p>
+                      <p className="text-xs text-slate-500">
+                        {selectedDataset
+                          ? <>Dataset: {selectedDataset.name} · {new Date(selectedDataset.first_ts).toLocaleDateString()} → {new Date(selectedDataset.last_ts).toLocaleDateString()}</>
+                          : `Backtest Period: ${days} days`}
+                        {' · '}Timeframe: {effectiveTimeframe}
+                      </p>
                     </div>
                   </div>
                   <div className="text-right">

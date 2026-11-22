@@ -345,6 +345,33 @@ class Candle(Base):
                 f"O={self.open} H={self.high} L={self.low} C={self.close}>")
 
 
+class CsvDataset(Base):
+    """
+    Inventory of user-uploaded OHLCV CSV datasets. The candle rows themselves
+    are upserted into the `candles` table under the dataset's symbol/timeframe;
+    this table records who uploaded what, when, and over which time range so
+    imports can be listed, audited, and (optionally) purged.
+    """
+    __tablename__ = "csv_datasets"
+
+    id               = Column(String(36), primary_key=True)
+    name             = Column(String(128), nullable=False)
+    symbol           = Column(String(32), nullable=False, index=True)
+    timeframe        = Column(Integer, nullable=False)          # seconds: 60, 300, ...
+    row_count        = Column(Integer, nullable=False, default=0)
+    duplicate_rows   = Column(Integer, nullable=False, default=0)  # deduped within the file
+    first_ts         = Column(DateTime, nullable=False)         # naive UTC candle-open time
+    last_ts          = Column(DateTime, nullable=False)
+    source_filename  = Column(String(256), nullable=False, default="")
+    notes            = Column(Text, nullable=False, default="")
+    created_by_role  = Column(String(32), nullable=False, default="")
+    created_at       = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+    def __repr__(self) -> str:
+        return (f"<CsvDataset {self.name} {self.symbol} {self.timeframe}s "
+                f"{self.row_count} rows")
+
+
 # ─── Liquidity Zones ──────────────────────────────────────────────────────────
 
 class LiquidityZone(Base):

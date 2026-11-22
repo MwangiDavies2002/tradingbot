@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.session import get_db
 from app.database.models import BacktestResult, Candle as DbCandle, User
+from app.database.models import CsvDataset as DbCsvDataset
 from app.api.security import get_current_user
 from app.core.engine.signal_engine import SignalEngine, EngineConfig
 from app.backtesting.backtest_engine import BacktestEngine
@@ -225,8 +226,35 @@ async def load_candles_for_symbol(
     ]
 
 
+async def load_candles_for_dataset(db: AsyncSession, dataset) -> List[DetectorCandle]:
+    """Load candles covered by an uploaded CSV dataset (its recorded time range)."""
+    stmt = (
+        select(DbCandle)
+        .where(DbCandle.symbol == dataset.symbol, DbCandle.timeframe == dataset.timeframe,
+               DbCandle.ts >= dataset.first_ts, DbCandle.ts <= dataset.last_ts)
+        .order_by(DbCandle.ts.asc())
+    )
+    res = await db.execute(stmt)
+    rows = res.scalars().all()
+    if not rows:
+        raise ValueError("Dataset candles are no longer in the database (purged?)")
+    return [
+        DetectorCandle(
+            timestamp=int(row.ts.timestamp()),
+            open=float(row.open),
+            high=float(row.high),
+            low=float(row.low),
+            close=float(row.close),
+            volume=float(row.volume or 0),
+        )
+        for row in rows
+    ]
+
+
 class BacktestRequest(BaseModel):
     data_source: Literal['deriv', 'mt5'] = 'deriv'
+    dataset_id: Optional[str] = Field(None, max_length=64,
+                                      description="Uploaded CSV dataset to run against (overrides data_source)")
     symbols: List[str] = Field(..., min_length=1, max_length=1, description="One pair/instrument per run")
     timeframe: str = "M5"
     days: int = Field(7, ge=1, le=90)
@@ -299,12 +327,24 @@ async def run_backtest(
         raise HTTPException(422, "Python SMT requires comparison-market history, which is unavailable. Disable SMT or use TradingView with an explicit comparison symbol.")
     results = []
 
+    dataset = None
+    if req.dataset_id:
+        dataset = await db.get(DbCsvDataset, req.dataset_id)
+        if not dataset:
+            raise HTTPException(404, f"Uploaded dataset {req.dataset_id} not found")
+        if dataset.symbol != req.symbols[0]:
+            raise HTTPException(422, f"Dataset symbol mismatch: '{dataset.symbol}' (dataset) vs '{req.symbols[0]}'")
+        if dataset.timeframe != timeframe_to_seconds(req.timeframe):
+            raise HTTPException(422, f"Dataset timeframe mismatch: {dataset.timeframe}s (dataset) vs {req.timeframe}")
+
     try:
         # Fetch real historical data from Deriv and cache it, unless CSV was provided
         if req.news_only or any(v == "pine" for v in req.strategy_versions.values()):
             raise ValueError("News-only and Pine execution are not modeled by this Python backtest")
         mt5_candles = None
-        if req.data_source == 'mt5' and not req.csv_data:
+        if req.dataset_id:
+            pass  # candles come from the uploaded dataset's time range in the DB
+        elif req.data_source == 'mt5' and not req.csv_data:
             from app.api.routes.mt5 import get_runner, local_only
             local_only(request)
             mt5_candles = rows_to_candles(await asyncio.to_thread(get_runner(request).history, req.timeframe, req.days, req.symbols[0]))
@@ -313,7 +353,13 @@ async def run_backtest(
             await ensure_candles_for_symbols(req.symbols, tf_seconds, req.days)
 
         for symbol in req.symbols:
-            candles = mt5_candles if mt5_candles is not None else await load_candles_for_symbol(db, symbol, req.timeframe, req.days, req.csv_data)
+            if dataset is not None:
+                # Uploaded dataset path: read exactly the ingested time range.
+                if symbol != dataset.symbol:
+                    raise ValueError(f"Dataset symbol mismatch: '{dataset.symbol}' vs '{symbol}'")
+                candles = await load_candles_for_dataset(db, dataset)
+            else:
+                candles = mt5_candles if mt5_candles is not None else await load_candles_for_symbol(db, symbol, req.timeframe, req.days, req.csv_data)
             config = EngineConfig(
                 use_zscore=req.use_zscore,
                 use_bb=req.use_bb,
@@ -380,7 +426,9 @@ async def run_backtest(
                 feedback_json=getattr(report, "feedback", []),
 
                 params_json={**req.model_dump(exclude={"csv_data"}),
-                             "input_source": 'import' if req.csv_data else req.data_source,
+                             "input_source": ('dataset' if req.dataset_id
+                                              else 'import' if req.csv_data else req.data_source),
+                             "dataset_name": dataset.name if dataset is not None else None,
                              "provenance": report.metadata},
                 equity_curve_json=report.equity_curve,
                 trades_json=[
