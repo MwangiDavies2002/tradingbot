@@ -41,6 +41,9 @@ function DayCandles({ day }: { day: any }) {
   const y = (p: number) => Y(p).toFixed(1)
   const asianEnd = 8 * 60 // Berlin minutes (label window used by the engine)
   const breakoutIdx = ohlc.findIndex((c: any) => c.bt.slice(0, 19) === ev.breakout_ts_berlin?.slice(0, 19))
+  const retestIdx = ev.retest_ts ? ohlc.findIndex((c: any) => c.bt.slice(0, 19) === String(ev.retest_ts).slice(0, 19)) : -1
+  const onRetest = retestIdx >= 0 ? X(retestIdx) : null
+  const outcomeColor = COLORS[ev.outcome?.[0] as keyof typeof COLORS] ?? COLORS.D
   return (
     <div className="overflow-x-auto">
       <svg viewBox={`0 0 ${w + 2 * pad} 250`} width="100%" style={{ minWidth: 700, background: '#0f172a', borderRadius: 8 }} role="img" aria-label={`Candle chart ${day.date} with Asian range, breakout and outcome markers`}>
@@ -51,6 +54,12 @@ function DayCandles({ day }: { day: any }) {
           <line x1={X(breakoutIdx)} x2={X(breakoutIdx)} y1={0} y2={250} stroke={COLORS.breakout} strokeOpacity={0.5} strokeWidth={1} />
           <text x={X(breakoutIdx) + 3} y={14} fill={COLORS.breakout} fontSize={9}>{ev.outcome} {ev.breakout_direction > 0 ? '▲' : '▼'}</text>
         <title /> </>}
+        {onRetest !== null && <>
+          <line x1={onRetest} x2={onRetest} y1={0} y2={250} stroke={outcomeColor} strokeOpacity={0.7} strokeDasharray="2 2" strokeWidth={0.9}>
+            <title>{ev.outcome.startsWith('B_') ? 'Failed breakout: close back inside range' : 'Retest: boundary touched within tolerance'} · {String(ev.retest_ts).slice(5, 16)}</title>
+          </line>
+          <text x={onRetest + 3} y={26} fill={outcomeColor} fontSize={8}>{ev.outcome.startsWith('B_') ? 'failure' : 'retest'}</text>
+        </>}
         {ohlc.map((c: any, i: number) => {
           const up = c.close >= c.open
           const bx = X(i)
@@ -131,7 +140,7 @@ export default function AsianStudyView({ study, symbol }: { study: any; symbol: 
       </details>
       <details>
         <summary className="font-semibold cursor-pointer">Sample-day charts · Asian range, breakout and outcome ({Object.keys(sampleDays).length} representative days)</summary>
-        <p className="text-sm text-slate-400 mt-1">Hover any candle for OHLC and volume. Dashed blue = Asian range boundaries; gold = candle that closed outside the range (M1 close confirmation).</p>
+        <p className="text-sm text-slate-400 mt-1">Hover any candle for OHLC and volume. Dashed blue = Asian range boundaries; gold = candle that closed outside the range (M1 close confirmation); dashed coloured line = retest / failed-breakout close (coloured by outcome: cyan A continuation, pink B reversal).</p>
         {Object.entries(sampleDays).map(([outcome, day]: any) => <div key={outcome} className="mt-3"><p className="text-sm text-cyan-300">{outcome.replace(/_/g, ' ')} · {day.date} · dir {day.event?.breakout_direction > 0 ? 'long' : 'short'} · width {fmt(day.event?.range_width_atr, 2)}×ATR</p><DayCandles day={day} /></div>)}
       </details>
       <details>

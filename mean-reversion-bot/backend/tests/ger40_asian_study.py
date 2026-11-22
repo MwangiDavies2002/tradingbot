@@ -389,6 +389,24 @@ def _event_row(arrs, g, brk_i, hi, lo, mid, width, atr, a_n, buffer_ticks, retr_
     if outcome == "A_retest_continuation" and failed_j is not None and retest_j > failed_j:
         outcome, o_j = "D_inconclusive", o_j
         base["explanation"] = "retest and failure order ambiguous"
+    # §5: every classification carries a timestamped explanation + decisive measurements
+    if "explanation" not in base:
+        if outcome == "A_retest_continuation":
+            base["explanation"] = (
+                f"M1 close beyond buffered boundary at {bt[brk_i]}; boundary touched within "
+                f"retest tolerance {round(tol, 2)} pts at {bt[retest_j]} with no M1 close back "
+                f"inside the range core ({invalid}); continuation target {round(target, 1)} "
+                f"reached at {bt[o_j]} (resolution {round((bt[o_j] - bt[brk_i]).total_seconds() / 60, 1)} min)")
+        elif outcome == "B_reversal":
+            base["explanation"] = (
+                f"M1 close beyond buffered boundary at {bt[brk_i]}; breakout failed when an M1 "
+                f"candle closed back inside the range at {bt[failed_j]}; opposite boundary "
+                f"{round(rev_target, 1)} reached at {bt[o_j]} before the continuation target")
+        elif outcome == "C_no_retest_continuation":
+            base["explanation"] = (
+                f"M1 close beyond buffered boundary at {bt[brk_i]}; continuation target "
+                f"{round(target, 1)} reached at {bt[o_j]} before any touch of the retest zone "
+                f"(tolerance {round(tol, 2)} pts) — no retest occurred; classified separately, not a reversal")
     mfe_pts = (mfe - boundary) if direction == 1 else (boundary - mfe)
     mae_pts = (mae - boundary) if direction == 1 else (boundary - mae)
     base.update({
