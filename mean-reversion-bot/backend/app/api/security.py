@@ -15,6 +15,10 @@ async def get_current_user(
     db: AsyncSession = Depends(get_db),
     token: str | None = Depends(reusable_oauth2)
 ) -> User:
+    # Local development mode: matching protect_api, run credential-less as a
+    # local admin. Production keeps requiring a valid key/JWT.
+    if settings.ENVIRONMENT == "development":
+        return User(id=1, email="admin@local", hashed_password="", is_active=True)
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -90,6 +94,15 @@ async def protect_api(request: Request, call_next):
        request.url.path.startswith("/api/auth/login") or \
        request.url.path.startswith("/api/auth/register") or \
        request.method == "OPTIONS":
+        return await call_next(request)
+
+    # Local development mode: the frontend (AccessGate) runs credential-less
+    # as a local admin, so requiring a Bearer key here would 401 every page.
+    # Requests still arrive from loopback via the Vite proxy, and MT5
+    # controls additionally enforce their own local-only origin guard.
+    # Production keeps requiring a valid key/JWT.
+    if settings.ENVIRONMENT == "development":
+        request.state.role = "admin"
         return await call_next(request)
 
     auth_header = request.headers.get("authorization", "")

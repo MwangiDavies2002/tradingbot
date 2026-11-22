@@ -148,6 +148,16 @@ class Settings(BaseSettings):
 
     # ── Validators ────────────────────────────────────────────────────────────
 
+    @field_validator("DEBUG", mode="before")
+    @classmethod
+    def coerce_debug(cls, v):
+        # Shells that export opaque values like DEBUG=release used to crash
+        # startup with a pydantic ValidationError before uvicorn could bind.
+        # Anything that is not an affirmative boolean parses to False.
+        if isinstance(v, str):
+            return v.strip().lower() in {"1", "true", "yes", "on"}
+        return v
+
     @field_validator("ENVIRONMENT")
     @classmethod
     def validate_environment(cls, v: str) -> str:
