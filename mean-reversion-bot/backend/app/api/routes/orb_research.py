@@ -156,7 +156,11 @@ def _m5_resample_from_records(records):
     tr = pd.concat([g["high"] - g["low"], (g["high"] - prev).abs(),
                     (g["low"] - prev).abs()], axis=1).max(axis=1)
     g["atr"] = tr.rolling(14).mean()
-    g["bt"] = pd.to_datetime(g["time"], unit="s", utc=True).astype("datetime64[ns, UTC]").dt.tz_convert(tz)
+    g["ts_utc"] = pd.to_datetime(g["time"], unit="s", utc=True).astype("datetime64[ns, UTC]")
+    g["bt"] = g["ts_utc"].dt.tz_convert(tz)
+    # completion time of each M5 candle (open + 5 min, absolute UTC): required by
+    # the study's corrected atr_at() so forming candles are never read
+    g["comp"] = g["ts_utc"] + pd.Timedelta(minutes=5)
     return g.dropna(subset=["atr"]).reset_index(drop=True)
 
 

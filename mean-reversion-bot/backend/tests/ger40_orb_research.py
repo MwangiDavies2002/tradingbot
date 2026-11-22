@@ -116,11 +116,18 @@ def load_m1():
     return df, n_raw - len(df)
 
 
+M5_BAR_MIN = 5      # M5 candle length; bar stamped T (open time) covers [T, T+5min) UTC
+
+
 def load_m5_atr():
     r = np.load(ASIAN_CACHE / "M5.npy")
     df = pd.DataFrame(r).drop_duplicates(subset="time").sort_values("time").reset_index(drop=True)
-    df["bt"] = pd.to_datetime(df["time"], unit="s", utc=True).astype("datetime64[ns, UTC]") \
-        .dt.tz_convert(TZ)
+    df["ts_utc"] = pd.to_datetime(df["time"], unit="s", utc=True).astype("datetime64[ns, UTC]")
+    df["bt"] = df["ts_utc"].dt.tz_convert(TZ)
+    # Completion time of each M5 candle: the scheduled close of its [T, T+5min)
+    # window in absolute (UTC) time. atr_at() uses this so a decision strictly
+    # inside the candle can never see the forming bar's final H/L/C or ATR.
+    df["comp"] = df["ts_utc"] + pd.Timedelta(minutes=M5_BAR_MIN)
     prev = df["close"].shift(1)
     tr = pd.concat([df["high"] - df["low"], (df["high"] - prev).abs(),
                     (df["low"] - prev).abs()], axis=1).max(axis=1)
@@ -128,8 +135,28 @@ def load_m5_atr():
     return df.dropna(subset=["atr"]).reset_index(drop=True)
 
 
-def atr_at(m5, ts):
-    idx = m5["bt"].searchsorted(ts, side="right") - 1
+def atr_at(m5, ts, legacy=False):
+    """ATR of the most recently COMPLETED M5 candle at M1 decision time `ts`.
+
+    Completion semantics (verified in ger40_atr_alignment_audit.py): M5 stamps
+    are bar OPEN times; a candle stamped T covers [T, T+5min) UTC and its final
+    high/low/close (hence its ATR, which includes that candle's true range) is
+    only knowable at T+5min. `m5['comp']` carries that absolute completion
+    timestamp, so:
+      - a decision strictly inside the candle can NO LONGER access its ATR,
+      - the first M1 decision at/after T+5min CAN access it.
+    This is timestamp-based completion logic, NOT an arbitrary row shift; it
+    holds across session boundaries (times are absolute UTC seconds) and DST
+    transitions (comp is computed in UTC before any tz-localised comparison).
+    legacy=True reproduces the PRE-CORRECTION behaviour (bar open <= ts, which
+    exposed the still-forming candle for up to 4 of 5 minutes) solely so the
+    alignment audit can reproduce and diff the old baseline.
+    """
+    if legacy:
+        col, key = m5["bt"], ts
+    else:
+        col, key = m5["comp"], ts.tz_convert("UTC")
+    idx = col.searchsorted(key, side="right") - 1
     if idx < 0:
         return None
     return float(m5["atr"].iloc[idx])
@@ -1198,6 +1225,12 @@ def build_results():
                                  "finer precision)."),
             "point": POINT, "tick": TICK,
             "timezone": "Europe/Berlin (DST handled by tz-aware conversion)",
+            "atr_selection": ("M5 ATR at a decision minute = ATR of the most recently COMPLETED M5 "
+                              "candle (candle open stamp + 5 min, evaluated in absolute UTC time, "
+                              "so DST-safe). Correction of the M5 look-ahead defect found in the "
+                              "integrity audit: decisions strictly inside a forming M5 candle no "
+                              "longer see its final H/L/C/ATR. Pre-correction baseline preserved "
+                              "via atr_at(legacy=True)."),
             "cost_model": {
                 "scenarios_spread_pts": COST_SCENARIOS,
                 "slippage_ticks_per_fill": 1,
