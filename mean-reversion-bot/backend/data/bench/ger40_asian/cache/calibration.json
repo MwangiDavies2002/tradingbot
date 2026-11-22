@@ -1,0 +1,7 @@
+{
+  "estimated_server_offset_hours_vs_utc": 0,
+  "burst_hour_label_utc": 8,
+  "earliest_active_hour_label_utc": 0,
+  "method": "median M1 minute range by label-UTC hour; German cash open 09:00 Europe/Berlin is the anchor; remaining uncertainty \u00b130-60 min",
+  "note": "Deriv historical convention check only; holiday calendar remains unverified"
+}

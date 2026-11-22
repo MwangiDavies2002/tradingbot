@@ -1,0 +1,347 @@
+{
+ "protocol": "dev-only iteration; validation single pass; OOS read once; thresholds untouched",
+ "dev_width_tercile": 7.438727782974926,
+ "base_costs": {
+  "spread_price_pts": 8.8,
+  "slippage_price": 0.01,
+  "commission": null,
+  "commission_verified": false,
+  "historical_spread_verified": false
+ },
+ "dev": {
+  "A0_baseline": {
+   "sample": "development",
+   "strategy": "A0_baseline",
+   "trades": 30,
+   "expectancy_R": -1.531,
+   "profit_factor": 0.061,
+   "win_rate": 0.2,
+   "max_drawdown_R": 46.67,
+   "avg_R": -1.531,
+   "total_cost_pts": 264.6,
+   "by_direction": {
+    "long": {
+     "n": 9,
+     "sum_R": -19.73
+    },
+    "short": {
+     "n": 21,
+     "sum_R": -26.21
+    }
+   }
+  },
+  "B0_baseline": {
+   "sample": "development",
+   "strategy": "B0_baseline",
+   "trades": 90,
+   "expectancy_R": 0.132,
+   "profit_factor": 1.387,
+   "win_rate": 0.522,
+   "max_drawdown_R": 13.85,
+   "avg_R": 0.132,
+   "total_cost_pts": 793.8,
+   "by_direction": {
+    "long": {
+     "n": 54,
+     "sum_R": 9.68
+    },
+    "short": {
+     "n": 36,
+     "sum_R": 2.2
+    }
+   }
+  },
+  "A1_h1_trend": {
+   "sample": "development",
+   "strategy": "A1_h1_trend",
+   "trades": 30,
+   "expectancy_R": -1.531,
+   "profit_factor": 0.061,
+   "win_rate": 0.2,
+   "max_drawdown_R": 46.67,
+   "avg_R": -1.531,
+   "total_cost_pts": 264.6,
+   "by_direction": {
+    "long": {
+     "n": 9,
+     "sum_R": -19.73
+    },
+    "short": {
+     "n": 21,
+     "sum_R": -26.21
+    }
+   }
+  },
+  "A2_no_vol_exp": {
+   "sample": "development",
+   "strategy": "A2_no_vol_exp",
+   "trades": 15,
+   "expectancy_R": -1.385,
+   "profit_factor": 0.098,
+   "win_rate": 0.333,
+   "max_drawdown_R": 18.26,
+   "avg_R": -1.385,
+   "total_cost_pts": 132.3,
+   "by_direction": {
+    "long": {
+     "n": 6,
+     "sum_R": -12.84
+    },
+    "short": {
+     "n": 9,
+     "sum_R": -7.94
+    }
+   }
+  },
+  "A3_narrow_width": {
+   "sample": "development",
+   "strategy": "A3_narrow_width",
+   "trades": 12,
+   "expectancy_R": -1.666,
+   "profit_factor": 0.035,
+   "win_rate": 0.083,
+   "max_drawdown_R": 20.71,
+   "avg_R": -1.666,
+   "total_cost_pts": 105.8,
+   "by_direction": {
+    "long": {
+     "n": 3,
+     "sum_R": -6.89
+    },
+    "short": {
+     "n": 9,
+     "sum_R": -13.1
+    }
+   }
+  },
+  "A4_structural_stop": {
+   "sample": "development",
+   "strategy": "A4_structural_stop",
+   "trades": 30,
+   "expectancy_R": -1.64,
+   "profit_factor": 0.064,
+   "win_rate": 0.233,
+   "max_drawdown_R": 49.95,
+   "avg_R": -1.64,
+   "total_cost_pts": 264.6,
+   "by_direction": {
+    "long": {
+     "n": 9,
+     "sum_R": -24.42
+    },
+    "short": {
+     "n": 21,
+     "sum_R": -24.78
+    }
+   }
+  },
+  "A5_h1_struct": {
+   "sample": "development",
+   "strategy": "A5_h1_struct",
+   "trades": 30,
+   "expectancy_R": -1.64,
+   "profit_factor": 0.064,
+   "win_rate": 0.233,
+   "max_drawdown_R": 49.95,
+   "avg_R": -1.64,
+   "total_cost_pts": 264.6,
+   "by_direction": {
+    "long": {
+     "n": 9,
+     "sum_R": -24.42
+    },
+    "short": {
+     "n": 21,
+     "sum_R": -24.78
+    }
+   }
+  },
+  "B1_long_only": {
+   "sample": "development",
+   "strategy": "B1_long_only",
+   "trades": 0
+  },
+  "B2_2R_only": {
+   "sample": "development",
+   "strategy": "B2_2R_only",
+   "trades": 30,
+   "expectancy_R": 0.107,
+   "profit_factor": 1.293,
+   "win_rate": 0.433,
+   "max_drawdown_R": 5.37,
+   "avg_R": 0.107,
+   "total_cost_pts": 264.6,
+   "by_direction": {
+    "long": {
+     "n": 18,
+     "sum_R": 2.84
+    },
+    "short": {
+     "n": 12,
+     "sum_R": 0.38
+    }
+   }
+  },
+  "B3_structural": {
+   "sample": "development",
+   "strategy": "B3_structural",
+   "trades": 90,
+   "expectancy_R": -2.712,
+   "profit_factor": 0.069,
+   "win_rate": 0.289,
+   "max_drawdown_R": 240.37,
+   "avg_R": -2.712,
+   "total_cost_pts": 793.8,
+   "by_direction": {
+    "long": {
+     "n": 54,
+     "sum_R": -194.41
+    },
+    "short": {
+     "n": 36,
+     "sum_R": -49.7
+    }
+   }
+  },
+  "B4_long_2R": {
+   "sample": "development",
+   "strategy": "B4_long_2R",
+   "trades": 0
+  }
+ },
+ "chosen": {
+  "name": "B0_baseline",
+  "strategy": "B",
+  "rules": {
+   "stop_mode": "boundary"
+  },
+  "note": "highest development expectancy with >=8 trades"
+ },
+ "validation": {
+  "sample": "validation",
+  "strategy": "B0_baseline",
+  "trades": 36,
+  "expectancy_R": 0.136,
+  "profit_factor": 1.407,
+  "win_rate": 0.5,
+  "max_drawdown_R": 5.85,
+  "avg_R": 0.136,
+  "total_cost_pts": 317.5,
+  "by_direction": {
+   "long": {
+    "n": 21,
+    "sum_R": 10.37
+   },
+   "short": {
+    "n": 15,
+    "sum_R": -5.49
+   }
+  }
+ },
+ "out_of_sample": {
+  "sample": "out_of_sample",
+  "strategy": "B0_baseline",
+  "trades": 45,
+  "expectancy_R": 0.08,
+  "profit_factor": 1.179,
+  "win_rate": 0.467,
+  "max_drawdown_R": 6.74,
+  "avg_R": 0.08,
+  "total_cost_pts": 396.9,
+  "by_direction": {
+   "long": {
+    "n": 24,
+    "sum_R": -6.76
+   },
+   "short": {
+    "n": 21,
+    "sum_R": 10.37
+   }
+  }
+ },
+ "validation_equity": [
+  -0.847,
+  -1.694,
+  -2.541,
+  -1.729,
+  -0.417,
+  1.395,
+  2.18,
+  3.465,
+  5.25,
+  5.255,
+  5.26,
+  5.265,
+  5.432,
+  5.599,
+  5.766,
+  5.008,
+  4.25,
+  3.492,
+  3.044,
+  2.596,
+  2.148,
+  3.073,
+  4.498,
+  6.423,
+  7.362,
+  8.801,
+  10.74,
+  10.1,
+  9.46,
+  8.82,
+  8.304,
+  7.788,
+  7.272,
+  6.477,
+  5.682,
+  4.887
+ ],
+ "oos_equity": [
+  -0.838,
+  -1.676,
+  -2.514,
+  -3.332,
+  -4.15,
+  -4.968,
+  -4.115,
+  -2.762,
+  -0.909,
+  -0.128,
+  1.153,
+  2.934,
+  2.278,
+  1.622,
+  0.966,
+  0.364,
+  -0.238,
+  -0.84,
+  -1.828,
+  -2.816,
+  -3.804,
+  -2.874,
+  -2.015,
+  -1.156,
+  -0.313,
+  1.03,
+  2.873,
+  3.68,
+  4.987,
+  6.794,
+  7.658,
+  7.753,
+  7.848,
+  6.874,
+  5.9,
+  4.926,
+  4.031,
+  3.136,
+  2.241,
+  3.139,
+  4.537,
+  6.435,
+  5.493,
+  4.551,
+  3.609
+ ]
+}
