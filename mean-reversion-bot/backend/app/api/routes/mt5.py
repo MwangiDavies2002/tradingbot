@@ -67,6 +67,20 @@ def symbols(runner=Depends(get_runner)):
     return runner.symbols()
 
 
+@router.get('/instrument-broker-data/{symbol:path}')
+def instrument_broker_data(symbol: str, runner=Depends(get_runner)):
+    """Read-only broker snapshot for autofilling the spec form's costs/rollover.
+
+    Returns only values the MT5 terminal actually reports (swap-based
+    financing, triple-swap weekday, live spread); does not confirm anything
+    and never fabricates commission, sessions, holidays or slippage.
+    """
+    try:
+        return runner.broker_autofill(symbol)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
 @router.put("/strategy")
 def strategy(config: DemoConfig, runner=Depends(get_runner)):
     if not config.symbol:

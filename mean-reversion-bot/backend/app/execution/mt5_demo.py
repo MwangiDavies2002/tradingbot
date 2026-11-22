@@ -26,6 +26,14 @@ from app.quant.instruments import (classify_instrument, specification_fingerprin
                                    configuration_fingerprint, timeframe_seconds)
 from app.quant.strategy_identity import EXECUTION_STRATEGY_NAME, EXECUTION_STRATEGY_VERSION
 
+
+def _mt5_value(value):
+    """Sanitise a broker field: NaN/inf become None."""
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
+
 MAGIC = 751006
 LEGACY_UNQUALIFIED_JOURNAL_SYMBOL = "Volatility 75 (1s) Index"
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
@@ -326,6 +334,110 @@ class MT5DemoRunner:
                  'specification_issues': specification_issues(info),
                  'specification': specification_payload(info)}
                 for info in sorted(rows, key=lambda row: row.name)]}
+
+    # MQL5 ENUM_SYMBOL_SWAP_MODE, for labelling only. Only mode 1 (points)
+    # is auto-converted; every other mode is reported raw.
+    _SWAP_MODES = {0: 'disabled', 1: 'points', 2: 'currency (symbol)',
+                   3: 'currency (margin)', 4: 'currency (deposit)',
+                   5: 'percent (current price)', 6: 'percent (open price)',
+                   7: 'reopen current', 8: 'reopen bid'}
+    _WEEKDAYS = {0: 'Sunday', 1: 'Monday', 2: 'Tuesday', 3: 'Wednesday',
+                 4: 'Thursday', 5: 'Friday', 6: 'Saturday'}
+
+    def broker_autofill(self, symbol):
+        """Read-only broker-reported cost/rollover snapshot for the spec form.
+
+        Reports exactly what MT5 exposes: swap_long/swap_short (converted to
+        per-lot/day only in points mode), the triple-swap weekday, the live
+        quoted spread and the server clock. It never invents commission,
+        holidays, session windows or slippage, and every value it returns is
+        flagged unverified until the user confirms it in the UI.
+        """
+        with self.lock:
+            account, terminal, _ = self._require_connection()
+            info = self._market_info(symbol)
+            point = info.point
+            tick_size = info.trade_tick_size or point
+            tick_value = info.trade_tick_value
+            mode = getattr(info, 'swap_mode', None)
+            mode_name = self._SWAP_MODES.get(mode, f'unknown mode {mode}')
+
+            conversion = 'not convertible: swap mode is not points'
+            fin = {'long_account': None, 'short_account': None,
+                   'long_profit_currency': None, 'short_profit_currency': None,
+                   'conversion': conversion}
+            if mode == 1 and point and tick_size and tick_value:
+                # MetaTrader points-mode swap: swap_points × value of 1 point
+                # per lot, where 1 point = tick_value × point / tick_size.
+                factor = tick_value * (point / tick_size)
+                fin['long_profit_currency'] = info.swap_long * factor
+                fin['short_profit_currency'] = info.swap_short * factor
+                if info.currency_profit == account.currency:
+                    fin['long_account'] = fin['long_profit_currency']
+                    fin['short_account'] = fin['short_profit_currency']
+                    conversion = 'direct: profit currency is the account currency'
+                else:
+                    for pair, multiply in (
+                            (f'{info.currency_profit}{account.currency}', True),
+                            (f'{account.currency}{info.currency_profit}', False)):
+                        rate = self._fx_mid_rate(pair, multiply)
+                        if rate is not None:
+                            fin['long_account'] = fin['long_profit_currency'] * rate
+                            fin['short_account'] = fin['short_profit_currency'] * rate
+                            conversion = (f'approximate: converted with the current '
+                                          f'{pair} mid tick; re-verify against the broker schedule')
+                            break
+                fin['conversion'] = conversion
+
+            rollover_day = getattr(info, 'swap_rollover3days', None)
+            terminal_info = self.mt5.terminal_info()
+            percent_swap = ({'long_percent_per_year': _mt5_value(info.swap_long),
+                             'short_percent_per_year': _mt5_value(info.swap_short),
+                             'note': 'broker charges swap as a yearly percentage; '
+                                     'the exact per-lot cash value follows the broker formula'}
+                            if getattr(info, 'swap_mode', None) in (5, 6) else None)
+            return {
+                'symbol': info.name,
+                'account_currency': account.currency,
+                'profit_currency': info.currency_profit,
+                'swap_mode': {'code': mode, 'name': mode_name},
+                'swap_raw': {'long': _mt5_value(getattr(info, 'swap_long', None)),
+                             'short': _mt5_value(getattr(info, 'swap_short', None))},
+                'financing_per_lot_per_day': fin,
+                'percent_swap': percent_swap,
+                'triple_rollover_day': ({'code': rollover_day,
+                                         'name': self._WEEKDAYS.get(rollover_day)}
+                                        if rollover_day is not None else None),
+                'rollover': {'minute_of_day': 0,
+                             'timezone_label': 'broker server clock',
+                             'dst_historically_verified': False},
+                'live_spread': {'points': getattr(info, 'spread', None),
+                                'points_float': _mt5_value(getattr(info, 'spread_float', None)),
+                                'price': (info.spread * point
+                                          if isinstance(getattr(info, 'spread', None), (int, float))
+                                          and point else None)},
+                'server_time_utc_note': (f'broker terminal: {getattr(terminal, "name", "unknown") or "unknown"}; '
+                                         'runs on the broker server clock; historical DST mapping is NOT verified'),
+                'unavailable_via_api': {
+                    'commission': 'MetaTrader5 does not expose per-symbol commission; '
+                                  'verify with the broker (use 0 only if verified)',
+                    'session_calendar': 'the MetaTrader5 package has no symbol session API; '
+                                        'enter weekly windows from broker documentation',
+                    'holidays_early_closes': 'not available via API; enter from broker/exchange calendar',
+                    'slippage': 'not a broker-reported value; use a measured or stressed model',
+                    'historical_spread': 'the live spread above is a snapshot, not a spread history',
+                },
+            }
+
+    def _fx_mid_rate(self, pair, rate_is_multiply):
+        """Mid tick of a currency pair as a conversion rate, or None."""
+        tick = self.mt5.symbol_info_tick(pair)
+        if not tick or not tick.bid or not tick.ask:
+            return None
+        mid = (tick.bid + tick.ask) / 2
+        if mid <= 0:
+            return None
+        return mid if rate_is_multiply else 1 / mid
 
     def _exposure(self):
         # Existing bot exposure on an earlier symbol still blocks new entries.

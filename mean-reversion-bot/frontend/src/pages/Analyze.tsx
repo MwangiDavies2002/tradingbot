@@ -138,6 +138,39 @@ export default function Analyze() {
     setAssetTimeframes(old => ({ ...old, [symbol]: old[symbol] || timeframe }))
   }
   function edit(symbol: string, change: any) { setProfiles(old => ({...old, [symbol]: {...old[symbol], ...change}})) }
+  const [brokerNotes, setBrokerNotes] = useState<Record<string,string[]>>({})
+  const [brokerBusy, setBrokerBusy] = useState('')
+  async function autofillFromBroker(symbol: string, p: any) {
+    try {
+      setBrokerBusy(symbol); setBrokerNotes(old => ({ ...old, [symbol]: [] }))
+      const d: any = await api.get(`/api/mt5/instrument-broker-data/${encodeURIComponent(symbol)}`)
+      const changes: any = {}
+      const notes: string[] = []
+      const fin = d.financing_per_lot_per_day
+      if (fin?.long_account != null && fin?.short_account != null) {
+        changes.financing_long = fin.long_account
+        changes.financing_short = fin.short_account
+        if (!p.cost_source.trim()) changes.cost_source = 'MT5 symbol_info swap fields (broker-reported); converted at fetch; commission unverified'
+        notes.push(`Financing/lot/day prefilled from MT5 swap_long/swap_short (${d.swap_mode?.name} mode): long ${Number(fin.long_account).toFixed(2)}, short ${Number(fin.short_account).toFixed(2)} ${d.account_currency}. ${fin.conversion}.`)
+      } else {
+        const raw = d.swap_raw || {}
+        const pct = d.percent_swap ? ` Broker reports ${(raw.long ?? 'n/a')}%/year long and ${(raw.short ?? 'n/a')}%/year short.` : ''
+        notes.push(`Swap mode “${d.swap_mode?.name}” is not auto-convertible${pct} Raw broker values: long ${raw.long ?? 'n/a'}, short ${raw.short ?? 'n/a'}. Enter financing with the broker's own conversion formula.`)
+      }
+      if (d.live_spread?.price != null) {
+        if (p.spread_price == null || p.spread_price === '') changes.spread_price = d.live_spread.price
+        notes.push(`Live spread snapshot: ${d.live_spread.points} points (${d.live_spread.price} price units). A point-in-time quote, not a spread history.`)
+      }
+      if (d.triple_rollover_day) {
+        if (!p.rollover_source.trim()) changes.rollover_source = `MT5 triple swap on ${d.triple_rollover_day.name ?? d.triple_rollover_day.code}; rollover at broker-server 00:00 — timezone/DST unverified`
+        notes.push(`Broker triple-swap weekday: ${d.triple_rollover_day.name ?? d.triple_rollover_day.code}.`)
+      }
+      notes.push('Not available from the broker API — still manual: commission (verify with broker; 0 only if verified), session windows, holidays/early closes, slippage model, historical spread.')
+      notes.push('No verification checkboxes were ticked — review these values against your broker schedule before confirming.')
+      edit(symbol, changes)
+      setBrokerNotes(old => ({ ...old, [symbol]: notes }))
+    } catch (e) { setError(String(e)) } finally { setBrokerBusy('') }
+  }
   function calendarDraft(symbol: string) { return calendarDrafts[symbol] || { holiday: '', date: '', open: '', close: '' } }
   function setCalendarDraft(symbol: string, change: Partial<{ holiday: string; date: string; open: string; close: string }>) {
     setCalendarDrafts(old => ({...old, [symbol]: {...calendarDraft(symbol), ...change}}))
@@ -309,6 +342,8 @@ export default function Analyze() {
     {symbols.map(symbol => { const p=profiles[symbol]; return <details key={symbol} className="bg-slate-800 rounded-xl p-4" open={symbols.length===1 || undefined}>
       <summary className="font-semibold cursor-pointer">{symbol}: costs, contract and trading calendar</summary>
       <p className="text-sm text-slate-400 mt-3">This instrument’s broker specification is captured separately. Enter its verified account-currency costs, rollover schedule and slippage model. Unknown or unsupported values remain unverified and block candidate eligibility.</p>
+      {source==='mt5' && <div className="mt-2"><button type="button" className={button} disabled={locked || brokerBusy===symbol} onClick={()=>void autofillFromBroker(symbol, p)}>{brokerBusy===symbol?'Fetching from broker…':'Fetch costs & rollover from broker'}</button></div>}
+      {source==='mt5' && brokerNotes[symbol]?.length ? <ul className="list-disc pl-5 text-sm text-cyan-200 space-y-1">{brokerNotes[symbol].map((n,i)=><li key={i}>{n}</li>)}</ul> : null}
       <fieldset disabled={locked} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
         {([['commission_per_lot','Round-trip commission / lot'],['financing_long','Long financing / lot'],['financing_short','Short financing / lot'],['spread_price','Full spread override (price units)'],['slippage_ticks','Base slippage per fill (ticks)'],['market_impact_ticks_per_lot','Extra impact ticks per lot per fill']] as const).map(([key,label])=>{const required=['commission_per_lot','financing_long','financing_short'].includes(key);const missing=required&&(p[key]==null||p[key]==='');return <label key={key}>{label}{required&&<span className="text-red-400 font-bold"> *</span>}<input className={`${input} ${missing?'border-red-500 focus:border-red-400':''}`} aria-invalid={missing} required={required} type="number" min={key==='financing_long'||key==='financing_short'?undefined:0} step="any" value={p[key]??''} onChange={e=>edit(symbol,{[key]:e.target.value===''?(key==='market_impact_ticks_per_lot'?0:null):+e.target.value})}/>{missing&&<small className="text-red-300">Required for costed validation. Use 0 only if verified.</small>}</label>})}
         <p className="sm:col-span-2 lg:col-span-3 text-xs text-slate-400">Each fill adds base slippage plus (impact ticks per lot × position size). Impact is a user-supplied scenario, not a value inferred from candle volume or order-book depth. Enter a broker-calibrated value or leave at zero and treat the result as having no size-based impact.</p>
