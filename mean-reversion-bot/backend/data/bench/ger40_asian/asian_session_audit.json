@@ -1,0 +1,45 @@
+{
+ "purpose": "P4 MT5 timestamp convention + broker TZ/DST + Berlin conversion + session alignment audit",
+ "mt5_timestamp_convention": {
+  "finding": "MetaTrader5 Python returns POSIX seconds that encode the BROKER SERVER WALL CLOCK; naive conversion via utcfromtimestamp yields 'label-UTC' = server wall time. The study's berlin() subtracts the estimated server offset then converts to Europe/Berlin.",
+  "server": "Deriv-Demo",
+  "estimated_server_offset_hours_vs_utc": 0
+ },
+ "dst_consistency_test": {
+  "CEST_summer.before_dst": {
+   "burst_hour_label_utc": 7,
+   "median_m1_range_at_burst": 13.0,
+   "near_empty_hours_(<300 candles/counted)": []
+  },
+  "CET_winter.after_dst": {
+   "burst_hour_label_utc": 8,
+   "median_m1_range_at_burst": 15.0,
+   "near_empty_hours_(<300 candles/counted)": [
+    22
+   ]
+  }
+ },
+ "cash_open_anchor": {
+  "label_utc_minute_burst_onset_summer": 420,
+  "label_utc_minute_burst_onset_winter": 480,
+  "interpretation": "cash open anchors one label-UTC hour later in winter \u2014 exactly the behaviour of EU DST: 09:00 Berlin = 07:00 UTC (CEST) vs 08:00 UTC (CET). Labels therefore track TRUE UTC and the Europe/Berlin conversion in build_days() is valid for this sample (zoneinfo handles both DST regimes)."
+ },
+ "daily_break_structure": {
+  "berlin_days_present": 67,
+  "median_first_candle_berlin_min": 0,
+  "median_last_candle_berlin_min": 1379,
+  "p10_first_candle_berlin_min": 0,
+  "p90_last_candle_berlin_min": 1379,
+  "days_with_intraday_gap_gt5min": 4,
+  "note": "Deriv 'Germany 40' trades around the Berlin-clock day; the small share of daily maintenance gaps is handled by the study's completeness gates"
+ },
+ "asian_window_alignment": {
+  "preset_window": "Berlin 00:00-08:00 (pre-declared)",
+  "days": 67,
+  "median_candles_in_window": 480,
+  "p05_candles": 478,
+  "fully_closed_for_window": true,
+  "aligned": true
+ },
+ "uncertainty_statement": "Server offset = 0 (UTC labels) is confirmed by the DST shift of both the cash-open burst (07:00 summer -> 08:00 winter label-UTC) and the evening break, which track Berlin wall time exactly as EU DST requires. Remaining uncertainty is best inferred as +/- ~5-15 minutes (burst onset granularity), materially tighter than the prior +/-30-60 min. Session accuracy is now EVIDENCE-BASED but still broker-convention dependent; exact session accuracy is not claimed until the server convention is confirmed with the broker."
+}
