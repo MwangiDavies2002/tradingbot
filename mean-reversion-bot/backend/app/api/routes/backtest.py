@@ -57,17 +57,23 @@ def _parse_epoch_timestamp(value: Any) -> int:
     if value is None:
         raise ValueError("Missing timestamp value")
     if isinstance(value, (int, float)):
-        return int(value)
-    text = str(value).strip()
-    if text.isdigit():
-        return int(text)
-    try:
-        return int(datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp())
-    except Exception:
-        try:
-            return int(datetime.strptime(text, "%Y-%m-%d %H:%M:%S").timestamp())
-        except Exception as exc:
-            raise ValueError(f"Unsupported timestamp format: {value}") from exc
+        seconds = float(value)
+    else:
+        text = str(value).strip()
+        if text.isdigit() or (text.startswith('-') and text[1:].isdigit()):
+            seconds = float(int(text))
+        else:
+            try:
+                return int(datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp())
+            except Exception:
+                try:
+                    return int(datetime.strptime(text, "%Y-%m-%d %H:%M:%S").timestamp())
+                except Exception:
+                    raise ValueError(f"Unsupported timestamp format: {value}") from None
+    # Epoch in milliseconds is a common export format — normalize to seconds.
+    if seconds > 1e11:
+        seconds /= 1000.0
+    return int(seconds)
 
 
 def _safe_float(value: Any) -> float:

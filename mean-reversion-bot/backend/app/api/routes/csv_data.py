@@ -24,7 +24,7 @@ import logging
 import re
 import statistics
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -108,7 +108,7 @@ def _coerce_rows(rows: list[dict]) -> tuple[list[dict], int]:
         o, h, l, c = (float(row[k]) for k in ("open", "high", "low", "close"))
         if not (h >= max(o, c) >= min(o, c) >= l > 0) or h < l:
             raise HTTPException(
-                422, f"OHLC coherence violated at {datetime.fromtimestamp(row['timestamp'], tz=timezone.utc).isoformat()}")
+                422, f"OHLC coherence violated at {epoch_to_naive_utc(row['timestamp']).isoformat()}Z")
     return cleaned, duplicates
 
 
@@ -170,6 +170,18 @@ def infer_timeframe_seconds(rows: list[dict]) -> int:
     return max(60, seconds)
 
 
+_EPOCH = datetime(1970, 1, 1)
+
+
+def epoch_to_naive_utc(seconds: int) -> datetime:
+    """Epoch seconds → naive UTC datetime via pure arithmetic.
+
+    datetime.fromtimestamp()/utcfromtimestamp() raise `OSError: Invalid argument`
+    on Windows for out-of-gmtime-range values (negative or > year ~3000); this
+    can never throw. Callers validate the resulting range."""
+    return _EPOCH + timedelta(seconds=int(seconds))
+
+
 # ── Routes ────────────────────────────────────────────────────────────────────
 
 @router.post("/datasets")
@@ -204,16 +216,29 @@ async def upload_dataset(body: DatasetUpload, request: Request,
             422, "Could not detect the symbol from the file — enter it in the form and retry")
     symbol = symbol[:32]
 
-    ts_rows = [{
-        "symbol": symbol,
-        "timeframe": tf_seconds,
-        "ts": datetime.utcfromtimestamp(int(row["timestamp"])),
-        "open": float(row["open"]),
-        "high": float(row["high"]),
-        "low": float(row["low"]),
-        "close": float(row["close"]),
-        "volume": float(row["volume"]),
-    } for row in parsed]
+    ts_rows = []
+    for index, row in enumerate(parsed):
+        try:
+            ts = epoch_to_naive_utc(row["timestamp"])
+        except (OverflowError, ValueError) as exc:
+            raise HTTPException(
+                422, f"Row {index}: timestamp value {row['timestamp']} is invalid — "
+                     "check the time column of the file") from exc
+        if not 1900 <= ts.year <= 2100:
+            raise HTTPException(
+                422, f"Row {index}: timestamp {row['timestamp']} resolves to {ts.isoformat()}, "
+                     "outside 1900–2100. The time column is probably not a date/epoch "
+                     "(e.g. an index column) or uses an unsupported epoch unit.")
+        ts_rows.append({
+            "symbol": symbol,
+            "timeframe": tf_seconds,
+            "ts": ts,
+            "open": float(row["open"]),
+            "high": float(row["high"]),
+            "low": float(row["low"]),
+            "close": float(row["close"]),
+            "volume": float(row["volume"]),
+        })
 
     inserted_or_updated = 0
     for offset in range(0, len(ts_rows), 500):
