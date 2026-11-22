@@ -1,0 +1,110 @@
+{
+ "identifier": {
+  "dukcascopy_feed_symbol": "DEUIDXEUR",
+  "instrument": "Dukascopy Germany 40 Index (DEUIDXEUR), EUR-denominated price feed",
+  "price_type": "bid",
+  "filename": "deuidxeur-m1-bid-2024-11-22-2026-11-22.csv",
+  "filename_structure": "deuidxeur (= DEUIDXEUR Germany 40 Index) - m1 - bid - 2024-11-22 - 2026-11-22",
+  "file_rows_excl_header": 674842,
+  "csv_header": [
+   "timestamp (epoch ms, UTC)",
+   "open",
+   "high",
+   "low",
+   "close",
+   "volume"
+  ],
+  "conclusion": "The uploaded file is Dukascopy Germany 40 Index BID M1 candle data (DEUIDXEUR bid feed, 2024-11-22..2026-11-22 nominal window). It is NOT Deriv/Deriv-Demo history and carries no connection to the Deriv-Demo MT5 server that produced the original npy cache.",
+  "app_symbol_label": "Germany 40",
+  "app_symbol_label_warning": "user-facing label equals the Deriv MT5 symbol name; every result surface must additionally carry the Dukascopy bid provenance (corrected by this audit in the report writer)"
+ },
+ "stored_dataset_row": {
+  "dataset_id": "0f9abbb2-68b2-4b3f-bc2a-ec273cfe1754",
+  "name": "Germany 40",
+  "symbol": "Germany 40",
+  "timeframe": 60,
+  "row_count": 674842,
+  "source_filename": "deuidxeur-m1-bid-2024-11-22-2026-11-22.csv",
+  "notes": "(empty at import \u2014 provider provenance was not recorded; supplied by this audit)"
+ },
+ "candle_store_state": {
+  "symbol": "Germany 40",
+  "timeframe": 60,
+  "rows": 674842,
+  "first_ts_utc": "2024-11-22 00:00:00",
+  "last_ts_utc": "2026-11-20 20:59:00",
+  "note": "the candle store holds ONLY the Dukascopy import for this symbol/timeframe (verified: no other rows); upsert-overwrite is last-wins so no provider blending occurred inside the range; no Deriv candles remain in the store"
+ },
+ "original_npy_cache_untouched": {
+  "file": "backend/data/bench/ger40_asian/cache/M1_full.npy",
+  "bars": 100000,
+  "span_utc": "2026-08-12 08:45 .. 2026-11-20 21:59",
+  "verdict": "preserved, still correctly labeled Deriv-Demo MT5 download"
+ },
+ "deriv_vs_dukascopy_separation": [
+  {
+   "artifact": "npy cache (2026-08-12..2026-11-20, 100k bars)",
+   "provider": "Deriv-Demo MT5 (server 'Deriv-Demo')",
+   "used_by": "Asian study, npy ORB baseline",
+   "labelled": "correct"
+  },
+  {
+   "artifact": "candle-store import (2024-11-22..2026-11-20, 674,842 bars)",
+   "provider": "Dukascopy DEUIDXEUR bid feed via CSV Data Library upload",
+   "used_by": "ORB Lab CSV rerun runs/Germany_40_20261122_174838_ef29a0",
+   "labelled": "MISLABELLED (fixed)"
+  }
+ ],
+ "label_sites": [
+  {
+   "location": "backend/tests/ger40_orb_research.py dq['source'] (npy branch)",
+   "text": "symbol 'Germany 40', server Deriv-Demo",
+   "verdict": "correct for the npy cache only; the CSV loader (orb_research route) overrides it",
+   "action": "kept"
+  },
+  {
+   "location": "backend/tests/ger40_orb_research.py write_report_md design table",
+   "text": "| Symbol / server | Germany 40, Deriv-Demo (point 0.01, tick 0.01) |",
+   "verdict": "DEFECT: hardcoded, printed verbatim in the Dukascopy-run report",
+   "action": "FIXED: derived from run metadata (Dukascopy bid data vs Deriv-Demo npy cache)"
+  },
+  {
+   "location": "backend/tests/ger40_orb_research.py meta.broker_spec / point / tick",
+   "text": "Germany_40_spec.json \u2014 Deriv MT5 contract spec (spread snapshot 880 pts)",
+   "verdict": "DEFECT for CSV runs: a Deriv contract spec presented beside Dukascopy prices",
+   "action": "ANNOTATED: spec used ONLY as the point/tick sizing convention; Dukascopy prices carry their own finer precision (3 decimals in this feed)"
+  },
+  {
+   "location": "backend/tests/ger40_orb_research.py meta.cost_model.spread_source",
+   "text": "live MT5 symbol_info snapshot = 8.8 index pts",
+   "verdict": "correct as a broker-cost scenario; misleading if read as the historical spread of this dataset",
+   "action": "ANNOTATED: Deriv live-spread scenario applied to Dukascopy bid fills; historical Dukascopy spread is not reconstructable from bid-only data"
+  },
+  {
+   "location": "backend/tests/ger40_orb_research.py dq['mt5_volume_caveat']",
+   "text": "MT5 tick volume is NOT exchange-traded volume ...",
+   "verdict": "DEFECT: misdescribes Dukascopy feed volume as MT5 broker tick volume",
+   "action": "FIXED: provider-aware caveat"
+  },
+  {
+   "location": "backend/app/api/routes/csv_data.py csv_datasets row",
+   "text": "name/symbol 'Germany 40', source_filename deuidxeur\u2026, notes empty",
+   "verdict": "no Deriv claim; provider provenance was simply unrecorded",
+   "action": "SUPPLEMENTED by this audit's provenance JSON"
+  },
+  {
+   "location": "backend/app/api/routes/orb_research.py list_runs() baseline entry",
+   "text": "dataset_name: original study cache (npy, Deriv-demo download)",
+   "verdict": "correct (that baseline IS the Deriv-Demo npy cache)",
+   "action": "kept"
+  },
+  {
+   "location": "frontend Experiments.tsx (ORB Lab)",
+   "text": "renders run metadata; dataset name + source filename shown",
+   "verdict": "no Deriv claim found",
+   "action": "backend supplies provider provenance in meta"
+  }
+ ],
+ "original_dataset_preserved": true,
+ "import_faithfulness": "see import_faithfulness in coverage_verification.json"
+}

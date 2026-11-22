@@ -1,0 +1,414 @@
+{
+ "definition": "a 1.5R trade is gap-affected when an intraday gap >1 min overlapping 09:00-17:30 Berlin intersects its holding period [entry, exit). All such gaps on qualifying days are \u22645 min (larger ones are excluded by the operating-window gate). No interpolation is applied.",
+ "note": "exclusion is a sensitivity view only \u2014 the headline results of the frozen study are not modified",
+ "affected_trades_detail": [
+  {
+   "experiment": "S1_baseline",
+   "tag": "S1",
+   "date": "2025-12-26",
+   "entry_ts": "2025-12-26 10:01:00+01:00",
+   "exit_ts": "2025-12-26 14:38:00+01:00",
+   "exit_reason": "target",
+   "gap_start_end": [
+    "2025-12-26 09:16:00+00:00",
+    "2025-12-26 09:18:00+00:00"
+   ],
+   "gap_minutes": 2
+  },
+  {
+   "experiment": "S1_baseline",
+   "tag": "S1",
+   "date": "2025-12-31",
+   "entry_ts": "2025-12-31 09:30:00+01:00",
+   "exit_ts": "2025-12-31 12:34:00+01:00",
+   "exit_reason": "stop",
+   "gap_start_end": [
+    "2025-12-31 10:48:00+00:00",
+    "2025-12-31 10:50:00+00:00"
+   ],
+   "gap_minutes": 2
+  },
+  {
+   "experiment": "S2_liquidity_reversal",
+   "tag": "S2B",
+   "date": "2025-12-26",
+   "entry_ts": "2025-12-26 10:21:00+01:00",
+   "exit_ts": "2025-12-26 11:13:00+01:00",
+   "exit_reason": "stop",
+   "gap_start_end": [
+    "2025-12-26 09:51:00+00:00",
+    "2025-12-26 09:53:00+00:00"
+   ],
+   "gap_minutes": 2
+  },
+  {
+   "experiment": "S2_liquidity_reversal",
+   "tag": "S2B",
+   "date": "2025-12-31",
+   "entry_ts": "2025-12-31 10:05:00+01:00",
+   "exit_ts": "2025-12-31 13:22:00+01:00",
+   "exit_reason": "target",
+   "gap_start_end": [
+    "2025-12-31 10:48:00+00:00",
+    "2025-12-31 10:50:00+00:00"
+   ],
+   "gap_minutes": 2
+  },
+  {
+   "experiment": "S2_liquidity_reversal",
+   "tag": "S2B",
+   "date": "2026-07-20",
+   "entry_ts": "2026-07-20 15:15:00+02:00",
+   "exit_ts": "2026-07-20 17:29:00+02:00",
+   "exit_reason": "eod",
+   "gap_start_end": [
+    "2026-07-20 14:39:00+00:00",
+    "2026-07-20 15:03:00+00:00"
+   ],
+   "gap_minutes": 24
+  },
+  {
+   "experiment": "S3_vwap_or_anchored_continuation",
+   "tag": "S3A",
+   "date": "2025-12-26",
+   "entry_ts": "2025-12-26 12:32:00+01:00",
+   "exit_ts": "2025-12-26 14:38:00+01:00",
+   "exit_reason": "target",
+   "gap_start_end": [
+    "2025-12-26 12:39:00+00:00",
+    "2025-12-26 12:42:00+00:00"
+   ],
+   "gap_minutes": 3
+  },
+  {
+   "experiment": "S3_vwap_or_anchored_continuation",
+   "tag": "S3A",
+   "date": "2025-12-31",
+   "entry_ts": "2025-12-31 10:02:00+01:00",
+   "exit_ts": "2025-12-31 12:16:00+01:00",
+   "exit_reason": "stop",
+   "gap_start_end": [
+    "2025-12-31 10:48:00+00:00",
+    "2025-12-31 10:50:00+00:00"
+   ],
+   "gap_minutes": 2
+  },
+  {
+   "experiment": "S3_vwap_or_anchored_reversal",
+   "tag": "S3B",
+   "date": "2025-02-11",
+   "entry_ts": "2025-02-11 10:20:00+01:00",
+   "exit_ts": "2025-02-11 14:31:00+01:00",
+   "exit_reason": "stop",
+   "gap_start_end": [
+    "2025-02-11 10:36:00+00:00",
+    "2025-02-11 10:41:00+00:00"
+   ],
+   "gap_minutes": 5
+  },
+  {
+   "experiment": "S3_vwap_or_anchored_reversal",
+   "tag": "S3B",
+   "date": "2025-02-12",
+   "entry_ts": "2025-02-12 10:17:00+01:00",
+   "exit_ts": "2025-02-12 14:51:00+01:00",
+   "exit_reason": "target",
+   "gap_start_end": [
+    "2025-02-12 13:30:00+00:00",
+    "2025-02-12 13:46:00+00:00"
+   ],
+   "gap_minutes": 16
+  },
+  {
+   "experiment": "S3_vwap_reversal",
+   "tag": "S3B",
+   "date": "2025-01-02",
+   "entry_ts": "2025-01-02 09:28:00+01:00",
+   "exit_ts": "2025-01-02 17:29:00+01:00",
+   "exit_reason": "eod",
+   "gap_start_end": [
+    "2025-01-02 12:39:00+00:00",
+    "2025-01-02 12:46:00+00:00"
+   ],
+   "gap_minutes": 7
+  },
+  {
+   "experiment": "S3_vwap_reversal",
+   "tag": "S3B",
+   "date": "2025-02-12",
+   "entry_ts": "2025-02-12 10:17:00+01:00",
+   "exit_ts": "2025-02-12 14:51:00+01:00",
+   "exit_reason": "target",
+   "gap_start_end": [
+    "2025-02-12 13:30:00+00:00",
+    "2025-02-12 13:46:00+00:00"
+   ],
+   "gap_minutes": 16
+  },
+  {
+   "experiment": "S3_vwap_reversal",
+   "tag": "S3B",
+   "date": "2025-04-16",
+   "entry_ts": "2025-04-16 10:28:00+02:00",
+   "exit_ts": "2025-04-16 17:29:00+02:00",
+   "exit_reason": "eod",
+   "gap_start_end": [
+    "2025-04-16 14:10:00+00:00",
+    "2025-04-16 14:14:00+00:00"
+   ],
+   "gap_minutes": 4
+  },
+  {
+   "experiment": "S4_volume_profile_reversal",
+   "tag": "S4B",
+   "date": "2025-01-02",
+   "entry_ts": "2025-01-02 09:28:00+01:00",
+   "exit_ts": "2025-01-02 17:29:00+01:00",
+   "exit_reason": "eod",
+   "gap_start_end": [
+    "2025-01-02 12:39:00+00:00",
+    "2025-01-02 12:46:00+00:00"
+   ],
+   "gap_minutes": 7
+  },
+  {
+   "experiment": "S4_volume_profile_reversal",
+   "tag": "S4B",
+   "date": "2025-04-16",
+   "entry_ts": "2025-04-16 10:28:00+02:00",
+   "exit_ts": "2025-04-16 17:29:00+02:00",
+   "exit_reason": "eod",
+   "gap_start_end": [
+    "2025-04-16 14:10:00+00:00",
+    "2025-04-16 14:14:00+00:00"
+   ],
+   "gap_minutes": 4
+  },
+  {
+   "experiment": "S5_exhaustion_reversal",
+   "tag": "S5B",
+   "date": "2025-12-26",
+   "entry_ts": "2025-12-26 10:01:00+01:00",
+   "exit_ts": "2025-12-26 11:20:00+01:00",
+   "exit_reason": "stop",
+   "gap_start_end": [
+    "2025-12-26 09:16:00+00:00",
+    "2025-12-26 09:18:00+00:00"
+   ],
+   "gap_minutes": 2
+  },
+  {
+   "experiment": "S5_momentum_continuation",
+   "tag": "S5A",
+   "date": "2025-12-31",
+   "entry_ts": "2025-12-31 09:30:00+01:00",
+   "exit_ts": "2025-12-31 12:34:00+01:00",
+   "exit_reason": "stop",
+   "gap_start_end": [
+    "2025-12-31 10:48:00+00:00",
+    "2025-12-31 10:50:00+00:00"
+   ],
+   "gap_minutes": 2
+  }
+ ],
+ "per_experiment_1.5R": [
+  {
+   "experiment": "S1_baseline",
+   "n_full": 502,
+   "n_gap_affected": 2,
+   "share_affected": 0.004,
+   "exp_full": -0.974,
+   "exp_excl_gaps": -0.975,
+   "delta_R": -0.001,
+   "pf_full": 0.183,
+   "pf_excl": 0.183,
+   "maxdd_full": 491.09,
+   "maxdd_excl": 489.58,
+   "exp_gap_affected_only": -0.752,
+   "win_ci95_excl": [
+    0.335,
+    0.419
+   ]
+  },
+  {
+   "experiment": "S2_liquidity_continuation",
+   "n_full": 87,
+   "n_gap_affected": 0,
+   "share_affected": 0.0,
+   "exp_full": -1.128,
+   "exp_excl_gaps": -1.128,
+   "delta_R": 0.0,
+   "pf_full": 0.139,
+   "pf_excl": 0.139,
+   "maxdd_full": 98.63,
+   "maxdd_excl": 98.63,
+   "exp_gap_affected_only": null,
+   "win_ci95_excl": [
+    0.233,
+    0.426
+   ]
+  },
+  {
+   "experiment": "S2_liquidity_reversal",
+   "n_full": 458,
+   "n_gap_affected": 3,
+   "share_affected": 0.007,
+   "exp_full": -0.44,
+   "exp_excl_gaps": -0.439,
+   "delta_R": 0.001,
+   "pf_full": 0.472,
+   "pf_excl": 0.472,
+   "maxdd_full": 204.59,
+   "maxdd_excl": 203.05,
+   "exp_gap_affected_only": -0.514,
+   "win_ci95_excl": [
+    0.339,
+    0.428
+   ]
+  },
+  {
+   "experiment": "S3_vwap_continuation",
+   "n_full": 202,
+   "n_gap_affected": 0,
+   "share_affected": 0.0,
+   "exp_full": -0.869,
+   "exp_excl_gaps": -0.869,
+   "delta_R": 0.0,
+   "pf_full": 0.223,
+   "pf_excl": 0.223,
+   "maxdd_full": 174.95,
+   "maxdd_excl": 174.95,
+   "exp_gap_affected_only": null,
+   "win_ci95_excl": [
+    0.331,
+    0.465
+   ]
+  },
+  {
+   "experiment": "S3_vwap_or_anchored_continuation",
+   "n_full": 231,
+   "n_gap_affected": 2,
+   "share_affected": 0.009,
+   "exp_full": -0.889,
+   "exp_excl_gaps": -0.89,
+   "delta_R": -0.001,
+   "pf_full": 0.212,
+   "pf_excl": 0.212,
+   "maxdd_full": 203.78,
+   "maxdd_excl": 202.27,
+   "exp_gap_affected_only": -0.752,
+   "win_ci95_excl": [
+    0.353,
+    0.48
+   ]
+  },
+  {
+   "experiment": "S3_vwap_or_anchored_reversal",
+   "n_full": 248,
+   "n_gap_affected": 2,
+   "share_affected": 0.008,
+   "exp_full": -0.151,
+   "exp_excl_gaps": -0.152,
+   "delta_R": -0.001,
+   "pf_full": 0.766,
+   "pf_excl": 0.763,
+   "maxdd_full": 44.95,
+   "maxdd_excl": 44.95,
+   "exp_gap_affected_only": 0.029,
+   "win_ci95_excl": [
+    0.367,
+    0.489
+   ]
+  },
+  {
+   "experiment": "S3_vwap_reversal",
+   "n_full": 242,
+   "n_gap_affected": 3,
+   "share_affected": 0.012,
+   "exp_full": -0.071,
+   "exp_excl_gaps": -0.076,
+   "delta_R": -0.005,
+   "pf_full": 0.878,
+   "pf_excl": 0.87,
+   "maxdd_full": 20.59,
+   "maxdd_excl": 21.54,
+   "exp_gap_affected_only": 0.318,
+   "win_ci95_excl": [
+    0.394,
+    0.519
+   ]
+  },
+  {
+   "experiment": "S4_volume_profile_continuation",
+   "n_full": 119,
+   "n_gap_affected": 0,
+   "share_affected": 0.0,
+   "exp_full": -0.591,
+   "exp_excl_gaps": -0.591,
+   "delta_R": 0.0,
+   "pf_full": 0.345,
+   "pf_excl": 0.345,
+   "maxdd_full": 70.78,
+   "maxdd_excl": 70.78,
+   "exp_gap_affected_only": null,
+   "win_ci95_excl": [
+    0.432,
+    0.609
+   ]
+  },
+  {
+   "experiment": "S4_volume_profile_reversal",
+   "n_full": 202,
+   "n_gap_affected": 2,
+   "share_affected": 0.01,
+   "exp_full": -0.165,
+   "exp_excl_gaps": -0.165,
+   "delta_R": 0.0,
+   "pf_full": 0.7,
+   "pf_excl": 0.701,
+   "maxdd_full": 38.18,
+   "maxdd_excl": 37.87,
+   "exp_gap_affected_only": -0.154,
+   "win_ci95_excl": [
+    0.339,
+    0.474
+   ]
+  },
+  {
+   "experiment": "S5_exhaustion_reversal",
+   "n_full": 184,
+   "n_gap_affected": 1,
+   "share_affected": 0.005,
+   "exp_full": -1.009,
+   "exp_excl_gaps": -1.004,
+   "delta_R": 0.005,
+   "pf_full": 0.167,
+   "pf_excl": 0.168,
+   "maxdd_full": 183.68,
+   "maxdd_excl": 181.68,
+   "exp_gap_affected_only": -2.002,
+   "win_ci95_excl": [
+    0.326,
+    0.466
+   ]
+  },
+  {
+   "experiment": "S5_momentum_continuation",
+   "n_full": 318,
+   "n_gap_affected": 1,
+   "share_affected": 0.003,
+   "exp_full": -1.021,
+   "exp_excl_gaps": -1.017,
+   "delta_R": 0.004,
+   "pf_full": 0.162,
+   "pf_excl": 0.163,
+   "maxdd_full": 325.53,
+   "maxdd_excl": 323.53,
+   "exp_gap_affected_only": -2.002,
+   "win_ci95_excl": [
+    0.336,
+    0.443
+   ]
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "identifier": "Dukascopy Germany 40 Index (DEUIDXEUR) bid M1, UTC-epoch labels",
+ "m1_bars": 674842,
+ "duplicate_timestamps": 0,
+ "first_bar_utc": "2024-11-22 00:00:00+00:00",
+ "last_bar_utc": "2026-11-20 20:59:00+00:00",
+ "calendar_span_days": 728.9,
+ "calendar_span_years": 2.0,
+ "trading_dates_berlin": 515,
+ "weekdays_in_period": 521,
+ "missing_weekday_dates_n": 6,
+ "missing_weekday_dates": [
+  "2024-12-25",
+  "2025-01-01",
+  "2025-04-18",
+  "2025-12-25",
+  "2026-01-01",
+  "2026-04-03"
+ ],
+ "is_two_year_dataset": true,
+ "statement": "The imported dataset spans 2024-11-22 .. 2026-11-20 UTC \u2014 approximately TWO years (729 calendar days; filename window 2024-11-22..2026-11-22). 515 Berlin weekday dates carry data. Any '~70 days / 10\u201320 OOS events' statement belonged to the previous 100k-bar Deriv-Demo npy cache run (74 days total, 72 qualifying, few OOS events) and is STALE for this dataset.",
+ "stale_references_reconciled": {
+  "old_npy_cache_baseline": {
+   "bars": 100000,
+   "days_total": 74,
+   "days_qualifying": 72,
+   "artifact": "backend/data/bench/ger40_orb/orb_results.json"
+  },
+  "new_dukascopy_run": {
+   "bars": 674842,
+   "days_total": 515,
+   "days_qualifying": 509,
+   "oos_events_s1_1.5R": 126,
+   "artifact": "runs/Germany_40_20261122_174838_ef29a0/"
+  },
+  "regenerated": [
+   "design-table symbol/server row",
+   "'~70 days' sentence in the caveats section",
+   "'n of roughly 10-20 OOS events' sentence",
+   "'MT5 tick volume' volume caveat",
+   "gap_2026_09_04 note applicability"
+  ]
+ },
+ "candles_per_day": {
+  "min": 1114,
+  "median": 1318,
+  "max": 1335,
+  "mean": 1310.4
+ },
+ "max_candles_observed_1335": "maximum day length ~1335 minutes \u21d2 a recurring daily data break of ~105 min (Dukascopy feed gap), see gap_analysis.json patterns",
+ "import_faithfulness": {
+  "csv_rows": 674842,
+  "store_rows": 674842,
+  "matched_timestamps": 674842,
+  "ohlc_volume_equal": true,
+  "verdict": "the candle store is a row-for-row faithful copy of the source CSV (no rescaling, no interpolation, no remixing)",
+  "original_file": "C:\\Users\\win\\Downloads\\deuidxeur-m1-bid-2024-11-22-2026-11-22.csv",
+  "preserved": true
+ }
+}

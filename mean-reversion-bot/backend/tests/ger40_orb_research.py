@@ -106,7 +106,10 @@ def load_m1():
     df = pd.DataFrame(r)
     n_raw = len(df)
     df = df.drop_duplicates(subset="time").sort_values("time").reset_index(drop=True)
-    df["ts"] = pd.to_datetime(df["time"], unit="s", utc=True)  # label-UTC == true UTC (offset 0, calibrated)
+    # pin ns resolution: pandas >= 3 builds datetime64[us] for unit="s" inputs, which would
+    # silently shrink every d.ts/6e10 "minutes" computation by 1000x (gates, hold_min, ...
+    # verified defect in the integrity audit); explicit astype keeps behaviour version-stable
+    df["ts"] = pd.to_datetime(df["time"], unit="s", utc=True).astype("datetime64[ns, UTC]")
     df["bt"] = df["ts"].dt.tz_convert(TZ)                      # DST-aware Europe/Berlin
     df["mod"] = df["bt"].dt.hour * 60 + df["bt"].dt.minute
     df["date"] = df["bt"].dt.date
@@ -116,7 +119,8 @@ def load_m1():
 def load_m5_atr():
     r = np.load(ASIAN_CACHE / "M5.npy")
     df = pd.DataFrame(r).drop_duplicates(subset="time").sort_values("time").reset_index(drop=True)
-    df["bt"] = pd.to_datetime(df["time"], unit="s", utc=True).dt.tz_convert(TZ)
+    df["bt"] = pd.to_datetime(df["time"], unit="s", utc=True).astype("datetime64[ns, UTC]") \
+        .dt.tz_convert(TZ)
     prev = df["close"].shift(1)
     tr = pd.concat([df["high"] - df["low"], (df["high"] - prev).abs(),
                     (df["low"] - prev).abs()], axis=1).max(axis=1)
@@ -1188,6 +1192,10 @@ def build_results():
             "base_commit": "ba4a0900",
             "symbol": SYMBOL,
             "broker_spec": json.loads((BACKEND_ROOT / "data" / "bench" / "Germany_40_spec.json").read_text()),
+            "broker_spec_note": ("contract spec of the Deriv-Demo MT5 symbol. For CSV-sourced runs it is "
+                                 "used ONLY as the point/tick sizing convention; it is NOT a property "
+                                 "of imported third-party data (e.g. Dukascopy prices carry their own "
+                                 "finer precision)."),
             "point": POINT, "tick": TICK,
             "timezone": "Europe/Berlin (DST handled by tz-aware conversion)",
             "cost_model": {
@@ -1198,8 +1206,12 @@ def build_results():
                 "commission": COMMISSION,
                 "commission_note": ("UNVERIFIED - excluded, never silently zero; "
                                     "true costs are at least as large"),
-                "spread_source": ("live MT5 symbol_info snapshot (880 points * 0.01 = 8.8 index pts); "
-                                  "historical spread not reconstructable")},
+                "spread_source": ("live Deriv MT5 symbol_info snapshot (880 points * 0.01 = 8.8 index pts). "
+                                  "This is a Deriv BROKER-COST SCENARIO, not the historical spread of "
+                                  "the traded dataset: bid-only Dukascopy data has no ask, so historical "
+                                  "Dukascopy spread is not reconstructable. Gross (zero-cost) rows are "
+                                  "the only market-behaviour results; snapshot/net rows are "
+                                  "broker-specific what-ifs")},
             "risk_model": {"risk_unit": "R = |entry - stop|", "targets": list(PARAMS["mults"]),
                            "max_trades_per_day": 1,
                            "opposite_direction_second_entry": "not allowed in S1"},
@@ -1286,6 +1298,7 @@ def write_report_md(results):
         L.append(x)
 
     meta = results["meta"]
+    ds_meta = meta.get("source_dataset") or None
     A("# GER40 Opening Range Breakout - Five Separate Strategy Experiments\n")
     A("Base commit `ba4a0900`. Isolated ORB research family - the Asian-breakout study, Strategy B "
       "baseline, regime audit, extension cohort and price-action audit are untouched. Research-only: "
@@ -1293,7 +1306,13 @@ def write_report_md(results):
     A("## 1. Pre-declared design\n")
     A("| item | value |")
     A("|---|---|")
-    A("| Symbol / server | Germany 40, Deriv-Demo (point 0.01, tick 0.01) |")
+    if ds_meta:
+        prov = meta.get("data_provider", "third-party CSV import (provider not recorded at upload)")
+        A(f"| Symbol (app label) | {meta.get('symbol')} |")
+        A(f"| Data provider / price type | {prov} - BID prices, M1; NOT broker (Deriv/MT5) history |")
+    else:
+        A("| Symbol / server | Germany 40, Deriv-Demo (point 0.01, tick 0.01) |")
+        A("| Data provider / price type | Deriv-Demo MT5 download (npy cache) |")
     A("| Timezone | Europe/Berlin, DST handled by tz-aware conversion |")
     A("| Opening range | 09:00-09:15 Berlin (PRIMARY); 09:00-09:05, 09:00-09:30, 08:00-08:15 SECONDARY |")
     A("| Operating window | OR end to 12:00 Berlin; EOD evaluation 17:30 Berlin |")
@@ -1310,17 +1329,25 @@ def write_report_md(results):
     A(f"- Source: {dq['source']}.")
     A(f"- {dq['m1_unique_bars']:,} unique M1 bars ({dq['m1_duplicate_timestamps_removed']} duplicate "
       f"timestamps removed), {dq['days_qualifying_primary']}/{dq['days_total']} days pass the primary OR gates.")
-    A(f"- Candles per day distribution: {dq['candle_count_distribution']} (a full day is ~1380 candles = 23 h).")
+    max_candles = max([int(k) for k in dq["candle_count_distribution"].keys()] or [0])
+    A(f"- Candles per day distribution: {dq['candle_count_distribution']} (reference full day "
+      f"{int(dq['expected_candles_per_full_day'])} candles; observed maximum {max_candles}).")
     gpd = dq["intraday_gaps_gt_1min_per_day"]
-    A(f"- Days with any intraday gap > 1 min: {len(gpd)}. "
-      + "; ".join(f"{d}: max gap {v['max_gap_min']} min, resumes {v['resumes_berlin'][0]} Berlin"
-                  for d, v in sorted(gpd.items()))
-      + ". Every session also omits the late-evening broker maintenance hour around 23:00 Berlin: on most "
-        "dates it falls exactly on the date-group boundary (22:59 -> next-day 00:00 Berlin, so it does not "
-        "appear as an intra-day gap), and on 2026-10-26..29 it fell at 22:00-23:00 Berlin inside the day "
-        "(the 61-minute gaps above) - benign either way: it lies after the 17:30 Berlin EOD evaluation and "
-        "far outside the 09:00-12:00 operating window. The isolated 4-minute gaps (incl. 2026-09-04) "
-        "are handled below; full per-day detail is in the JSON.")
+    if not ds_meta:
+        # The long maintenance-hour narrative is specific to the Deriv-Demo npy cache.
+        A(f"- Days with any intraday gap > 1 min: {len(gpd)}. "
+          + "; ".join(f"{d}: max gap {v['max_gap_min']} min, resumes {v['resumes_berlin'][0]} Berlin"
+                      for d, v in sorted(gpd.items()))
+          + ". Every session also omits the late-evening broker maintenance hour around 23:00 Berlin: on most "
+            "dates it falls exactly on the date-group boundary (22:59 -> next-day 00:00 Berlin, so it does not "
+            "appear as an intra-day gap), and on 2026-10-26..29 it fell at 22:00-23:00 Berlin inside the day "
+            "(the 61-minute gaps above) - benign either way: it lies after the 17:30 Berlin EOD evaluation and "
+            "far outside the 09:00-12:00 operating window. The isolated 4-minute gaps (incl. 2026-09-04) "
+            "are handled below; full per-day detail is in the JSON.")
+    else:
+        A(f"- Days with any intraday gap > 1 min: {len(gpd)} (distribution dominated by the Dukascopy "
+          "feed's daily maintenance break, which lies far outside the 09:00-17:30 trading window; "
+          "per-window classification, gap-by-gap, is in the integrity-audit JSON).")
     A(f"- **2026-09-04 gap:** {dq['gap_2026_09_04']['finding']}")
     A(f"- DST/session alignment: {dq['session_alignment_dst']['distribution']} - "
       f"{dq['session_alignment_dst']['note']}.")
@@ -1456,12 +1483,17 @@ def write_report_md(results):
       "mechanistic rationale independent of its noisy simulation numbers - that is a hypothesis preference, "
       "not a statistical conclusion.\n")
     A("## 9. Overfitting & multiple-comparison caveats\n")
+    oos_ns = [r["independent_events_oos"] for r in results["comparison_table"]
+              if r.get("independent_events_oos")]
+    oos_lo, oos_hi = (min(oos_ns), max(oos_ns)) if oos_ns else (0, 0)
     A("- All thresholds fixed before evaluation; nothing tuned on validation or OOS.")
-    A("- 11 primary variant rows + 3 secondary OR variants = 14 headline comparisons on the same ~70 days; "
-      "some positive rows would appear by chance even with zero true edge.")
+    A(f"- 11 primary variant rows + 3 secondary OR variants = 14 headline comparisons on the same "
+      f"{dq['days_qualifying_primary']} qualifying days; some positive rows would appear by chance even "
+      f"with zero true edge.")
     A("- Breakout-triggered variants are correlated subsets of one underlying event set; figures must not be "
       "added or compared as if independent.")
-    A("- n of roughly 10-20 OOS events per variant supports no significance claim; CIs shown for transparency.\n")
+    A(f"- OOS samples per variant span {oos_lo}-{oos_hi} independent events on this dataset; they are large "
+      f"enough for coarse sign readings but still far from significance-grade; CIs shown for transparency.\n")
     A("## 10. Determinism\n")
     rv = results["rerun_verification"]
     A(f"- The full pipeline ran twice in-process; the serialized results JSON is "

@@ -1,0 +1,37 @@
+{
+ "fill_model_as_coded": {
+  "entry": "next M1 open (bid data), market fill; spread/slippage applied as scenario cost, never inside prices",
+  "stop": "exit priced AT the exact stop level \u2014 an M1 open gapped beyond the stop is NOT repriced (un-modelled adverse slippage; quantified below)",
+  "target": "exit priced AT the exact target level \u2014 an M1 open gapped beyond the target keeps the level fill (favourable; quantified below); same-candle stop&target ambiguity resolves stop-first (conservative)",
+  "eod": "close of the last bar opening before 17:30 Berlin (bid close)"
+ },
+ "one_candle_resolution": "M1 resolution cannot see intra-candle path; bars touching both stop and target resolve stop-first \u2014 understates results, research-conservative",
+ "bid_only_limitation": "bid-only Dukascopy data: the historical ask/spread is unrecoverable. The five scenario spreads (incl. the 8.8-pt Deriv LIVE snapshot) are broker-cost scenarios applied to Dukascopy bid fills \u2014 they are NOT Dukascopy historical spreads and NOT Deriv historical spreads. Gross (zero-cost) rows are the only market-behaviour results; snapshot/net rows are broker-specific what-ifs.",
+ "commission": "UNVERIFIED on both providers \u2014 excluded everywhere, never silently zero",
+ "gap_through_stop_1.5R": {
+  "n": 0,
+  "total_R": 0.0,
+  "max_R": null
+ },
+ "gap_through_target_1.5R": {
+  "n": 0,
+  "total_R": 0.0,
+  "max_R": null
+ },
+ "interpretation": "each gap-through-stop occurrence understates the true loss by gap/stop_pts R (stop orders fill at the next price, not the level). Counts above bound the total un-modelled adverse slippage per variant.",
+ "m5_atr_lookahead": {
+  "defect": "ATR is stamped from the M5 bar OPENING at-or-before the decision minute (searchsorted side='right'-1), so for 1-4 minutes each M5 bar the ATR value embeds candles that had not yet closed \u2014 look-ahead of up to 4 minutes in every ATR-derived feature (or_width_atr, dist_beyond_or_atr, retest tolerance zone, S5 exhaustion classification, M5-resampled same as npy path)",
+  "inherited_from": "the original npy path used identical M5-bar alignment; not introduced by the CSV import",
+  "minutes_in_trading_window": 262771,
+  "share_minutes_with_forming_bar": 0.7984,
+  "atr_rel_diff_mean": 0.03448,
+  "atr_rel_diff_p99": 0.17457,
+  "affected_features": [
+   "or_width_atr",
+   "dist_beyond_or_atr",
+   "repeat retest zone",
+   "S5 exhaustion thresholds",
+   "atr_regime_ratio (NOT affected: previous days only)"
+  ]
+ }
+}

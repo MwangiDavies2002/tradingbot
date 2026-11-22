@@ -19,6 +19,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import re
 import threading
 import time
 import traceback
@@ -131,7 +132,9 @@ def _m1_from_records(records, tz=None):
     df = pd.DataFrame(records, columns=["time", "open", "high", "low", "close", "tick_volume"])
     n_raw = len(df)
     df = df.drop_duplicates(subset="time").sort_values("time").reset_index(drop=True)
-    df["ts"] = pd.to_datetime(df["time"], unit="s", utc=True)   # label-UTC == true UTC
+    # pin ns resolution (pandas >= 3 would build datetime64[us] for unit="s"; the study's
+    # ns-based minute math silently shrinks by 1000x otherwise — see integrity audit)
+    df["ts"] = pd.to_datetime(df["time"], unit="s", utc=True).astype("datetime64[ns, UTC]")  # label-UTC == true UTC
     df["bt"] = df["ts"].dt.tz_convert(tz)
     df["mod"] = df["bt"].dt.hour * 60 + df["bt"].dt.minute
     df["date"] = df["bt"].dt.date
@@ -153,7 +156,7 @@ def _m5_resample_from_records(records):
     tr = pd.concat([g["high"] - g["low"], (g["high"] - prev).abs(),
                     (g["low"] - prev).abs()], axis=1).max(axis=1)
     g["atr"] = tr.rolling(14).mean()
-    g["bt"] = pd.to_datetime(g["time"], unit="s", utc=True).dt.tz_convert(tz)
+    g["bt"] = pd.to_datetime(g["time"], unit="s", utc=True).astype("datetime64[ns, UTC]").dt.tz_convert(tz)
     return g.dropna(subset=["atr"]).reset_index(drop=True)
 
 
@@ -169,15 +172,42 @@ def _postprocess(results: dict, run: dict, study) -> dict:
     results["meta"]["m5_note"] = ("M5 bars resampled deterministically from the "
                                   "imported M1 dataset on the epoch grid (original "
                                   "npy M5 cache not used for CSV sources)")
+    # ── provenance: identify the actual data provider behind the CSV import ──
+    # Dukascopy export filenames look like:
+    #   deuidxeur-m1-bid-2024-11-22-2026-11-22.csv  (feed symbol - tf - price type - window)
+    fname = (run["dataset"].get("source_filename") or "").lower()
+    dukas_match = None
+    m = re.match(r"([a-z]{6,12})-m1-bid-\d{4}-\d{2}-\d{2}", fname)
+    if m:
+        dukas_match = {"feed_symbol": m.group(1).upper(), "price_type": "bid"}
+    if dukas_match:
+        results["meta"]["data_provider"] = (f"Dukascopy {dukas_match['feed_symbol']} "
+                                            f"({dukas_match['price_type']} prices) CSV export")
+        results["meta"]["data_provider_kind"] = "third_party_data_vendor"
+        results["meta"]["data_provider_warning"] = (
+            "third-party historical candles from Dukascopy; NOT Deriv / Deriv-Demo / MT5 broker "
+            "history and not covered by the broker specification — never present these candles "
+            "as broker (Deriv) history")
+        results["meta"]["price_type"] = "bid"
     dq = results["data_quality"]
     dq["m1_duplicate_timestamps_removed"] = run["dupes_removed"]
     dq["m1_unique_bars"] = run["m1_unique_bars"]
     dq["m1_raw_bars"] = run["dupes_removed"] + run["m1_unique_bars"]
     dq["m1_span"] = run["m1_span"]
+    prov_line = results["meta"].get("data_provider") or "CSV import (provider unlabelled)"
     dq["source"] = (f"imported CSV dataset '{run['dataset']['name']}' "
-                    f"({run['dataset']['source_filename'] or 'upload'}), "
+                    f"({run['dataset']['source_filename'] or 'upload'}) — {prov_line}; "
                     f"symbol '{run['symbol']}', {run['m1_unique_bars']:,} unique M1 bars")
     dq["source_dataset_id"] = run["dataset"]["dataset_id"]
+    # dataset-aware caveat: Dukascopy exports carry vendor feed volume, NOT MT5 tick volume
+    if dukas_match:
+        dq["mt5_volume_caveat"] = (
+            "the Dukascopy CSV volume column is vendor feed volume of unlabelled units — NOT MT5 "
+            "tick volume and NOT verified exchange volume; VWAP / Value-Area results remain "
+            "proxies weighted by an unverified volume field")
+    else:
+        dq["mt5_volume_caveat"] = ("MT5 tick volume is NOT exchange-traded volume; all volume-profile "
+                                   "and VWAP results are proxies built from broker tick volume")
     # dataset-specific gap note from the baseline study; the report writer
     # expects the key, so it is kept with a neutral finding
     dq["gap_2026_09_04"] = {
