@@ -91,8 +91,6 @@ export default function AsianStudyView({ study, symbol }: { study: any; symbol: 
   const refine = study?.entry_refinement || {}
   const devVars = refine.dev_variants || {}
   const sampleDays = study?.sample_days || {}
-  const tradesB = study.b_trades_by_sample // unused placeholder
-  void tradesB
   return (
     <div className="space-y-4 mt-4 border-t border-slate-700 pt-4">
       {costs.cost_unverified !== false && <p className="text-amber-200 text-sm">⚠ Cost model <strong>unverified</strong>: commission unknown, spread is a live snapshot ({fmt(costs.spread_price_pts)} index points), not historical. This research cannot qualify for execution.</p>}
@@ -111,6 +109,19 @@ export default function AsianStudyView({ study, symbol }: { study: any; symbol: 
       <h3 className="font-semibold">Conditional probabilities (full sample; CIs are wide — ~53 events only)</h3>
       <div className="overflow-auto"><table className="w-full text-sm"><thead className="text-slate-400"><tr><th className="text-left">Feature</th><th className="text-left">Group</th><th>n</th><th>Continuation %</th><th>95% CI</th><th>Reversal %</th><th>95% CI</th></tr></thead>
         <tbody>{cond.map((c: any, i: number) => <tr key={i} className="border-t border-slate-700"><td>{c.feature}</td><td>{c.group}</td><td className="text-center">{c.n}</td><td className="text-center">{fmt(c.continuation_pct, 1)}</td><td className="text-center text-slate-400">[{fmt(c.continuation_ci?.[0], 1)}, {fmt(c.continuation_ci?.[1], 1)}]</td><td className="text-center">{fmt(c.reversal_pct, 1)}</td><td className="text-center text-slate-400">[{fmt(c.reversal_ci?.[0], 1)}, {fmt(c.reversal_ci?.[1], 1)}]</td></tr>)}</tbody></table></div>
+      <details>
+        <summary className="font-semibold cursor-pointer">Time-to-resolution and excursion (MFE/MAE) by outcome</summary>
+        <table className="w-full text-sm mt-2"><thead className="text-slate-400"><tr><th className="text-left">Outcome</th><th>n</th><th>Median retest (min)</th><th>Median resolution (min)</th><th>Median MFE (ATR)</th><th>Median MAE (ATR)</th></tr></thead><tbody>
+          {Object.entries(study?.evidence?.timing_and_excursion || {}).map(([out, t]: any) => <tr key={out} className="border-t border-slate-700"><td>{out.replace(/_/g, ' ')}</td><td className="text-center">{t.n}</td><td className="text-center">{fmt(t.median_retest_min, 1)}</td><td className="text-center">{fmt(t.median_resolution_min, 1)}</td><td className="text-center">{fmt(t.median_mfe_atr)}</td><td className="text-center">{fmt(t.median_mae_atr)}</td></tr>)}
+        </tbody></table>
+      </details>
+      <details>
+        <summary className="font-semibold cursor-pointer">All tested configurations · sensitivity grid (dev-only, never used for selection)</summary>
+        <table className="w-full text-sm mt-2"><thead className="text-slate-400"><tr><th className="text-left">Buffer × retest tolerance</th><th>Events</th><th>Continuation %</th><th>Reversal %</th><th>No-retest %</th><th>Inconclusive %</th></tr></thead><tbody>
+          {Object.entries(evStats.sensitivity || {}).map(([name, s]: any) => <tr key={name} className="border-t border-slate-700"><td>{name.replace('buf', 'buffer ').replace('_tol', ' × tolerance ')}</td><td className="text-center">{s.events}</td><td className="text-center">{fmt(s.continuation_retest?.pct, 1)}</td><td className="text-center">{fmt(s.reversal?.pct, 1)}</td><td className="text-center">{fmt(s.no_retest?.pct, 1)}</td><td className="text-center">{fmt(s.inconclusive?.pct, 1)}</td></tr>)}
+        </tbody></table>
+        <p className="text-xs text-slate-400 mt-1">Grid: breakout buffer 0/2/5 ticks × retest tolerance 0.1/0.25/0.5 × M5-ATR. Development sample only — used to report sensitivity, never to pick parameters.</p>
+      </details>
       <details open>
         <summary className="font-semibold cursor-pointer">Entry-rule refinement (dev-only tuning → single validation pass → OOS)</summary>
         {refine.chosen ? <p className="text-sm mt-2">Chosen: <strong>{refine.chosen.name}</strong> · validation expectancy {fmt(refine.validation?.expectancy_R, 3)}R · OOS expectancy {fmt(refine.out_of_sample?.expectancy_R, 3)}R ({refine.out_of_sample?.trades} trades). Baseline rules were NOT beaten, no tuning applied.</p> : <p>No variant selected.</p>}

@@ -329,6 +329,7 @@ def _event_row(arrs, g, brk_i, hi, lo, mid, width, atr, a_n, buffer_ticks, retr_
         "breakout_ts_berlin": str(bt[brk_i]),
         "breakout_price": round(c, 2), "boundary": round(boundary, 1),
         "distance_beyond_range": round(abs(c - (hi if direction == 1 else lo)), 2),
+        "dist_beyond_atr": round(abs(c - (hi if direction == 1 else lo)) / atr, 3),
         "body_pts": round(body, 2), "candle_range_pts": round(candle_range, 2),
         "body_ratio": round(body / candle_range, 3) if candle_range else None,
         "body_atr": round(body / atr, 3),
@@ -689,6 +690,40 @@ def events_stage():
         ("3plus_tests", lambda e: e.get("prior_boundary_tests", 0) >= 3)])
     results["conditionals"] += conditional(full, "weekday", [
         (d, lambda e, d=d: e.get("weekday") == d) for d in ("Mon", "Tue", "Wed", "Thu", "Fri")])
+    # ── remaining §6 features: body ratio, body vs ATR, distance beyond range, vol regime
+    brk_evs = [e for e in full if e.get("outcome", "").startswith(("A_", "B_", "C_", "D_"))]
+    if brk_evs:
+        for feat_key, feat_label in (("body_ratio", "breakout_body_to_range"),
+                                     ("body_atr", "breakout_body_vs_atr"),
+                                     ("dist_beyond_atr", "distance_beyond_range_vs_atr"),
+                                     ("atr_m5", "volatility_regime_atr")):
+            vals = sorted(e[feat_key] for e in brk_evs if e.get(feat_key) is not None)
+            if len(vals) < 9:
+                continue
+            t1_, t2_ = np.quantile(vals, [1 / 3, 2 / 3])
+            results["conditionals"] += conditional(full, feat_label, [
+                ("low", lambda e, a=t1_: e.get(feat_key) is not None and e[feat_key] < a),
+                ("mid", lambda e, a=t1_, b=t2_: e.get(feat_key) is not None and a <= e[feat_key] < b),
+                ("high", lambda e, b=t2_: e.get(feat_key) is not None and e[feat_key] >= b)])
+    # persistence/timing summaries (§6: average movement and times, with sample sizes)
+    def defmed(seq):
+        return round(float(np.median(seq)), 2) if len(seq) else None
+    timing = {}
+    for out in ("A_retest_continuation", "B_reversal", "C_no_retest_continuation", "D_inconclusive"):
+        sub = [e for e in brk_evs if e.get("outcome") == out]
+        timing[out] = {
+            "n": len(sub),
+            "median_retest_min": defmed([e["retest_minutes"] for e in sub if e.get("retest_minutes") is not None]),
+            "median_resolution_min": defmed([e["resolution_minutes"] for e in sub if e.get("resolution_minutes") is not None]),
+            "median_mfe_atr": defmed([e.get("mfe_atr") for e in sub if e.get("mfe_atr") is not None]),
+            "maximum_mfe_atr": max([e.get("mfe_atr") for e in sub if e.get("mfe_atr") is not None], default=None),
+            "median_mae_atr": defmed([e.get("mae_atr") for e in sub if e.get("mae_atr") is not None]),
+            "maximum_mae_atr": min([e.get("mae_atr") for e in sub if e.get("mae_atr") is not None], default=None),
+            "median_mfe_pts": defmed([e.get("mfe_pts") for e in sub if e.get("mfe_pts") is not None]),
+            "maximum_mae_pts": min([e.get("mae_pts") for e in sub if e.get("mae_pts") is not None], default=None),
+            "median_range_width_atr": defmed([e.get("range_width_atr") for e in sub if e.get("range_width_atr") is not None]),
+        }
+    results["timing_and_excursion"] = timing
     # representative sample days for charting (one A, one B, one C when available)
     picks = {}
     for out in ("A_retest_continuation", "B_reversal", "C_no_retest_continuation"):
@@ -800,7 +835,6 @@ def report_stage():
                         "simulation": {k: v for k, v in sim.items()
                                        if not k.endswith("_trades") and not k.endswith("_equity")},
                         "equity_curves": {s: sim[f"{s}_equity"] for s in ("A_retest", "B_reversal")},
-                        "b_trades_by_sample": {n: sim[f"B_reversal_trades"] for n in ()} if False else None,
                         "entry_refinement": {"dev_variants": refine["dev"] if refine else None,
                                              "chosen": refine.get("chosen") if refine else None,
                                              "validation": refine.get("validation") if refine else None,
