@@ -69,9 +69,25 @@ WEEKDAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 
 # ── stage: fetch ──────────────────────────────────────────────────────────────
-def fetch():
+def hours_since(path: Path) -> float:
+    if not path.exists():
+        return 1e9
+    return (time.time() - path.stat().st_mtime) / 3600.0
+
+
+def fetch(refresh=False):
+    """Skip the MT5 download entirely when all caches are < 24h old.
+    Pass --refresh to force a re-download (MT5 flaky: initialize/symbol_select
+    retry loops + ladder, budget 15 min)."""
     import MetaTrader5 as mt5
     CACHE.mkdir(parents=True, exist_ok=True)
+    labels = ["M1", "M5", "H1"]
+    fresh = all((CACHE / f"{l}.npy").exists() and hours_since(CACHE / f"{l}.npy") < 24
+                for l in labels)
+    if fresh and not refresh:
+        print("fetch: cached bars are fresh (<24h), skipping MT5 download "
+              "(use --refresh to force)")
+        return
     tf_map = {"M1": mt5.TIMEFRAME_M1, "M5": mt5.TIMEFRAME_M5, "H1": mt5.TIMEFRAME_H1}
     deadline = time.time() + 15 * 60
     server = None
@@ -177,8 +193,16 @@ def build_days(offset_h):
     h1["trend"] = np.sign(h1["close"] - h1["open"])
     days = []
     for day, g in m1.groupby("date"):
-        g = g.sort_values("bt")
-        days.append(g.reset_index(drop=True))
+        g = g.copy().sort_values("bt").reset_index(drop=True)
+        # one-time numpy precompute per day (reused by every stage / variant)
+        g.attrs["np"] = {
+            "mod": minute_of_day(g["bt"]).to_numpy(),
+            "bt": g["bt"].to_numpy(),           # object array of pd.Timestamp
+            "o": g["open"].to_numpy(float), "h": g["high"].to_numpy(float),
+            "l": g["low"].to_numpy(float), "c": g["close"].to_numpy(float),
+            "v": g["tick_volume"].to_numpy(float),
+        }
+        days.append(g)
     return m1, m5, h1, days
 
 
@@ -208,6 +232,18 @@ def h1_trend_at(h1, ts):
     return int(h1["trend"].iloc[idx])
 
 
+def day_arrays(g):
+    """Per-day numpy arrays (cached on the frame by build_days)."""
+    arrs = g.attrs.get("np")
+    if arrs is None:
+        arrs = {"mod": minute_of_day(g["bt"]).to_numpy(), "bt": g["bt"].to_numpy(),
+                "o": g["open"].to_numpy(float), "h": g["high"].to_numpy(float),
+                "l": g["low"].to_numpy(float), "c": g["close"].to_numpy(float),
+                "v": g["tick_volume"].to_numpy(float)}
+        g.attrs["np"] = arrs
+    return arrs
+
+
 def detect_events(days, m5, h1, offset_h, buffer_ticks=None, retr_tol_atr=None,
                   asian_window=None, obs_window=None):
     p = PARAMS
@@ -219,43 +255,36 @@ def detect_events(days, m5, h1, offset_h, buffer_ticks=None, retr_tol_atr=None,
     events = []
     skipped = []
     for g in days:
-        mod = minute_of_day(g["bt"])
-        rng = g[(mod >= a_start) & (mod < a_end)]
-        if len(rng) < p["min_range_candles"]:
-            skipped.append({"date": str(g['date'].iloc[0]), "reason":
-                            f"asian window has {len(rng)} candles < {p['min_range_candles']}"})
+        arrs = day_arrays(g)
+        mod, bt = arrs["mod"], arrs["bt"]
+        h_arr, l_arr, c_arr = arrs["h"], arrs["l"], arrs["c"]
+        a_mask = (mod >= a_start) & (mod < a_end)
+        a_n = int(a_mask.sum())
+        if a_n < p["min_range_candles"]:
+            skipped.append({"date": str(g["date"].iloc[0]), "reason":
+                            f"asian window has {a_n} candles < {p['min_range_candles']}"})
             continue
-        gaps = np.diff(rng["bt"].astype("int64") // 10**9) / 60
+        a_bt64 = np.array([t.value for t in bt[a_mask]], dtype="int64")
+        gaps = np.diff(a_bt64 // 10**9) / 60
         if len(gaps) and gaps.max() > p["max_range_gap_min"]:
-            skipped.append({"date": str(g['date'].iloc[0]),
+            skipped.append({"date": str(g["date"].iloc[0]),
                             "reason": f"gap of {gaps.max():.0f} min inside asian window"})
             continue
-        hi, lo = float(rng["high"].max()), float(rng["low"].min())
+        hi = float(h_arr[a_mask].max())
+        lo = float(l_arr[a_mask].min())
         mid = (hi + lo) / 2
         width = hi - lo
-        atr = atr_at(m5, rng["bt"].iloc[-1])
+        atr = atr_at(m5, bt[np.flatnonzero(a_mask)[-1]])
         if not atr or atr <= 0:
-            skipped.append({"date": str(g['date'].iloc[0]), "reason": "no M5 ATR yet"})
+            skipped.append({"date": str(g["date"].iloc[0]), "reason": "no M5 ATR yet"})
             continue
         point = 0.01  # verified live from MT5 symbol_info: point = trade_tick_size = 0.01
-        obs = g[(mod >= o_start) & (mod < o_end)]
-        event = None
-        for i, row in obs.iterrows():
-            c = float(row["close"])
-            if c > hi + buffer_ticks * point:
-                direction, boundary = 1, hi + buffer_ticks * point
-            elif c < lo - buffer_ticks * point:
-                direction, boundary = -1, lo - buffer_ticks * point
-            else:
-                continue
-            event = {"i": i}
-            break
-        if event is None:
-            events.append(_event_row(g, obs, hi, lo, mid, width, atr, None, buffer_ticks,
-                                     retr_tol_atr, m5, h1, a_start, a_end, point))
-            continue
-        events.append(_event_row(g, obs, hi, lo, mid, width, atr, event["i"], buffer_ticks,
-                                 retr_tol_atr, m5, h1, a_start, a_end, point))
+        obs_idx = np.flatnonzero((mod >= o_start) & (mod < o_end))
+        hit = np.flatnonzero((c_arr[obs_idx] > hi + buffer_ticks * point) |
+                             (c_arr[obs_idx] < lo - buffer_ticks * point))
+        brk_i = int(obs_idx[hit[0]]) if len(hit) else None
+        events.append(_event_row(arrs, g, brk_i, hi, lo, mid, width, atr, a_n,
+                                 buffer_ticks, retr_tol_atr, h1, point))
     events = [e for e in events if e]
     return events, skipped
 
@@ -264,39 +293,40 @@ def day_restricted_stats(full_events, date_set, label):
     return event_stats([e for e in full_events if e["date"] in date_set], label)
 
 
-def _event_row(g, obs, hi, lo, mid, width, atr, brk_i, buffer_ticks, retr_tol_atr,
-               m5, h1, a_start, a_end, point):
+def _event_row(arrs, g, brk_i, hi, lo, mid, width, atr, a_n, buffer_ticks, retr_tol_atr,
+               h1, point):
+    mod, bt = arrs["mod"], arrs["bt"]
+    h_arr, l_arr, c_arr, o_arr, v_arr = arrs["h"], arrs["l"], arrs["c"], arrs["o"], arrs["v"]
+    p = PARAMS
     base = {"date": str(g["date"].iloc[0]), "asian_high": hi, "asian_low": lo,
             "asian_mid": mid, "range_width": width, "range_width_atr": width / atr,
-            "asian_candles": int(len(g[(minute_of_day(g['bt']) >= a_start) & (minute_of_day(g['bt']) < a_end)])),
+            "asian_candles": int(a_n),
             "weekday": WEEKDAY[pd.Timestamp(g["date"].iloc[0]).weekday()], "atr_m5": atr}
     if brk_i is None:
         base.update(outcome="no_breakout", explanation="no M1 close beyond the buffered range "
                     "during the observation window", sample=True)
         return base
-    row = g.loc[brk_i]
-    c = float(row["close"])
+    c = float(c_arr[brk_i])
     direction = 1 if c > hi + buffer_ticks * point else -1
     boundary = (hi + buffer_ticks * point) if direction == 1 else (lo - buffer_ticks * point)
-    body = abs(c - float(row["open"]))
-    candle_range = float(row["high"] - row["low"])
+    body = abs(c - float(o_arr[brk_i]))
+    candle_range = float(h_arr[brk_i] - l_arr[brk_i])
     tol = retr_tol_atr * atr
-    target = boundary + direction * PARAMS["cont_target_atr"] * atr
+    target = boundary + direction * p["cont_target_atr"] * atr
     invalid = hi if direction == 1 else lo  # close back inside the range core
     rev_target = lo if direction == 1 else hi  # opposite boundary
-    prior = g.loc[:brk_i - 1] if brk_i > 0 else g.loc[0:0].iloc[:0]
-    if len(prior):
-        touch_up = (prior["high"] >= hi - tol) & (prior["low"] <= hi + tol)
-        touch_dn = (prior["high"] >= lo - tol) & (prior["low"] <= lo + tol)
-        prior_tests = int((touch_up | touch_dn).sum())
+    if brk_i > 0:
+        ph_, pl_ = h_arr[:brk_i], l_arr[:brk_i]
+        prior_tests = int((((ph_ >= hi - tol) & (pl_ <= hi + tol)) |
+                           ((ph_ >= lo - tol) & (pl_ <= lo + tol))).sum())
     else:
         prior_tests = 0
-    vol_med = g["tick_volume"].iloc[max(0, brk_i - 20):brk_i].median()
-    vol_exp = bool(g["tick_volume"].iloc[brk_i] > 1.5 * vol_med) if vol_med else None
+    vmed = float(np.median(v_arr[max(0, brk_i - 20):brk_i])) if brk_i > 0 else None
+    vol_exp = bool(v_arr[brk_i] > 1.5 * vmed) if vmed else None
     base.update({
         "breakout_direction": "long" if direction == 1 else "short",
-        "breakout_ts_label_utc": str(row["ts"]),
-        "breakout_ts_berlin": str(row["bt"]),
+        "breakout_ts_label_utc": str(g["ts"].iloc[brk_i]),
+        "breakout_ts_berlin": str(bt[brk_i]),
         "breakout_price": round(c, 2), "boundary": round(boundary, 1),
         "distance_beyond_range": round(abs(c - (hi if direction == 1 else lo)), 2),
         "body_pts": round(body, 2), "candle_range_pts": round(candle_range, 2),
@@ -304,69 +334,70 @@ def _event_row(g, obs, hi, lo, mid, width, atr, brk_i, buffer_ticks, retr_tol_at
         "body_atr": round(body / atr, 3),
         "dist_mid_pts": round(abs(c - mid), 1),
         "volume_expansion": vol_exp,
-        "h1_trend": h1_trend_at(h1, row["bt"]),
-        "with_h1_trend": bool(direction == h1_trend_at(h1, row["bt"])),
+        "h1_trend": h1_trend_at(h1, bt[brk_i]),
+        "with_h1_trend": bool(direction == h1_trend_at(h1, bt[brk_i])),
         "prior_boundary_tests": prior_tests,
         "target": round(target, 1), "invalidation_close": invalid,
         "reversal_target": round(rev_target, 1), "retest_tol_pts": round(tol, 2),
     })
     # walk forward from the breakout candle to the horizon
-    path = g.loc[brk_i:].copy()
-    path_mod = minute_of_day(path["bt"])
-    path = path[(path_mod < PARAMS["horizon_end"])]
-    retest_ts, failed_ts, resolved = None, None, None
+    j = brk_i + 1
+    retest_j, failed_j, resolved = None, None, None
     mfe, mae = c, c
-    for j, r2 in path.iloc[1:].iterrows():
-        h2, l2, c2 = float(r2["high"]), float(r2["low"]), float(r2["close"])
+    while j < len(mod) and mod[j] < p["horizon_end"]:
+        h2, l2, c2 = h_arr[j], l_arr[j], c_arr[j]
         mfe = max(mfe, h2) if direction == 1 else min(mfe, l2)
         mae = min(mae, l2) if direction == 1 else max(mae, h2)
-        if retest_ts is None:
+        if retest_j is None:
             in_zone = (l2 <= boundary + tol) if direction == 1 else (h2 >= boundary - tol)
             if in_zone:
-                retest_ts = r2["bt"]
+                retest_j = j
         closed_inside = (c2 < invalid) if direction == 1 else (c2 > invalid)
-        if failed_ts is None and closed_inside:
-            failed_ts = r2["bt"]
+        if failed_j is None and closed_inside:
+            failed_j = j
         hit_target = (h2 >= target) if direction == 1 else (l2 <= target)
         hit_reversal = (l2 <= rev_target) if direction == 1 else (h2 >= rev_target)
-        if failed_ts is None:
-            if hit_target and retest_ts is not None:
-                resolved = ("A_retest_continuation", r2["bt"])
+        if failed_j is None:
+            if hit_target and retest_j is not None:
+                resolved = ("A_retest_continuation", j)
                 break
-            if hit_target and retest_ts is None:
-                resolved = ("C_no_retest_continuation", r2["bt"])
+            if hit_target and retest_j is None:
+                resolved = ("C_no_retest_continuation", j)
                 break
         else:
             if hit_reversal:
-                resolved = ("B_reversal", r2["bt"])
+                resolved = ("B_reversal", j)
                 break
-            if hit_target and retest_ts is not None and retest_ts < failed_ts:
-                pass  # retest then failure then target → ambiguous, keep walking; D at horizon
+            if hit_target and retest_j is not None and retest_j < failed_j:
+                pass  # retest then failure then target -> ambiguous, keep walking; D at horizon
+        j += 1
     if resolved is None:
-        if failed_ts is not None:
-            resolved = ("D_inconclusive", path["bt"].iloc[-1])
+        o_j = j - 1 if j > 0 else brk_i
+        if failed_j is not None:
+            resolved = ("D_inconclusive", o_j)
             base["explanation"] = "failed breakout observed but reversal target not reached within horizon"
-        elif retest_ts is not None:
-            resolved = ("D_inconclusive", path["bt"].iloc[-1])
+        elif retest_j is not None:
+            resolved = ("D_inconclusive", o_j)
             base["explanation"] = "retest observed but neither target nor invalidation resolved within horizon"
         else:
-            resolved = ("D_inconclusive", path["bt"].iloc[-1])
+            resolved = ("D_inconclusive", o_j)
             base["explanation"] = "neither retest, failure, nor target within horizon"
-    outcome, o_ts = resolved
-    # Ambiguity guard: retest AND failure both seen → prefer B if failure precedes target
-    if outcome == "A_retest_continuation" and failed_ts is not None and retest_ts > failed_ts:
-        outcome, o_ts = "D_inconclusive", o_ts
+    outcome, o_j = resolved
+    # Ambiguity guard: retest AND failure both seen -> if failure precedes the retest the
+    # continuation reading is ambiguous; unresolved paths end as D at the horizon.
+    if outcome == "A_retest_continuation" and failed_j is not None and retest_j > failed_j:
+        outcome, o_j = "D_inconclusive", o_j
         base["explanation"] = "retest and failure order ambiguous"
     mfe_pts = (mfe - boundary) if direction == 1 else (boundary - mfe)
     mae_pts = (mae - boundary) if direction == 1 else (boundary - mae)
     base.update({
         "outcome": outcome,
-        "outcome_ts": str(o_ts),
-        "retest_ts": str(retest_ts) if retest_ts is not None else None,
-        "failed_ts": str(failed_ts) if failed_ts is not None else None,
-        "retest_minutes": None if retest_ts is None else round(
-            (pd.Timestamp(retest_ts) - pd.Timestamp(row["bt"])).total_seconds() / 60, 1),
-        "resolution_minutes": round((pd.Timestamp(o_ts) - pd.Timestamp(row["bt"])).total_seconds() / 60, 1),
+        "outcome_ts": str(bt[o_j]),
+        "retest_ts": str(bt[retest_j]) if retest_j is not None else None,
+        "failed_ts": str(bt[failed_j]) if failed_j is not None else None,
+        "retest_minutes": None if retest_j is None else round(
+            (bt[retest_j] - bt[brk_i]).total_seconds() / 60, 1),
+        "resolution_minutes": round((bt[o_j] - bt[brk_i]).total_seconds() / 60, 1),
         "mfe_pts": round(float(mfe_pts), 1), "mae_pts": round(float(mae_pts), 1),
         "mfe_atr": round(float(mfe_pts) / atr, 2), "mae_atr": round(float(mae_pts) / atr, 2),
     })
@@ -446,6 +477,9 @@ def simulate(days, m5, spread_price, slippage_price, point, buffer_ticks=None,
     o_start, o_end = (p["obs_start"], p["obs_end"]) if obs_window is None else obs_window
     trades = {"A_retest": [], "B_reversal": []}
     for g in days:
+        arrs = day_arrays(g)
+        mod, bt = arrs["mod"], arrs["bt"]
+        h_arr, l_arr, c_arr, o_arr = arrs["h"], arrs["l"], arrs["c"], arrs["o"]
         date_key = str(g["date"].iloc[0])
         f = (feat or {}).get(date_key, {})
         if rules.get("h1_filter") and f.get("h1_trend") in (None, 0):
@@ -456,28 +490,25 @@ def simulate(days, m5, spread_price, slippage_price, point, buffer_ticks=None,
             wa = f.get("range_width_atr")
             if wa is None or wa > rules["width_atr_max"]:
                 continue
-        mod = minute_of_day(g["bt"])
-        rng = g[(mod >= p["asian_start"]) & (mod < p["asian_end"])]
-        if len(rng) < p["min_range_candles"]:
+        a_mask = (mod >= p["asian_start"]) & (mod < p["asian_end"])
+        if a_mask.sum() < p["min_range_candles"]:
             continue
-        hi, lo = float(rng["high"].max()), float(rng["low"].min())
-        atr = atr_at(m5, rng["bt"].iloc[-1])
+        hi = float(h_arr[a_mask].max())
+        lo = float(l_arr[a_mask].min())
+        atr = atr_at(m5, bt[np.flatnonzero(a_mask)[-1]])
         if not atr or atr <= 0:
             continue
-        obs_i = g.index[(mod >= o_start) & (mod < o_end)]
-        path_start = None
-        for i in obs_i:
-            c = float(g.loc[i, "close"])
-            if c > hi + buffer_ticks * point or c < lo - buffer_ticks * point:
-                path_start = i
-                break
-        if path_start is None:
+        obs_idx = np.flatnonzero((mod >= o_start) & (mod < o_end))
+        hit = np.flatnonzero((c_arr[obs_idx] > hi + buffer_ticks * point) |
+                             (c_arr[obs_idx] < lo - buffer_ticks * point))
+        if not len(hit):
             continue
-        path = g.loc[path_start:]
-        path_mod = minute_of_day(path["bt"])
-        path = path[path_mod < p["horizon_end"]]
-        rows = list(path.iterrows())
-        direction = 1 if float(rows[0][1]["close"]) > hi + buffer_ticks * point else -1
+        ps = int(obs_idx[hit[0]])
+        # horizon-truncated path as positional indices (last candle with mod < horizon_end)
+        past = np.flatnonzero(mod[ps:] >= p["horizon_end"])
+        ps_end = ps + int(past[0]) - 1 if len(past) else len(mod) - 1
+        if ps_end >= len(mod): ps_end = len(mod) - 1
+        direction = 1 if c_arr[ps] > hi + buffer_ticks * point else -1
         if dir_rule == "long" and direction != 1:
             continue
         if dir_rule == "short" and direction != -1:
@@ -485,88 +516,91 @@ def simulate(days, m5, spread_price, slippage_price, point, buffer_ticks=None,
         boundary = (hi + buffer_ticks * point) if direction == 1 else (lo - buffer_ticks * point)
         retest_seen = False
         path_low, path_high = float("inf"), float("-inf")
-        for idx, (i, r) in enumerate(rows[1:], start=1):
-            path_low = min(path_low, float(r["low"])); path_high = max(path_high, float(r["high"]))
+        for k in range(ps + 1, ps_end + 1):
+            path_low = min(path_low, l_arr[k]); path_high = max(path_high, h_arr[k])
             if not retest_seen:
-                in_zone = (r["low"] <= boundary + retr_tol_atr * atr) if direction == 1 \
-                    else (r["high"] >= boundary - retr_tol_atr * atr)
-                closed_inside = (r["close"] < hi) if direction == 1 else (r["close"] > lo)
+                in_zone = (l_arr[k] <= boundary + retr_tol_atr * atr) if direction == 1 \
+                    else (h_arr[k] >= boundary - retr_tol_atr * atr)
+                closed_inside = (c_arr[k] < hi) if direction == 1 else (c_arr[k] > lo)
                 if closed_inside:
                     break
-                if in_zone and idx + 1 < len(rows):
-                    nr = rows[idx + 1][1]
-                    renewed = (nr["close"] > boundary) if direction == 1 else (nr["close"] < boundary)
-                    if renewed and idx + 2 < len(rows):
+                if in_zone and k + 1 <= ps_end:
+                    renewed = (c_arr[k + 1] > boundary) if direction == 1 else (c_arr[k + 1] < boundary)
+                    if renewed and k + 2 <= ps_end:
                         if stop_mode == "structural":
                             stop = path_low - 2 * point if direction == 1 else path_high + 2 * point
                         else:
                             stop = boundary - direction * 2 * point
-                        entry = float(rows[idx + 2][1]["open"])
+                        entry = float(o_arr[k + 2])
                         stop_dist = abs(entry - stop)
                         if stop_dist <= 0:
                             break
                         for mult in mults:
                             tp = entry + direction * mult * stop_dist
                             trades["A_retest"].append(_run_trade(
-                                rows[idx + 2:], entry, tp, direction, stop, stop_dist, mult,
-                                spread_price, slippage_price, str(r["bt"])))
+                                h_arr, l_arr, c_arr, bt, k + 2, ps_end, entry, tp, direction,
+                                stop, stop_dist, mult, spread_price, slippage_price,
+                                str(bt[k])))
                         retest_seen = True
                         break
             # (reversal handled in the failure branch below)
         # strategy B: find a failed breakout close back inside after an out-close
         outside_seen = False
-        for idx, (i, r) in enumerate(rows[1:], start=1):
-            c = float(r["close"])
+        for k in range(ps + 1, ps_end + 1):
+            c = c_arr[k]
             out = (c > hi + buffer_ticks * point) if direction == 1 else (c < lo - buffer_ticks * point)
             if out:
                 outside_seen = True
                 continue
             if outside_seen:
                 closed_inside = (c < hi and c > lo)
-                if closed_inside and idx + 2 <= len(rows) - 1:
+                if closed_inside and k + 2 <= ps_end:
                     rev_dir = -direction
                     if dir_rule == "long" and rev_dir != 1:
                         break
                     if dir_rule == "short" and rev_dir != -1:
                         break
-                    entry = float(rows[idx + 2][1]["open"])  # bar after confirming close inside
+                    entry = float(o_arr[k + 2])  # bar after confirming close inside
                     if stop_mode == "structural":
                         # reversal stop: beyond the far side of the Asian range (tighter, structural)
                         stop = (lo - 2 * point) if rev_dir == 1 else (hi + 2 * point)
                     else:
-                        extreme = float(path["high"].max()) if direction == 1 else float(path["low"].min())
+                        extreme = float(h_arr[ps:ps_end + 1].max()) if direction == 1 \
+                            else float(l_arr[ps:ps_end + 1].min())
                         stop = extreme + direction * point  # beyond the breakout extreme
                     stop_dist = abs(entry - stop)
                     if stop_dist > 0:
                         for mult in mults:
                             tp = entry - direction * mult * stop_dist  # opposite direction
                             trades["B_reversal"].append(_run_trade(
-                                rows[idx + 2:], entry, tp, rev_dir, stop, stop_dist, mult,
-                                spread_price, slippage_price, str(r["bt"])))
+                                h_arr, l_arr, c_arr, bt, k + 2, ps_end, entry, tp, rev_dir,
+                                stop, stop_dist, mult, spread_price, slippage_price,
+                                str(bt[k])))
                     break
     return trades
 
 
-def _run_trade(path_rows, entry, tp, direction, stop, stop_dist, mult,
-               spread_price, slippage_price, entry_ts):
+def _run_trade(h_arr, l_arr, c_arr, bt, start, end, entry, tp, direction, stop,
+               stop_dist, mult, spread_price, slippage_price, entry_ts):
     # All costs in PRICE units: half-spread + slippage on entry AND exit.
     costs = (spread_price / 2 + slippage_price) * 2
-    exit_px, exit_reason, exit_ts = None, None, None
-    for i, r in path_rows:
-        at_stop = (r["low"] <= stop) if direction == 1 else (r["high"] >= stop)
-        at_tp = (r["high"] >= tp) if direction == 1 else (r["low"] <= tp)
+    exit_px, exit_reason, exit_j = None, None, None
+    for j in range(start, min(end, len(c_arr)) + 1):
+        at_stop = (l_arr[j] <= stop) if direction == 1 else (h_arr[j] >= stop)
+        at_tp = (h_arr[j] >= tp) if direction == 1 else (l_arr[j] <= tp)
         if at_stop:  # stop first on ambiguity (consistent with the app simulator)
-            exit_px, exit_reason, exit_ts = stop, "stop", str(r["ts"])
+            exit_px, exit_reason, exit_j = stop, "stop", j
             break
         if at_tp:
-            exit_px, exit_reason, exit_ts = tp, "target", str(r["ts"])
+            exit_px, exit_reason, exit_j = tp, "target", j
             break
     if exit_px is None:
-        i, r = list(path_rows)[-1]
-        exit_px, exit_reason, exit_ts = float(r["close"]), "horizon_close", str(r["ts"])
+        ej = min(end, len(c_arr) - 1)
+        exit_px, exit_reason, exit_j = float(c_arr[ej]), "horizon_close", ej
     gross = (exit_px - entry) * direction
     net = gross - costs
-    return {"entry_ts": entry_ts, "exit_ts": exit_ts, "direction": "long" if direction == 1 else "short",
+    return {"entry_ts": entry_ts, "exit_ts": str(bt[exit_j]),
+            "direction": "long" if direction == 1 else "short",
             "entry": round(entry, 2), "exit": round(exit_px, 2), "exit_reason": exit_reason,
             "tp_mult": mult, "gross_R": round(gross / stop_dist, 3), "net_R": round(net / stop_dist, 3),
             "stop_pts": round(stop_dist, 1), "costs_pts": round(costs, 2)}
@@ -867,9 +901,11 @@ def refine_stage():
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("stage", choices=["fetch", "calibrate", "events", "simulate", "refine", "report", "all"])
+    ap.add_argument("--refresh", action="store_true",
+                    help="force a fresh MT5 download even if the cache is <24h old")
     args = ap.parse_args()
     if args.stage in ("fetch", "all"):
-        fetch()
+        fetch(refresh=args.refresh)
     if args.stage in ("calibrate", "all"):
         calibrate()
     if args.stage in ("events", "all"):
