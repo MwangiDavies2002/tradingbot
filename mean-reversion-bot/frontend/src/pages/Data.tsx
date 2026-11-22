@@ -13,6 +13,117 @@ import { api } from '../api/client'
 
 const TIMEFRAMES = ['M1', 'M5', 'M15', 'M30', 'H1', 'H2', 'H4', 'H6', 'D1']
 
+const TF_SECONDS: Record<string, number> = {
+  M1: 60, M2: 120, M3: 180, M5: 300, M10: 600, M15: 900, M30: 1800,
+  H1: 3600, H2: 7200, H3: 10800, H4: 14400, H6: 21600, H8: 28800,
+  H12: 43200, D1: 86400,
+}
+
+/** Label for a bar spacing in seconds, e.g. 900 → 'M15'. */
+function secondsToTf(seconds: number): string {
+  const exact = Object.entries(TF_SECONDS).find(([, s]) => s === seconds)
+  if (exact) return exact[0]
+  if (seconds % 86400 === 0 && seconds >= 86400) return `D${seconds / 86400}`
+  if (seconds % 3600 === 0) return `H${seconds / 3600}`
+  return `M${Math.round(seconds / 60)}`
+}
+
+function median(nums: number[]): number {
+  const sorted = [...nums].sort((a, b) => a - b)
+  const mid = Math.floor(sorted.length / 2)
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2
+}
+
+/** Best-effort timestamp parser mirroring the backend: epoch (s or ms) or ISO with a space. */
+function parseTimestamp(value: string | undefined): number | null {
+  if (!value) return null
+  const text = value.trim()
+  if (!text) return null
+  if (/^\d+$/.test(text)) {
+    const n = Number(text)
+    return n > 1e12 ? Math.floor(n / 1000) : n // ms epoch → seconds
+  }
+  const ms = Date.parse(text.includes('T') ? text : text.replace(' ', 'T').replace(/(\d\d:\d\d)$/, '$1:00'))
+  if (Number.isNaN(ms)) return null
+  return Math.floor(ms / 1000)
+}
+
+interface DetectedMeta {
+  symbol: string
+  timeframe: string
+  symbolFrom: 'csv column' | 'filename' | null
+  timeframeFrom: 'bar spacing' | null
+}
+
+/**
+ * Detect symbol + candle timeframe from a CSV file: the symbol from a dedicated
+ * column (MT5/TradingView exports) or the filename (e.g. GER40_M15_2024.csv),
+ * the timeframe from the median spacing between the first timestamps.
+ */
+function detectFromCsv(text: string, filename: string): DetectedMeta | null {
+  const lines: string[] = []
+  for (const line of text.split('\n').slice(0, 300)) {
+    if (line.trim()) lines.push(line.trim())
+  }
+  if (lines.length < 3) return null
+
+  const delimiter = [',', ';', '\t'].reduce((best, d) =>
+    lines[0].split(d).length > lines[0].split(best).length ? d : best, ',')
+  const header = lines[0].split(delimiter).map(h => h.trim().toLowerCase())
+  const idx = (names: string[]) => header.findIndex(h => names.includes(h))
+  const tsIdx = idx(['timestamp', 'time', 'date', 'datetime', 'ts'])
+
+  const result: DetectedMeta = { symbol: '', timeframe: '', symbolFrom: null, timeframeFrom: null }
+
+  // Symbol from a dedicated column (MT5/TradingView exports include one)
+  const symIdx = idx(['symbol', 'instrument', 'ticker', 'security', 'pair'])
+  if (symIdx >= 0) {
+    const values = new Set<string>()
+    for (const line of lines.slice(1, 50)) {
+      const value = line.split(delimiter)[symIdx]?.trim()
+      if (value) values.add(value)
+    }
+    if (values.size === 1 && values.values().next().value) {
+      result.symbol = values.values().next().value!
+      result.symbolFrom = 'csv column'
+    }
+  }
+
+  // Symbol from the filename: GER40_M15_2024.csv → GER40, EURUSD60.csv → EURUSD60
+  if (!result.symbol) {
+    const stem = filename.replace(/\.[^.]+$/, '')
+    const isNoise = (t: string) =>
+      /^M[1-9]\d{0,2}$|^H[1-9]\d?$|^D1?$|^W1?$|^MN1?$/i.test(t) || /^(19|20)\d{2}$/.test(t) || !t
+    for (const token of stem.split(/[^A-Za-z0-9]+/)) {
+      if (isNoise(token) || /^\d{4,14}$/.test(token) || /^\d+$/.test(token)) continue
+      if (/^[A-Za-z]{2,10}\d{0,3}$/.test(token)) {
+        result.symbol = token.toUpperCase()
+        result.symbolFrom = 'filename'
+        break
+      }
+    }
+  }
+
+  // Timeframe from the spacing between the first parsed timestamps
+  if (tsIdx >= 0) {
+    const stamps: number[] = []
+    for (const line of lines.slice(1, 200)) {
+      const ts = parseTimestamp(line.split(delimiter)[tsIdx])
+      if (ts !== null) stamps.push(ts)
+    }
+    stamps.sort((a, b) => a - b)
+    const gaps = stamps.slice(1).map((ts, i) => ts - stamps[i]).filter(g => g > 0)
+    if (gaps.length >= 3) {
+      const seconds = Math.max(60, Math.round(median(gaps) / 60) * 60)
+      result.timeframe = secondsToTf(seconds)
+      result.timeframeFrom = 'bar spacing'
+    }
+  }
+
+  if (!result.symbol && !result.timeframe) return null
+  return result
+}
+
 function tfLabel(seconds: number): string {
   if (seconds % 86400 === 0) return `D1 (${seconds / 86400}d)`
   if (seconds % 3600 === 0) return `H${seconds / 3600}`
@@ -49,10 +160,11 @@ export default function Data() {
   // Upload form state
   const [name, setName] = useState('')
   const [symbol, setSymbol] = useState('')
-  const [timeframe, setTimeframe] = useState('M5')
+  const [timeframe, setTimeframe] = useState('auto')
   const [notes, setNotes] = useState('')
   const [filename, setFilename] = useState('')
   const [csvContent, setCsvContent] = useState('')
+  const [detected, setDetected] = useState<DetectedMeta | null>(null)
 
   const fetchDatasets = useCallback(async () => {
     setLoading(true)
@@ -61,7 +173,10 @@ export default function Data() {
       const data = await api.get('/api/csv-data/datasets?limit=200') as any
       setDatasets(data.datasets || [])
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load datasets')
+      const msg = err instanceof Error ? err.message : 'Failed to load datasets'
+      setError(/failed to fetch|networkerror|load failed/i.test(msg)
+        ? `${msg} — the backend is not reachable. Start it on port 8000 (and make sure it has been restarted since the CSV Data feature was added), then refresh.`
+        : msg)
     } finally {
       setLoading(false)
     }
@@ -71,17 +186,44 @@ export default function Data() {
     window.setTimeout(() => void fetchDatasets(), 0)
   }, [fetchDatasets])
 
+  const readAsDataUrl = (file: File) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => resolve(String(reader.result))
+      reader.onerror = () => reject(reader.error ?? new Error('Could not read the file'))
+      reader.readAsDataURL(file)
+    })
+
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
     setFilename(file.name)
     if (!name) setName(file.name.replace(/\.[^.]+$/, '').slice(0, 128))
-    setCsvContent(await file.text())
+    setNotice(null)
+    setError(null)
+    if (/\.csv$/i.test(file.name)) {
+      const text = await file.text()
+      setCsvContent(text)
+      const meta = detectFromCsv(text, file.name)
+      setDetected(meta)
+      if (meta?.symbol) {
+        setSymbol(meta.symbol.slice(0, 32))
+        if (!name) setName(`${meta.symbol}${meta.timeframe ? ` ${meta.timeframe}` : ''} ${file.name.replace(/\.[^.]+$/, '')}`.slice(0, 128))
+      }
+      if (meta?.timeframe) setTimeframe(meta.timeframe)
+    } else {
+      // Excel workbook: send as base64 data URL — the backend parses it and
+      // auto-detects symbol/timeframe server-side (no client-side detection).
+      setDetected(null)
+      setCsvContent(await readAsDataUrl(file))
+    }
   }
 
   const upload = async () => {
-    if (!csvContent || !symbol.trim()) {
-      setError('Choose a CSV file and enter the symbol it belongs to.')
+    // Symbol may be left empty: the backend auto-detects it from the CSV column
+    // or the filename and fails with a clear message if detection is impossible.
+    if (!csvContent) {
+      setError('Choose a CSV file first.')
       return
     }
     setUploading(true)
@@ -97,11 +239,18 @@ export default function Data() {
         csv_content: csvContent,
       }) as any
       const d = res.dataset
-      setNotice(`Imported "${d.name}": ${res.candles_upserted} candles for ${d.symbol} ${tfLabel(d.timeframe)} (${d.row_count} rows${d.duplicate_rows ? `, ${d.duplicate_rows} duplicates skipped` : ''}).`)
-      setCsvContent(''); setFilename(''); setName(''); setNotes('')
+      const auto: string[] = []
+      if (res.detected?.symbol) auto.push(`symbol ${d.symbol} (auto-detected)`)
+      if (res.detected?.timeframe) auto.push(`timeframe ${tfLabel(d.timeframe)} (auto-detected)`)
+      setNotice(`Imported "${d.name}": ${res.candles_upserted} candles for ${d.symbol} ${tfLabel(d.timeframe)} (${d.row_count} rows${d.duplicate_rows ? `, ${d.duplicate_rows} duplicates skipped` : ''})${auto.length ? ` — ${auto.join(', ')}` : ''}.`)
+      setCsvContent(''); setFilename(''); setName(''); setNotes(''); setDetected(null)
+      setSymbol('')
       await fetchDatasets()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed')
+      const msg = err instanceof Error ? err.message : 'Upload failed'
+      setError(/failed to fetch|networkerror|load failed/i.test(msg)
+        ? `${msg} — the backend is not reachable. Make sure it is running (port 8000) and, if it was updated recently, restart it before retrying.`
+        : msg)
     } finally {
       setUploading(false)
     }
@@ -124,12 +273,16 @@ export default function Data() {
         : `Deleted "${d.name}" (candles kept in the database).`)
       await fetchDatasets()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Delete failed')
+      const msg = err instanceof Error ? err.message : 'Delete failed'
+      setError(/failed to fetch|networkerror|load failed/i.test(msg)
+        ? `${msg} — the backend is not reachable. Make sure it is running (port 8000) and refreshed to the latest code.`
+        : msg)
     }
   }
 
   const inputCls = 'bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 w-full focus:outline-none focus:border-cyan-500'
   const labelCls = 'block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5'
+  const timeframeOptions = Array.from(new Set([...TIMEFRAMES, ...(detected?.timeframe ? [detected.timeframe] : [])]))
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
@@ -174,15 +327,36 @@ export default function Data() {
           <div>
             <label className={labelCls}>Symbol (exact, used by backtests)</label>
             <input className={inputCls} value={symbol} onChange={e => setSymbol(e.target.value)}
-              placeholder="e.g. GER40 or Germany 40" maxLength={32} />
+              placeholder="Auto-detected from the file — or type it"
+              maxLength={32} />
+            <p className="text-[11px] mt-1.5 text-slate-500">
+              {detected?.symbol
+                ? <span className="text-cyan-400">✓ {detected.symbol} detected from the CSV {detected.symbolFrom === 'filename' ? 'filename' : 'symbol column'}</span>
+                : 'Leave empty to auto-detect from the file.'}
+            </p>
           </div>
           <div>
             <label className={labelCls}>Candle timeframe</label>
             <select className={inputCls} value={timeframe} onChange={e => setTimeframe(e.target.value)}>
-              {TIMEFRAMES.map(tf => <option key={tf} value={tf}>{tf}</option>)}
+              <option value="auto">Auto-detect from bar spacing</option>
+              {timeframeOptions.map(tf => <option key={tf} value={tf}>{tf}</option>)}
             </select>
+            <p className="text-[11px] mt-1.5 text-slate-500">
+              {detected?.timeframe
+                ? <span className="text-cyan-400">✓ {detected.timeframe} detected from bar spacing</span>
+                : 'Auto-detect derives it from the time between candles.'}
+            </p>
           </div>
         </div>
+        {detected && (detected.symbol || detected.timeframe) && (
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-slate-400">Detected from {filename || 'file'}:</span>
+            {detected.symbol && <span className="px-2 py-0.5 rounded-full bg-cyan-900/40 border border-cyan-700 text-cyan-300">Symbol: {detected.symbol} <span className="text-cyan-500/70">({detected.symbolFrom})</span></span>}
+            {detected.timeframe && <span className="px-2 py-0.5 rounded-full bg-cyan-900/40 border border-cyan-700 text-cyan-300">Timeframe: {detected.timeframe} <span className="text-cyan-500/70">({detected.timeframeFrom})</span></span>}
+            <button type="button" onClick={() => { setSymbol(''); setTimeframe('auto'); setDetected(null) }}
+              className="text-slate-500 hover:text-slate-300 underline">reset to auto</button>
+          </div>
+        )}
         <div className="mt-4">
           <label className={labelCls}>Notes (optional)</label>
           <input className={inputCls} value={notes} onChange={e => setNotes(e.target.value)}
