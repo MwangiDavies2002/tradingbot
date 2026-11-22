@@ -31,6 +31,7 @@ WHAT THIS DOES:
 
 from __future__ import annotations
 import asyncio
+import gzip
 import logging
 import logging.config
 import os
@@ -305,11 +306,47 @@ def create_app() -> FastAPI:
         )
 
     # Outermost middleware also adds CORS headers to authentication failures.
+    # Inner transport concern first: decode gzip-encoded request bodies (large
+    # CSV uploads are gzipped by the frontend via CompressionStream).
+    app.add_middleware(_GzipRequestBodyMiddleware)
     app.add_middleware(CORSMiddleware, allow_origins=settings.ALLOWED_ORIGINS,
                        allow_credentials=True,
                        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-                       allow_headers=["Authorization", "Content-Type"])
+                       allow_headers=["Authorization", "Content-Type", "Content-Encoding"])
     return app
+
+
+class _GzipRequestBodyMiddleware:
+    """Pure-ASGI middleware that transparently decompresses gzip-encoded
+    request bodies (Content-Encoding: gzip). No-ops for every other request."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and dict(scope.get("headers") or {}).get(
+                b"content-encoding", b"").lower().strip() in (b"gzip", b"x-gzip"):
+            chunks: list[bytes] = []
+            while True:
+                message = await receive()
+                if message["type"] == "http.request":
+                    chunks.append(message.get("body", b""))
+                    if not message.get("more_body"):
+                        break
+                elif message["type"] == "http.disconnect":
+                    return
+            body = gzip.decompress(b"".join(chunks))
+            sent = {"done": False}
+
+            async def replay():
+                if not sent["done"]:
+                    sent["done"] = True
+                    return {"type": "http.request", "body": body, "more_body": False}
+                return {"type": "http.disconnect"}
+
+            await self.app(scope, replay, send)
+        else:
+            await self.app(scope, receive, send)
 
 
 # ── Module-level app instance (for uvicorn) ───────────────────────────────────

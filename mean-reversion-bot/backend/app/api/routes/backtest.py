@@ -259,7 +259,7 @@ class BacktestRequest(BaseModel):
     timeframe: str = "M5"
     days: int = Field(7, ge=1, le=90)
     initial_balance: float = Field(10000.0, gt=0, le=10000000)
-    csv_data: Optional[str] = Field(None, max_length=10000000)
+    csv_data: Optional[str] = Field(None, max_length=100000000)
     slippage_pct: float = Field(0.0005, ge=0, le=0.05)
     spread_price: float = Field(0, ge=0, le=1000)
     commission: float = Field(0, ge=0, le=1000)

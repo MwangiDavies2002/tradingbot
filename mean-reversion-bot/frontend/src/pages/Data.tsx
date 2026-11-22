@@ -219,6 +219,14 @@ export default function Data() {
     }
   }
 
+  // Large uploads (full M1 histories) are gzipped whole-body; the backend
+  // decodes Content-Encoding: gzip transparently before parsing.
+  const gzipBytes = async (text: string): Promise<Uint8Array | null> => {
+    if (typeof CompressionStream === 'undefined') return null
+    const stream = new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))
+    return new Uint8Array(await new Response(stream).arrayBuffer())
+  }
+
   const upload = async () => {
     // Symbol may be left empty: the backend auto-detects it from the CSV column
     // or the filename and fails with a clear message if detection is impossible.
@@ -226,18 +234,31 @@ export default function Data() {
       setError('Choose a CSV file first.')
       return
     }
+    if (csvContent.length > 90_000_000) {
+      setError(`File too large (${Math.round(csvContent.length / 1e6)} MB). Split it into smaller files, e.g. by month or year, and import them separately — candles are merged.`)
+      return
+    }
     setUploading(true)
     setError(null)
     setNotice(null)
     try {
-      const res = await api.post('/api/csv-data/datasets', {
+      const payload = JSON.stringify({
         name: name.trim() || filename || 'Untitled dataset',
         symbol: symbol.trim(),
         timeframe,
         notes,
         filename,
         csv_content: csvContent,
-      }) as any
+      })
+      let res: any
+      if (payload.length > 2_000_000) {
+        const gz = await gzipBytes(payload)
+        res = gz
+          ? await api.post('/api/csv-data/datasets', new Blob([gz as BlobPart], { type: 'application/json' }), { 'Content-Encoding': 'gzip' })
+          : await api.post('/api/csv-data/datasets', JSON.parse(payload))
+      } else {
+        res = await api.post('/api/csv-data/datasets', JSON.parse(payload))
+      }
       const d = res.dataset
       const auto: string[] = []
       if (res.detected?.symbol) auto.push(`symbol ${d.symbol} (auto-detected)`)

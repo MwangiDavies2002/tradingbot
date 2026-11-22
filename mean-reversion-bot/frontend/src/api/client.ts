@@ -30,17 +30,22 @@ export async function downloadFile(path: string, filename: string) {
 }
 
 // ── Exported API Client Object ────────────────────────────────────────────────
+// post/put bodies: plain objects are JSON.stringify'd; string/Blob bodies are
+// passed through unchanged (used for pre-gzipped payloads).
+const passThroughBody = (body: any): string | Blob =>
+  typeof body === 'string' || body instanceof Blob ? body : JSON.stringify(body)
+
 export const api = {
   get: (path: string) => apiFetch(path),
-  post: (path: string, body: any) => apiFetch(path, {
+  post: (path: string, body: any, extraHeaders?: Record<string, string>) => apiFetch(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    headers: { 'Content-Type': 'application/json', ...extraHeaders },
+    body: passThroughBody(body)
   }),
-  put: (path: string, body: any) => apiFetch(path, {
+  put: (path: string, body: any, extraHeaders?: Record<string, string>) => apiFetch(path, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body)
+    headers: { 'Content-Type': 'application/json', ...extraHeaders },
+    body: passThroughBody(body)
   }),
   delete: (path: string) => apiFetch(path, { method: 'DELETE' })
 }

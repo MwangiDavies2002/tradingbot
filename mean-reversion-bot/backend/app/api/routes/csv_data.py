@@ -40,7 +40,7 @@ from app.database.session import get_db
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-MAX_UPLOAD_BYTES = 10_000_000  # mirrors BacktestRequest.csv_data limit
+MAX_UPLOAD_BYTES = 100_000_000  # mirrors BacktestRequest.csv_data limit; uploads are gzipped on the wire
 
 
 # ── Schemas ───────────────────────────────────────────────────────────────────
