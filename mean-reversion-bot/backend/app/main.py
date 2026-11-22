@@ -242,6 +242,8 @@ def create_app() -> FastAPI:
     app.include_router(instrument_catalog.router, prefix="/api/instruments", tags=["Instrument Catalog"])
     from app.api.routes import csv_data
     app.include_router(csv_data.router, prefix="/api/csv-data", tags=["CSV Data"])
+    from app.api.routes import orb_research
+    app.include_router(orb_research.router, prefix="/api/orb-research", tags=["ORB Experiments Lab"])
     app.include_router(news.router, prefix="/api/news", tags=["News"])
     app.include_router(strategies.router, prefix="/api/strategies", tags=["Strategies"])
     if os.name == "nt" and not RUNNING_ON_VERCEL:

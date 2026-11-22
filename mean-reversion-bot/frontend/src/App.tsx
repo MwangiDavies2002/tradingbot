@@ -29,6 +29,7 @@ import PaperTrades from './pages/PaperTrades'
 import Scanner from './pages/Scanner'
 import QuickTest from './pages/QuickTest'
 import Data from './pages/Data'
+import Experiments from './pages/Experiments'
 
 const TOOLS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -37,6 +38,7 @@ const TOOLS = [
   { to: '/signals',  label: 'Deriv Signals', icon: Activity    },
   { to: '/backtest', label: 'Full Strategy Lab', icon: FlaskConical },
   { to: '/data', label: 'CSV Data', icon: Database },
+  { to: '/experiments', label: 'ORB Experiments', icon: FlaskConical },
   { to: '/analyze', label: 'Analyze assets', icon: FlaskConical },
   { to: '/scanner', label: 'Forward scanner', icon: Activity },
   { to: '/paper-trades', label: 'Paper trades', icon: FlaskConical },
@@ -177,6 +179,7 @@ export default function App() {
             <Route path="/signals"  element={<Signals />} />
             <Route path="/backtest" element={<Backtest />} />
             <Route path="/data" element={<Data />} />
+            <Route path="/experiments" element={<Experiments />} />
             <Route path="/analyze" element={<Analyze />} />
             <Route path="/scanner" element={<Scanner />} />
             <Route path="/paper-trades" element={<PaperTrades />} />
