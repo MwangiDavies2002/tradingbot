@@ -75,6 +75,31 @@ def hours_since(path: Path) -> float:
     return (time.time() - path.stat().st_mtime) / 3600.0
 
 
+# P5 addendum (150k ladder): single requests of >90k bars are terminal-capped
+# ("Terminal: Invalid params"), but the broker may STORE more than one request
+# can return. FALLBACK_LADDER is tried head-first; PAGED_TFS are additionally
+# walked backward page-by-page to capture the full stored depth (saved as
+# {tf}_full.npy). The committed engine keeps reading {tf}.npy, so the saved
+# window — and every committed result — stays bit-reproducible.
+FALLBACK_LADDER = [150000, 100000, 90000, 80000, 70000, 60000, 50000, 40000]
+PAGED_TFS = ("M1",)
+PAGE_SIZE = 90000
+PAGE_MAX_TOTAL = 500000          # hard backstop for the paging walk
+
+
+def merge_rate_pages(pages):
+    """Merge overlapping/nearby copy_rates batches into one sorted, deduplicated
+    array keyed by bar-open time. Pure and deterministic."""
+    if not pages:
+        return None
+    allr = np.concatenate([np.asarray(p) for p in pages])
+    allr = allr[np.argsort(allr["time"], kind="stable")]
+    keep = np.empty(len(allr), dtype=bool)
+    keep[0] = True
+    keep[1:] = allr["time"][1:] != allr["time"][:-1]
+    return allr[keep]
+
+
 def fetch(refresh=False):
     """Skip the MT5 download entirely when all caches are < 24h old.
     Pass --refresh to force a re-download (MT5 flaky: initialize/symbol_select
@@ -91,6 +116,7 @@ def fetch(refresh=False):
     tf_map = {"M1": mt5.TIMEFRAME_M1, "M5": mt5.TIMEFRAME_M5, "H1": mt5.TIMEFRAME_H1}
     deadline = time.time() + 15 * 60
     server = None
+    depth_meta = {}
     for attempt in range(10):
         if mt5.initialize():
             break
@@ -110,7 +136,7 @@ def fetch(refresh=False):
         for label, tf in tf_map.items():
             out = CACHE / f"{label}.npy"
             best = None
-            ladder = [90000, 80000, 70000, 60000, 50000, 40000]  # broker caps requests
+            ladder = FALLBACK_LADDER  # head 150000: picks up any broker-side depth growth
             for count in ladder:
                 if time.time() > deadline:
                     break
@@ -125,11 +151,45 @@ def fetch(refresh=False):
             print(f"{label}: saved {len(best)} bars "
                   f"({datetime.fromtimestamp(best['time'][0], timezone.utc):%Y-%m-%d %H:%M} .. "
                   f"{datetime.fromtimestamp(best['time'][-1], timezone.utc):%Y-%m-%d %H:%M} label-UTC)")
+            if label in PAGED_TFS:
+                # walk backward page-by-page for the full stored depth
+                pages, sp, page_errs = [best], len(best), []
+                while sp < PAGE_MAX_TOTAL:
+                    r = mt5.copy_rates_from_pos(SYMBOL, tf, sp, PAGE_SIZE)
+                    if r is None or len(r) == 0:
+                        if r is None:
+                            page_errs.append({"start_pos": sp, "error": str(mt5.last_error())})
+                        break
+                    pages.append(r)
+                    sp += len(r)
+                    if len(r) < PAGE_SIZE:
+                        break
+                    time.sleep(1)
+                full = merge_rate_pages(pages)
+                depth_meta[label] = {
+                    "ladder_result_bars": int(len(best)),
+                    "paged_unique_bars": int(len(full)),
+                    "paged_first_utc": datetime.fromtimestamp(
+                        full["time"][0], timezone.utc).isoformat() if len(full) else None,
+                    "paged_last_utc": datetime.fromtimestamp(
+                        full["time"][-1], timezone.utc).isoformat() if len(full) else None,
+                    "extras_bars_vs_ladder": int(len(full) - len(best)),
+                    "terminal_page_errors": page_errs,
+                }
+                if len(full) > len(best):
+                    np.save(CACHE / f"{label}_full.npy", full)
+                    print(f"{label}_full (paged): saved {len(full)} bars "
+                          f"({datetime.fromtimestamp(full['time'][0], timezone.utc):%Y-%m-%d %H:%M} .. "
+                          f"{datetime.fromtimestamp(full['time'][-1], timezone.utc):%Y-%m-%d %H:%M} label-UTC)")
+                else:
+                    print(f"{label}_full (paged): no deeper bars than the ladder result")
     finally:
         time.sleep(1)
         mt5.shutdown()
     (CACHE / "meta.json").write_text(json.dumps({
         "symbol_names": [SYMBOL], "server": server,
+        "depth_extension": {"ladder_head": FALLBACK_LADDER[0], "paged_timeframes": list(PAGED_TFS),
+                            "per_timeframe": depth_meta},
         "fetched_at": datetime.now(timezone.utc).isoformat()}))
 
 

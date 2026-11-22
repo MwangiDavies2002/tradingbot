@@ -279,3 +279,40 @@ Generated: 2026-11-22T12:52:04.544189+00:00 | base commit study: backend/tests/g
 - The retest-continuation claim made previously is reclassified: strict retests occur at 2-8 minutes and only 6/21 (9.5%, CI [4.4, 19.3]) survive; Strategy A (retest entry) is strongly negative after costs under every scenario — earlier 'A' counts were next-candle touch artifacts, not entries.
 
 **Answer:** Directionally yes — breakout reversal remains the only positive-tilted reading and it survives every labelled cost scenario at the 2R configuration — but it does NOT rise to decision-grade evidence: signs are not stable across the 1R target, sample size cannot be increased on this broker, costs remain unverified, and CIs span a wide range. It must stay in the research lane, execution-ineligible; do not activate a runner on it.
+
+## P5 addendum — 150k ladder + paged depth probe (third pass)
+
+**Request:** raise the fetch depth limit from 90,000 to 150,000 bars and re-check
+section 6 (data requirements). Committed artifacts, classifications and the
+original 63-event sample are untouched.
+
+- Fetch change: `FALLBACK_LADDER = [150000, 100000, 90000, ...]`
+  (`backend/tests/ger40_asian_study.py`), plus a paged backward walk
+  (`copy_rates_from_pos` with `start_pos = 90000, 180000, ...`) for M1.
+- Probe outcome (re-verified live, terminal build 6230): single requests above
+  90,000 bars are terminal-rejected — `(-2, 'Terminal: Invalid params')` on every
+  timeframe. The cap is per-request, not per-history: **paging recovers 100,000
+  stored M1 bars** (2026-08-12 08:45 .. 2026-11-20 21:59 label-UTC), i.e.
+  **+10,000 bars / +7 usable event days** beyond the committed window.
+  `start_pos >= 100000` fails (`-1 'Terminal: Call failed'`) — 100k bars is the
+  broker's total stored M1 depth. M5 reaches 2025-08-10 (1.2y) and H1 2024-01-22
+  at the same single-request cap, but only M1 can define the event sample.
+- The paged depth is saved as `cache/M1_full.npy`; the committed engine keeps
+  reading `cache/M1.npy` (90k), so the committed window — and every committed
+  result — remains bit-reproducible.
+- Reproducibility guard: event detection re-run on the full 100k cache
+  reproduces **all 65 committed event-day rows with 0 mismatches**
+  (outcome / direction / width / ATR compared) — the 63-event committed sample
+  is confirmed unchanged.
+- Extension cohort (7 prior-period days, 2026-08-12..2026-08-20; 6 classified
+  events incl. 1 B, 1 skipped for an incomplete Asian window): scored ONCE with
+  the frozen pre-declared defaults (`asian_extension_audit.json`). Strategy B
+  @2R: n=7 trades, expectancy_R +0.148 (S1) → +0.028 (S7 pessimistic) — positive
+  in every labelled cost scenario, directionally consistent with the committed
+  dev/val/OOS result. Win-rate CI [8.2%, 64.1%]: the group is far too small to
+  confirm anything and no qualification requirement is lowered by it.
+- Sample-size verdict (section 6, revised): the maximum M1 depth obtainable from
+  this broker is 100,000 bars ≈ 3.3 months; n=63 committed events + 7 untouched
+  prior-period days is the complete available sample. External feeds remain
+  unavailable/unmergeable (P5). The 6-12 month target stays infeasible here and
+  the OOS/deep-history limitation remains the binding constraint.
