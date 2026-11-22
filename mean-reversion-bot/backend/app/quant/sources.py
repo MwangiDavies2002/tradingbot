@@ -4,6 +4,7 @@ import time
 from datetime import datetime, timezone
 
 from app.data.historical_fetcher import fetch_public_candles
+from app.quant.fx import find_conversion_path, fetch_conversion, fx_granularity_for, HistoricalFxConverter
 from app.quant.schemas import Bar
 from app.quant.instruments import classify_instrument, specification_fingerprint, specification_issues
 
@@ -74,25 +75,40 @@ def mt5_snapshot(runner, asset, request):
         if not p.rollover_confirmed:
             warnings.append('Instrument rollover time and weights are unverified')
         fx_source = None
+        snapshot_extra = {}
         if p.profit_currency != p.account_currency and not p.fx_rates:
             catalog = runner.mt5.symbols_get()
             if catalog is None:
                 raise ValueError('Cannot discover a historical FX conversion symbol')
-            candidates = [(s, False) for s in catalog if s.currency_base == p.profit_currency and s.currency_profit == p.account_currency]
-            candidates += [(s, True) for s in catalog if s.currency_base == p.account_currency and s.currency_profit == p.profit_currency]
-            if candidates:
-                fx, inverse = sorted(candidates, key=lambda pair: pair[0].name)[0]
-                if not runner.mt5.symbol_select(fx.name, True):
-                    raise ValueError('Cannot select historical FX conversion symbol')
-                rows = runner.mt5.copy_rates_range(fx.name, getattr(runner.mt5, f'TIMEFRAME_{timeframe}'),
-                    datetime.fromtimestamp(history_start-request.interval*2, timezone.utc),
-                    datetime.fromtimestamp(history_end-1, timezone.utc))
-                if rows is not None:
-                    # The close becomes available only after its candle has finished.
-                    p.fx_rates = {int(r['time']) + request.interval: (1/float(r['close']) if inverse else float(r['close']))
-                                  for r in rows if float(r['close']) > 0}
-                    p.fx_max_age_seconds = request.interval * 2
-                    fx_source = fx.name
+            chain = find_conversion_path(catalog, p.profit_currency, p.account_currency)
+            if chain and all(runner.mt5.symbol_select(name, True) for name, _ in chain):
+                # Rates are keyed on the FX candle granularity that divides the
+                # instrument interval, effective at candle close (no-lookahead).
+                fx_granularity = fx_granularity_for(request.interval)
+                fx_source, rates = fetch_conversion(
+                    runner.mt5, chain, fx_granularity, history_start, history_end - 1)
+                if rates:
+                    p.fx_rates = rates
+                    # Strict baseline: 2 intervals. Widen only by the verified,
+                    # measured amount the instrument trades while FX is closed.
+                    needed = HistoricalFxConverter(rates).required_max_staleness(
+                        [b.timestamp for b in bars])
+                    if needed is None:
+                        warnings.append(
+                            'Historical FX conversion rate is missing before the earliest instrument candle; '
+                            'costed validation will fail closed there')
+                    else:
+                        if needed > 2 * request.interval:
+                            warnings.append(
+                                f'FX conversion staleness reaches {needed}s while the instrument trades; '
+                                'FX sessions do not span all instrument hours')
+                        p.fx_max_age_seconds = max(2 * request.interval, needed)
+                    snapshot_extra['fx_conversion'] = {
+                        'source': fx_source, 'chain': [name for name, _ in chain],
+                        'granularity_seconds': fx_granularity, 'rates': len(rates),
+                        'max_staleness_seconds': needed}
+            elif chain:
+                raise ValueError('Cannot select historical FX conversion symbol')
             if not p.fx_rates:
                 warnings.append('No historical conversion series available; costed validation will fail closed')
         positions = runner.mt5.positions_get()
@@ -120,6 +136,7 @@ def mt5_snapshot(runner, asset, request):
                     'commission_source': 'MT5 symbol_info does not expose a commission schedule',
                     'slippage_source': 'Slippage is not a fixed symbol specification; use a measured or explicit scenario',
                     'historical_fx_symbol': fx_source, 'spread_source': 'MT5 candle spread points',
+                    **snapshot_extra,
                     'warnings': warnings}
         # Revalidate copied broker numbers before arithmetic.
         p = type(p).model_validate(p.model_dump())

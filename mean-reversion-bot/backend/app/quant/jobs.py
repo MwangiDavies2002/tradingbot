@@ -146,8 +146,16 @@ class AnalysisJobs:
                     # Correlation survives cost/contract failures; execution candidates cannot.
                     if not profile.specification_confirmed:
                         raise ValueError('Confirm the linear contract specification before costed validation')
+                    # Artifacts (raw bars) are large; serializing them into the
+                    # SQLite row on EVERY progress callback dominated research
+                    # DB-write time. Persist them on the first progress write
+                    # and at the explicit milestones below; intermediate stage
+                    # updates skip the artifacts column (None = "leave as is").
+                    artifacts_pending = [True]
                     def progress(stage):
-                        self.update(run_id, f'{symbol}: {stage}', (index+.4)/len(request.assets)*.85, report, artifacts)
+                        self.update(run_id, f'{symbol}: {stage}', (index+.4)/len(request.assets)*.85, report,
+                                    artifacts if artifacts_pending[0] else None)
+                        artifacts_pending[0] = False
                     validation = self.validator(bars, asset_request, profile, symbol, progress)
                     row.update(status='complete', validation=validation)
                     eligible = (request.source == 'mt5' and request.research_scope.setup == 'strategy_signals'

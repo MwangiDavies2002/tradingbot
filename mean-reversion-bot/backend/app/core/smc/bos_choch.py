@@ -49,6 +49,24 @@ from app.core.lsl.lsl_detector import Candle
 
 logger = logging.getLogger(__name__)
 
+# Bounded pure-function result cache (see app/core/indicators/hurst.py for the
+# rationale): identical windows across parameter-combination simulations reuse
+# the previously detected structure. The result is treated as read-only
+# downstream; StructurePoints are simple immutable-by-convention dataclasses.
+_CACHE_LIMIT = 20000
+_result_cache: dict = {}
+
+
+def _window_probes(candles):
+    n = len(candles)
+    try:
+        return [candles[0].timestamp, candles[-1].timestamp, n,
+                candles[0].close, candles[-1].close,
+                candles[n // 4].high, candles[n // 2].low,
+                candles[3 * n // 4].close]
+    except (AttributeError, IndexError):
+        return None
+
 
 class MarketStructure(str, Enum):
     BULLISH   = "bullish"    # HH + HL pattern
@@ -140,10 +158,17 @@ class BOSCHoCHDetector:
         if len(candles) < min_needed:
             return None
 
+        probes = _window_probes(candles)
+        key = ('bos', self.lookback, self.history, tuple(probes or ()))
+        if probes is not None:
+            cached = _result_cache.get(key)
+            if cached is not None:
+                return cached
+
         highs, lows = self._find_structure_points(candles)
 
         if len(highs) < 2 or len(lows) < 2:
-            return BOSCHoCHResult(
+            result = BOSCHoCHResult(
                 market_structure=MarketStructure.UNKNOWN,
                 last_event=None,
                 choch_detected=False,
@@ -152,6 +177,11 @@ class BOSCHoCHDetector:
                 swing_highs=highs,
                 swing_lows=lows,
             )
+            if probes is not None:
+                if len(_result_cache) >= _CACHE_LIMIT:
+                    _result_cache.clear()
+                _result_cache[key] = result
+            return result
 
         structure  = self._classify_structure(highs, lows)
         last_event, event_candle = self._detect_last_event(candles, highs, lows, structure)
@@ -168,6 +198,11 @@ class BOSCHoCHDetector:
             swing_highs=highs,
             swing_lows=lows,
         )
+
+        if probes is not None:
+            if len(_result_cache) >= _CACHE_LIMIT:
+                _result_cache.clear()
+            _result_cache[key] = result
 
         if choch:
             logger.info("CHoCH detected: %s | structure was %s", last_event, structure.value)

@@ -27,3 +27,8 @@ dist/
 backend/logs/
 backend/data/*.lock
 logs/
+
+# Research engine caches (bulky local data)
+backend/data/bench/*.npz
+backend/data/bench/fx_cache/
+backend/data/fx_cache/

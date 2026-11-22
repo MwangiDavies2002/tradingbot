@@ -46,6 +46,25 @@ from app.core.lsl.lsl_detector import Candle
 logger = logging.getLogger(__name__)
 
 
+# Bounded pure-function result cache (see HurstIndicator for rationale). Keys
+# include window endpoints, length and sampled closes/ohlc probes so results
+# are only reused for windows from the same immutable dataset.
+_CACHE_LIMIT = 20000
+_result_cache: dict = {}
+
+
+def _cache_key(prefix, candles, period, period_slow, smoothing):
+    n = len(candles)
+    try:
+        probes = [candles[0].close, candles[-1].close,
+                  candles[n // 4].high, candles[n // 2].low,
+                  candles[3 * n // 4].close,
+                  candles[0].timestamp, candles[-1].timestamp]
+    except (AttributeError, IndexError):
+        return None
+    return (prefix, n, period, period_slow, smoothing, *probes)
+
+
 @dataclass
 class ATRResult:
     value:       float    # Current ATR (fast period)
@@ -124,11 +143,24 @@ class ATRIndicator:
         self.smoothing   = smoothing
 
     def compute(self, candles: list[Candle]) -> Optional[ATRResult]:
-        """Compute ATR and volatility regime. Returns None if insufficient data."""
+        """Compute ATR and volatility regime. Returns None if insufficient data.
+
+        Results are memoized in a small bounded cache (shared across
+        parameter-combination simulations, which re-evaluate identical
+        windows). The result is a pure function of the window and this
+        indicator's config, so cached values are bit-identical to fresh
+        computations.
+        """
         min_candles = max(self.period, self.period_slow) + 1
         if len(candles) < min_candles:
             logger.debug("ATR: need %d candles, got %d", min_candles, len(candles))
             return None
+
+        key = _cache_key('a', candles, self.period, self.period_slow, self.smoothing)
+        if key is not None:
+            cached = _result_cache.get(key)
+            if cached is not None:
+                return cached
 
         trs = self._true_ranges(candles)
 
@@ -136,13 +168,19 @@ class ATRIndicator:
         atr_slow = self._smooth(trs, self.period_slow)
         ratio    = atr_fast / max(atr_slow, 1e-10)
 
-        return ATRResult(
+        result = ATRResult(
             value       = round(atr_fast, 6),
             atr_slow    = round(atr_slow, 6),
             ratio       = round(ratio, 4),
             period      = self.period,
             period_slow = self.period_slow,
         )
+
+        if key is not None:
+            if len(_result_cache) >= _CACHE_LIMIT:
+                _result_cache.clear()
+            _result_cache[key] = result
+        return result
 
     def compute_series(self, candles: list[Candle]) -> list[float]:
         """Full ATR series for backtesting. NaN before window fills."""
@@ -169,12 +207,23 @@ class ATRIndicator:
         return result
 
     def _true_ranges(self, candles: list[Candle]) -> list[float]:
-        trs = []
-        for i in range(1, len(candles)):
-            c  = candles[i]
-            pc = candles[i - 1].close
-            trs.append(max(c.high - c.low, abs(c.high - pc), abs(c.low - pc)))
-        return trs
+        """True ranges of the candle list, vectorized.
+
+        Subtraction, abs and max are exact float64 ops in both NumPy and the
+        original Python loop, and the element order is unchanged, so the
+        result is bit-identical to the previous per-candle loop (guarded by
+        tests/unit/test_hot_path_equivalence.py).
+        """
+        if len(candles) < 2:
+            return []
+        highs = np.fromiter((c.high for c in candles), dtype=float)
+        lows = np.fromiter((c.low for c in candles), dtype=float)
+        closes = np.fromiter((c.close for c in candles), dtype=float)
+        closes = closes[:-1]          # previous candle's close for bars 1..n-1
+        highs, lows = highs[1:], lows[1:]
+        trs = np.maximum(np.maximum(highs - lows, np.abs(highs - closes)),
+                         np.abs(lows - closes))
+        return trs.tolist()
 
     def _smooth(self, trs: list[float], period: int) -> float:
         if len(trs) < period:

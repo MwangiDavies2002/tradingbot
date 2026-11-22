@@ -105,6 +105,28 @@ class HurstResult:
                 f"mr={self.should_trade_mr} | conf={self.confidence})")
 
 
+# Research experiments evaluate the same sliding windows many times (walk-forward
+# folds × parameter candidates × cost sensitivity). The indicator result is a
+# pure function of the window, so a bounded cache keyed by window endpoints,
+# length and sampled closes (which also pins the bar identity across the
+# identical/incremental refetches of the same immutable dataset) reuses the
+# computed features across parameter combinations without changing any value.
+_CACHE_LIMIT = 20000
+_result_cache: dict = {}
+
+
+def _cache_key(prefix, candles, min_period, max_period, price_src, use_variance):
+    n = len(candles)
+    try:
+        probes = [candles[0].close, candles[-1].close,
+                  candles[n // 4].close, candles[n // 2].close,
+                  candles[3 * n // 4].close,
+                  candles[0].timestamp, candles[-1].timestamp]
+    except (AttributeError, IndexError):
+        return None
+    return (prefix, n, min_period, max_period, price_src, use_variance, *probes)
+
+
 class HurstIndicator:
     """
     Hurst Exponent calculator using the Rescaled Range (R/S) method
@@ -140,6 +162,16 @@ class HurstIndicator:
             logger.debug("Hurst: need ≥50 candles, got %d", len(candles))
             return None
 
+        # Bounded pure-function cache: the result depends only on the window
+        # content and this indicator's config, so identical windows across
+        # parameter combinations reuse the previously computed result.
+        key = _cache_key('h', candles, self.min_period, self.max_period,
+                         self.price_src, self.use_variance)
+        if key is not None:
+            cached = _result_cache.get(key)
+            if cached is not None:
+                return cached
+
         series = self._extract_series(candles)
 
         # Try R/S method first
@@ -155,13 +187,27 @@ class HurstIndicator:
         # Clamp to valid range (numerical issues can push outside 0–1)
         h = max(0.01, min(h, 0.99))
 
-        return HurstResult(value=round(h, 4), candles_used=len(candles), method=method)
+        result = HurstResult(value=round(h, 4), candles_used=len(candles), method=method)
+
+        if key is not None:
+            if len(_result_cache) >= _CACHE_LIMIT:
+                _result_cache.clear()
+            _result_cache[key] = result
+        return result
 
     def _rs_hurst(self, series: list[float]) -> tuple[Optional[float], str]:
         """
         Rescaled Range (R/S) analysis.
         Computes log(R/S) vs log(n) across multiple sub-period lengths,
         then fits a regression line. Slope = Hurst exponent.
+
+        Vectorized equivalence of `_rs_hurst_reference`: every chunk of one
+        sub-period length is processed in a single 2-D reduction instead of a
+        per-chunk Python loop. The reductions (mean, cumsum, max-min, std) are
+        elementwise/sequential per chunk in both versions, and the filtered
+        rs values keep the same order, so the regression inputs match to
+        floating-point equality; `_rs_hurst_reference` is retained for the
+        equivalence tests in tests/unit/test_hurst_equivalence.py.
         """
         n         = len(series)
         max_n     = min(self.max_period, n // 2)
@@ -169,6 +215,52 @@ class HurstIndicator:
             return None, "rs"
 
         # Build sub-period lengths as powers of 2 between min and max
+        periods = []
+        p = self.min_period
+        while p <= max_n:
+            periods.append(p)
+            p = int(p * 1.5)
+        if not periods:
+            return None, "rs"
+
+        log_n    = []
+        log_rs   = []
+        arr      = np.array(series, dtype=float)
+
+        for period in periods:
+            # Divide series into non-overlapping chunks of `period` length
+            n_chunks = n // period
+            if n_chunks < 1:
+                continue
+            chunks  = np.array(arr[:n_chunks * period]).reshape(n_chunks, period)
+            means   = chunks.mean(axis=1)
+            devs    = np.cumsum(chunks - means[:, None], axis=1)
+            R       = devs.max(axis=1) - devs.min(axis=1)
+            S       = chunks.std(axis=1, ddof=1)
+            usable  = (S > 0) & (R > 0)
+            if usable.any():
+                rs_vals = np.divide(R[usable], S[usable])
+                avg_rs = float(np.mean(rs_vals))
+                if avg_rs > 0:
+                    log_n.append(math.log(period))
+                    log_rs.append(math.log(avg_rs))
+
+        if len(log_n) < 3:
+            return None, "rs"
+
+        # Linear regression: slope = H
+        x = np.array(log_n)
+        y = np.array(log_rs)
+        slope = float(np.polyfit(x, y, 1)[0])
+        return slope, "rs"
+
+    def _rs_hurst_reference(self, series: list[float]) -> tuple[Optional[float], str]:
+        """Original per-chunk R/S loop, kept byte-for-byte for equivalence tests."""
+        n         = len(series)
+        max_n     = min(self.max_period, n // 2)
+        if max_n < self.min_period:
+            return None, "rs"
+
         periods = []
         p = self.min_period
         while p <= max_n:
@@ -207,10 +299,7 @@ class HurstIndicator:
         if len(log_n) < 3:
             return None, "rs"
 
-        # Linear regression: slope = H
-        x = np.array(log_n)
-        y = np.array(log_rs)
-        slope = float(np.polyfit(x, y, 1)[0])
+        slope = float(np.polyfit(np.array(log_n), np.array(log_rs), 1)[0])
         return slope, "rs"
 
     def _variance_hurst(self, series: list[float]) -> tuple[Optional[float], str]:
@@ -248,13 +337,22 @@ class HurstIndicator:
         return h, "variance"
 
     def _extract_series(self, candles: list[Candle]) -> list[float]:
-        """Extract the time series used for H computation."""
-        closes = [c.close for c in candles]
+        """Extract the time series used for H computation.
+
+        Vectorized: the pair selection (both closes positive) and the division
+        pairs match the original comprehension exactly; np.log vs math.log can
+        differ in the last ulp, which the equivalence tests cover via the
+        final rounded Hurst value over every sliding backtest window.
+        """
+        closes = np.fromiter((c.close for c in candles), dtype=float)
         if self.price_src == "close":
-            return closes
+            return closes.tolist()
+        prev, cur = closes[:-1], closes[1:]
+        usable = (prev > 0) & (cur > 0)
+        prev, cur = prev[usable], cur[usable]
+        if len(prev) == 0:
+            return []
         if self.price_src == "returns":
-            return [closes[i] / closes[i - 1] - 1 for i in range(1, len(closes))]
+            return (cur / prev - 1.0).tolist()
         # log_returns (default — most statistically sound)
-        return [math.log(closes[i] / closes[i - 1])
-                for i in range(1, len(closes))
-                if closes[i - 1] > 0 and closes[i] > 0]
+        return np.log(cur / prev).tolist()

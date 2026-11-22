@@ -39,6 +39,7 @@ USAGE:
 
 from __future__ import annotations
 
+import copy
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -47,6 +48,40 @@ from typing import Optional
 import numpy as np
 
 from .lsl_detector import Candle, LiquidityZone, SwingMap
+
+
+# Bounded pure-function build cache (see app/core/indicators/hurst.py for the
+# rationale): research simulations re-evaluate identical windows across
+# parameter combinations, and the built SwingMap is a pure function of the
+# window, config and ATR. Cached templates are never handed out — every
+# caller gets a fresh clone so downstream mutation stays instance-local.
+_CACHE_LIMIT = 5000
+_build_cache: dict = {}
+
+
+def _window_probes(candles):
+    n = len(candles)
+    try:
+        return [candles[0].timestamp, candles[-1].timestamp, n,
+                candles[0].close, candles[-1].close,
+                candles[n // 4].high, candles[n // 2].low,
+                candles[3 * n // 4].close]
+    except (AttributeError, IndexError):
+        return None
+
+
+def _clone_zones(zones):
+    return [copy.copy(z) for z in zones]
+
+
+def _clone_swing_map(template):
+    return SwingMap(
+        highs=_clone_zones(template.highs),
+        lows=_clone_zones(template.lows),
+        symbol=template.symbol,
+        timeframe=template.timeframe,
+        built_at=template.built_at,
+    )
 
 logger = logging.getLogger(__name__)
 
@@ -166,13 +201,38 @@ class SwingMapper:
         if atr is None:
             atr = self._compute_simple_atr(candles)
 
+        # Pure-function build cache: identical windows reuse the previously
+        # built zone template (cloned so mutation stays caller-local).
+        probes = _window_probes(candles)
+        key = ('sw', self.cfg.lookback, self.cfg.max_zones, self.cfg.merge_atr_mult,
+               self.cfg.min_strength, self.cfg.round_number_pips,
+               self.cfg.age_decay_per_bar, float(atr), tuple(probes or ()))
+        if probes is not None:
+            template = _build_cache.get(key)
+            if template is not None:
+                swing_map = _clone_swing_map(template)
+                swing_map.symbol = symbol
+                swing_map.timeframe = timeframe
+                self._cached_map = swing_map
+                return swing_map
+
         # 1. Find raw pivot points
         raw_highs = self._find_swing_highs(candles)
         raw_lows  = self._find_swing_lows(candles)
 
-        # 2. Convert to LiquidityZone objects with strength scores
-        high_zones = [self._to_zone(c, candles, is_high=True,  timeframe=timeframe) for c in raw_highs]
-        low_zones  = [self._to_zone(c, candles, is_high=False, timeframe=timeframe) for c in raw_lows]
+        # One array pass per build: touch counting below would otherwise
+        # re-read every candle attribute for every zone.
+        highs_arr = np.fromiter((c.high for c in candles), dtype=float)
+        lows_arr  = np.fromiter((c.low for c in candles), dtype=float)
+        stamps    = [c.timestamp for c in candles]
+
+        # 2. Convert to pivot indices -> LiquidityZone objects with scores
+        high_zones = [self._to_zone(c, raw_highs, highs_arr, lows_arr, stamps, candles,
+                                    is_high=True, timeframe=timeframe)
+                      for c in raw_highs]
+        low_zones  = [self._to_zone(c, raw_lows, highs_arr, lows_arr, stamps, candles,
+                                    is_high=False, timeframe=timeframe)
+                      for c in raw_lows]
 
         # 3. Merge nearby zones
         high_zones = self._merge_zones(high_zones, atr)
@@ -193,6 +253,17 @@ class SwingMapper:
             timeframe=timeframe,
             built_at=datetime.utcnow(),
         )
+
+        if probes is not None:
+            if len(_build_cache) >= _CACHE_LIMIT:
+                _build_cache.clear()
+            _build_cache[key] = SwingMap(
+                highs=_clone_zones(high_zones),
+                lows=_clone_zones(low_zones),
+                symbol=symbol,
+                timeframe=timeframe,
+                built_at=swing_map.built_at,
+            )
 
         self._cached_map = swing_map
         logger.info(
@@ -304,6 +375,10 @@ class SwingMapper:
     def _to_zone(
         self,
         pivot:     Candle,
+        pivots:    list[Candle],
+        highs_arr: "np.ndarray",
+        lows_arr:  "np.ndarray",
+        stamps:    list[int],
         candles:   list[Candle],
         is_high:   bool,
         timeframe: str,
@@ -313,7 +388,8 @@ class SwingMapper:
         """
         price      = pivot.high if is_high else pivot.low
         zone_type  = "swing_high" if is_high else "swing_low"
-        strength   = self._score_zone(pivot, candles, price, is_high)
+        strength   = self._score_zone(pivot, candles, price, is_high,
+                                      highs_arr=highs_arr, lows_arr=lows_arr, stamps=stamps)
 
         return LiquidityZone(
             price      = round(price, 6),
@@ -329,21 +405,16 @@ class SwingMapper:
         candles:  list[Candle],
         price:    float,
         is_high:  bool,
+        highs_arr=None,
+        lows_arr=None,
+        stamps=None,
     ) -> float:
-        """
-        Score a swing zone from 0.0 to 1.0.
-
-        Scoring breakdown:
-        - Base:              0.40  (valid pivot confirmed)
-        - Touch count bonus: up to +0.30 (0.10 per extra touch, max 3)
-        - Round number:      +0.10 if within pip threshold of round number
-        - Wick quality:      +0.10 if pivot has a clean rejection wick
-        - Age decay:         -0.01 per bar of age from end of candles
-        """
+        """..."""
         score = 0.40
 
         # Count additional touches (same price ± small tolerance)
-        touch_count = self._count_touches(candles, price, tolerance_pct=0.001)
+        touch_count = self._count_touches(candles, price, tolerance_pct=0.001,
+                                          highs_arr=highs_arr, lows_arr=lows_arr)
         score += min(touch_count * 0.10, 0.30)
 
         # Round number bonus
@@ -356,11 +427,14 @@ class SwingMapper:
             score += 0.10
 
         # Age decay — how far from end of candles was this pivot?
-        pivot_idx = next(
-            (i for i, c in enumerate(candles) if c.timestamp == pivot.timestamp),
-            len(candles) - 1,
-        )
-        age_bars = len(candles) - 1 - pivot_idx
+        if stamps is not None and stamps:
+            idx = len(stamps) - 1 - stamps[::-1].index(pivot.timestamp)
+        else:
+            idx = next(
+                (i for i, c in enumerate(candles) if c.timestamp == pivot.timestamp),
+                len(candles) - 1,
+            )
+        age_bars = len(candles) - 1 - idx
         score -= age_bars * self.cfg.age_decay_per_bar
 
         return round(max(score, self.cfg.min_strength), 4)
@@ -370,16 +444,26 @@ class SwingMapper:
         candles:       list[Candle],
         price:         float,
         tolerance_pct: float = 0.001,
+        highs_arr=None,
+        lows_arr=None,
     ) -> int:
         """
         Count candles that came within tolerance% of a price level.
         Each touch = additional evidence stops are clustered there.
+
+        Vectorized with precomputed high/low arrays when available; abs(),
+        subtraction and comparison are exact float ops, so the integer count
+        is identical to the original per-candle loop.
         """
         tolerance = price * tolerance_pct
-        count = 0
-        for c in candles:
-            if abs(c.high - price) <= tolerance or abs(c.low - price) <= tolerance:
-                count += 1
+        if highs_arr is not None and lows_arr is not None and len(highs_arr):
+            touches = (np.abs(highs_arr - price) <= tolerance) | (np.abs(lows_arr - price) <= tolerance)
+            count = int(np.count_nonzero(touches))
+        else:
+            count = 0
+            for c in candles:
+                if abs(c.high - price) <= tolerance or abs(c.low - price) <= tolerance:
+                    count += 1
         return max(count - 1, 0)   # Subtract 1 (the pivot itself)
 
     def _is_near_round_number(self, price: float) -> bool:

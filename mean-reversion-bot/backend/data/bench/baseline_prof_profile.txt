@@ -1,0 +1,106 @@
+         58151974 function calls (58150342 primitive calls) in 78.923 seconds
+
+   Ordered by: cumulative time
+   List reduced from 148 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.001    0.001   78.977   78.977 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\quant\validation.py:9(validate_strategy)
+       34    0.002    0.000   78.975    2.323 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\quant\validation.py:19(simulate)
+       34    0.288    0.008   78.970    2.323 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\quant\contracts.py:98(run)
+    10843    0.219    0.000   78.277    0.007 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\engine\signal_engine.py:346(evaluate)
+    10843    0.170    0.000   70.270    0.006 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\indicators\hurst.py:134(compute)
+    10843   10.975    0.001   67.905    0.006 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\indicators\hurst.py:160(_rs_hurst)
+   940811    1.603    0.000   27.350    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3871(std)
+   940811    2.384    0.000   25.747    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\_methods.py:217(_std)
+   940811   14.006    0.000   22.836    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\_methods.py:148(_var)
+  1031598    2.028    0.000   12.371    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3737(mean)
+  1031598    3.836    0.000   10.344    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\_methods.py:115(_mean)
+  4805685    8.373    0.000    8.373    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+    10843    0.099    0.000    7.423    0.001 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\indicators\atr.py:126(compute)
+  1881622    3.487    0.000    6.566    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:66(_wrapreduction)
+  1972409    5.296    0.000    5.973    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\_methods.py:73(_count_reduce_items)
+    10843    3.193    0.000    5.882    0.001 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\indicators\atr.py:171(_true_ranges)
+   940811    1.010    0.000    5.211    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:2876(cumsum)
+   940811    1.179    0.000    4.789    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3049(max)
+   940811    1.044    0.000    4.202    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:48(_wrapfunc)
+   940811    0.996    0.000    3.953    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3187(min)
+   940811    2.777    0.000    2.777    0.000 {method 'cumsum' of 'numpy.ndarray' objects}
+    10843    1.443    0.000    2.097    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\indicators\hurst.py:250(_extract_series)
+    10843    0.335    0.000    1.727    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\lib\_polynomial_impl.py:460(polyfit)
+    21686    0.754    0.000    1.358    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\indicators\atr.py:179(_smooth)
+  3937347    1.182    0.000    1.182    0.000 {method 'append' of 'list' objects}
+  3854031    1.131    0.000    1.131    0.000 {built-in method builtins.isinstance}
+  5556654    1.099    0.000    1.099    0.000 {built-in method builtins.abs}
+  3999033    1.079    0.000    1.079    0.000 {built-in method builtins.issubclass}
+    10843    0.647    0.000    0.991    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\linalg\_linalg.py:2417(lstsq)
+  2913296    0.959    0.000    0.959    0.000 {built-in method builtins.hasattr}
+  2867253    0.903    0.000    0.903    0.000 {built-in method builtins.max}
+  1972409    0.903    0.000    0.903    0.000 {built-in method numpy.asanyarray}
+  2916529    0.758    0.000    0.758    0.000 {built-in method math.log}
+  1972409    0.677    0.000    0.677    0.000 {built-in method numpy.lib.array_utils.normalize_axis_index}
+  1881690    0.586    0.000    0.586    0.000 {method 'items' of 'dict' objects}
+   964785    0.388    0.000    0.388    0.000 {built-in method builtins.getattr}
+  1092760    0.357    0.000    0.357    0.000 {built-in method builtins.len}
+    10843    0.091    0.000    0.332    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\engine\signal_engine.py:379(_no_trade)
+    10843    0.154    0.000    0.282    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\lib\_twodim_base_impl.py:587(vander)
+  1031598    0.244    0.000    0.244    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3732(_mean_dispatcher)
+   940811    0.220    0.000    0.220    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3866(_std_dispatcher)
+   940811    0.203    0.000    0.203    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:2872(_cumsum_dispatcher)
+   940811    0.201    0.000    0.201    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3044(_max_dispatcher)
+    32529    0.196    0.000    0.196    0.000 {built-in method numpy.array}
+   940811    0.180    0.000    0.180    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3182(_min_dispatcher)
+
+
+         58151974 function calls (58150342 primitive calls) in 78.923 seconds
+
+   Ordered by: internal time
+   List reduced from 148 to 45 due to restriction <45>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+   940811   14.006    0.000   22.836    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\_methods.py:148(_var)
+    10843   10.975    0.001   67.905    0.006 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\indicators\hurst.py:160(_rs_hurst)
+  4805685    8.373    0.000    8.373    0.000 {method 'reduce' of 'numpy.ufunc' objects}
+  1972409    5.296    0.000    5.973    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\_methods.py:73(_count_reduce_items)
+  1031598    3.836    0.000   10.344    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\_methods.py:115(_mean)
+  1881622    3.487    0.000    6.566    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:66(_wrapreduction)
+    10843    3.193    0.000    5.882    0.001 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\indicators\atr.py:171(_true_ranges)
+   940811    2.777    0.000    2.777    0.000 {method 'cumsum' of 'numpy.ndarray' objects}
+   940811    2.384    0.000   25.747    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\_methods.py:217(_std)
+  1031598    2.028    0.000   12.371    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3737(mean)
+   940811    1.603    0.000   27.350    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3871(std)
+    10843    1.443    0.000    2.097    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\indicators\hurst.py:250(_extract_series)
+  3937347    1.182    0.000    1.182    0.000 {method 'append' of 'list' objects}
+   940811    1.179    0.000    4.789    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3049(max)
+  3854031    1.131    0.000    1.131    0.000 {built-in method builtins.isinstance}
+  5556654    1.099    0.000    1.099    0.000 {built-in method builtins.abs}
+  3999033    1.079    0.000    1.079    0.000 {built-in method builtins.issubclass}
+   940811    1.044    0.000    4.202    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:48(_wrapfunc)
+   940811    1.010    0.000    5.211    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:2876(cumsum)
+   940811    0.996    0.000    3.953    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3187(min)
+  2913296    0.959    0.000    0.959    0.000 {built-in method builtins.hasattr}
+  2867253    0.903    0.000    0.903    0.000 {built-in method builtins.max}
+  1972409    0.903    0.000    0.903    0.000 {built-in method numpy.asanyarray}
+  2916529    0.758    0.000    0.758    0.000 {built-in method math.log}
+    21686    0.754    0.000    1.358    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\indicators\atr.py:179(_smooth)
+  1972409    0.677    0.000    0.677    0.000 {built-in method numpy.lib.array_utils.normalize_axis_index}
+    10843    0.647    0.000    0.991    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\linalg\_linalg.py:2417(lstsq)
+  1881690    0.586    0.000    0.586    0.000 {method 'items' of 'dict' objects}
+   964785    0.388    0.000    0.388    0.000 {built-in method builtins.getattr}
+  1092760    0.357    0.000    0.357    0.000 {built-in method builtins.len}
+    10843    0.335    0.000    1.727    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\lib\_polynomial_impl.py:460(polyfit)
+       34    0.288    0.008   78.970    2.323 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\quant\contracts.py:98(run)
+  1031598    0.244    0.000    0.244    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3732(_mean_dispatcher)
+   940811    0.220    0.000    0.220    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3866(_std_dispatcher)
+    10843    0.219    0.000   78.277    0.007 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\engine\signal_engine.py:346(evaluate)
+   940811    0.203    0.000    0.203    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:2872(_cumsum_dispatcher)
+   940811    0.201    0.000    0.201    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3044(_max_dispatcher)
+    32529    0.196    0.000    0.196    0.000 {built-in method numpy.array}
+   940811    0.180    0.000    0.180    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\_core\fromnumeric.py:3182(_min_dispatcher)
+    10843    0.173    0.000    0.173    0.000 {built-in method utcnow}
+    10843    0.170    0.000   70.270    0.006 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\indicators\hurst.py:134(compute)
+    10843    0.154    0.000    0.282    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv-mt5\Lib\site-packages\numpy\lib\_twodim_base_impl.py:587(vander)
+    54239    0.145    0.000    0.145    0.000 {built-in method builtins.round}
+    10843    0.099    0.000    7.423    0.001 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\indicators\atr.py:126(compute)
+    10843    0.091    0.000    0.332    0.000 C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\app\core\engine\signal_engine.py:379(_no_trade)
+
+

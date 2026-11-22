@@ -42,6 +42,25 @@ from app.core.lsl.lsl_detector import Candle
 logger = logging.getLogger(__name__)
 
 
+# Bounded pure-function result cache (see app/core/indicators/hurst.py for the
+# rationale): identical windows across parameter-combination simulations reuse
+# the previously computed RSIResult (read-only downstream).
+_CACHE_LIMIT = 20000
+_result_cache: dict = {}
+
+
+def _cache_key(prefix, candles, cfg_tuple):
+    n = len(candles)
+    try:
+        probes = [candles[0].close, candles[-1].close,
+                  candles[n // 4].close, candles[n // 2].close,
+                  candles[3 * n // 4].close,
+                  candles[0].timestamp, candles[-1].timestamp]
+    except (AttributeError, IndexError):
+        return None
+    return (prefix, n, *cfg_tuple, *probes)
+
+
 @dataclass
 class RSIResult:
     value:       float         # RSI value 0–100
@@ -138,6 +157,14 @@ class RSIIndicator:
         if len(candles) < self.period + 1:
             return None
 
+        cfg = (self.period, self.oversold, self.overbought, self.extreme_oversold,
+               self.extreme_overbought, self.divergence_lookback, self.detect_divergence)
+        key = _cache_key('rsi', candles, cfg)
+        if key is not None:
+            cached = _result_cache.get(key)
+            if cached is not None:
+                return cached
+
         closes  = [c.close for c in candles]
         rsi_val, avg_gain, avg_loss = self._calculate_rsi(closes)
 
@@ -147,13 +174,19 @@ class RSIIndicator:
             rsi_series = self.compute_series(candles)
             divergence = self._detect_divergence(closes, rsi_series)
 
-        return RSIResult(
+        result = RSIResult(
             value=round(rsi_val, 2),
             period=self.period,
             avg_gain=round(avg_gain, 6),
             avg_loss=round(avg_loss, 6),
             divergence=divergence,
         )
+
+        if key is not None:
+            if len(_result_cache) >= _CACHE_LIMIT:
+                _result_cache.clear()
+            _result_cache[key] = result
+        return result
 
     def compute_series(self, candles: list[Candle]) -> list[float]:
         """

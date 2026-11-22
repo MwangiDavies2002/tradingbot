@@ -1,0 +1,69 @@
+{
+  "label": "optimized_v1",
+  "symbol": "EURUSD",
+  "timeframe": "M5",
+  "captured_at": "2026-11-21T22:00:41.318420+00:00",
+  "runs": [
+    {
+      "candles": 300,
+      "runtime_sec": 2.055,
+      "error": null,
+      "checks": {
+        "training_has_trades": false,
+        "all_walk_forward_folds_tested": false,
+        "at_least_100_walk_forward_trades": false,
+        "walk_forward_positive": false,
+        "walk_forward_profit_factor_1_2": false,
+        "holdout_at_least_20_trades": false,
+        "holdout_positive": false,
+        "holdout_profit_factor_1_2": false,
+        "holdout_drawdown_below_20_percent": true,
+        "doubled_cost_holdout_positive": false
+      },
+      "passed": false,
+      "oos_trades": 0,
+      "holdout_trades": 0
+    },
+    {
+      "candles": 1000,
+      "runtime_sec": 11.358,
+      "error": null,
+      "checks": {
+        "training_has_trades": false,
+        "all_walk_forward_folds_tested": false,
+        "at_least_100_walk_forward_trades": false,
+        "walk_forward_positive": false,
+        "walk_forward_profit_factor_1_2": false,
+        "holdout_at_least_20_trades": false,
+        "holdout_positive": false,
+        "holdout_profit_factor_1_2": false,
+        "holdout_drawdown_below_20_percent": true,
+        "doubled_cost_holdout_positive": false
+      },
+      "passed": false,
+      "oos_trades": 0,
+      "holdout_trades": 0
+    },
+    {
+      "candles": 3000,
+      "runtime_sec": 160.965,
+      "error": null,
+      "checks": {
+        "training_has_trades": true,
+        "all_walk_forward_folds_tested": false,
+        "at_least_100_walk_forward_trades": false,
+        "walk_forward_positive": false,
+        "walk_forward_profit_factor_1_2": false,
+        "holdout_at_least_20_trades": false,
+        "holdout_positive": false,
+        "holdout_profit_factor_1_2": false,
+        "holdout_drawdown_below_20_percent": true,
+        "doubled_cost_holdout_positive": false
+      },
+      "passed": false,
+      "oos_trades": 2,
+      "holdout_trades": 0
+    }
+  ],
+  "profile_dump": "data/bench/optimized_v1_profile.txt"
+}

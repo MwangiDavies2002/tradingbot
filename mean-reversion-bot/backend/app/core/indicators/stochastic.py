@@ -44,6 +44,25 @@ from app.core.lsl.lsl_detector import Candle
 logger = logging.getLogger(__name__)
 
 
+# Bounded pure-function result cache (see app/core/indicators/hurst.py for the
+# rationale): identical windows across parameter-combination simulations reuse
+# the previously computed StochasticResult (read-only downstream).
+_CACHE_LIMIT = 20000
+_result_cache: dict = {}
+
+
+def _cache_key(prefix, candles, cfg_tuple):
+    n = len(candles)
+    try:
+        probes = [candles[0].high, candles[-1].close,
+                  candles[n // 4].high, candles[n // 2].low,
+                  candles[3 * n // 4].close,
+                  candles[0].timestamp, candles[-1].timestamp]
+    except (AttributeError, IndexError):
+        return None
+    return (prefix, n, *cfg_tuple, *probes)
+
+
 @dataclass
 class StochasticResult:
     k:           float    # Raw (smoothed) %K value  0–100
@@ -133,6 +152,22 @@ class StochasticIndicator:
             logger.debug("Stochastic: need %d candles, got %d", min_len, len(candles))
             return None
 
+        cfg = (self.k_period, self.smooth_k, self.d_period,
+               self.oversold, self.overbought)
+        key = _cache_key('st', candles, cfg)
+        if key is not None:
+            cached = _result_cache.get(key)
+            if cached is not None:
+                return cached
+
+        # %K/%D at the latest candle (and the crossover one bar back) depend
+        # only on the last (k_period-1 + smooth_k + d_period + 1) candles.
+        # Trimming the tail is numerically identical and avoids recomputing
+        # hundreds of raw-%K windows per evaluation.
+        tail = self.k_period - 1 + self.smooth_k + self.d_period + 1
+        if len(candles) > tail + 16:
+            candles = candles[-(tail + 16):]
+
         k_series = self._raw_k_series(candles)
         if len(k_series) < self.smooth_k + self.d_period:
             return None
@@ -158,13 +193,19 @@ class StochasticIndicator:
                 d_series[-2],   d_series[-1],
             )
 
-        return StochasticResult(
+        result = StochasticResult(
             k=round(k_val, 2),
             d=round(d_val, 2),
             k_period=self.k_period,
             d_period=self.d_period,
             crossover=crossover,
         )
+
+        if key is not None:
+            if len(_result_cache) >= _CACHE_LIMIT:
+                _result_cache.clear()
+            _result_cache[key] = result
+        return result
 
     def compute_series(self, candles: list[Candle]) -> dict[str, list[float]]:
         """Full %K and %D series for backtesting / charting."""

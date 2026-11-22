@@ -45,6 +45,7 @@ USAGE:
 
 from __future__ import annotations
 
+import copy
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -55,6 +56,25 @@ import numpy as np
 from .lsl_detector import Candle, LiquidityZone, SwingMap
 
 logger = logging.getLogger(__name__)
+
+
+# Bounded pure-function build cache (see app/core/indicators/hurst.py for the
+# rationale): identical windows across parameter-combination simulations reuse
+# the previously built zone template (cloned on every handout so downstream
+# mutation stays caller-local).
+_CACHE_LIMIT = 5000
+_build_cache: dict = {}
+
+
+def _window_probes(candles):
+    n = len(candles)
+    try:
+        return [candles[0].timestamp, candles[-1].timestamp, n,
+                candles[0].close, candles[-1].close,
+                candles[n // 4].high, candles[n // 2].low,
+                candles[3 * n // 4].close]
+    except (AttributeError, IndexError):
+        return None
 
 
 # ─── Config ───────────────────────────────────────────────────────────────────
@@ -188,6 +208,22 @@ class ZoneBuilder:
         if atr is None:
             atr = self._compute_atr(candles)
 
+        probes = _window_probes(candles)
+        key = ('zb', self.cfg.impulse_atr_mult, self.cfg.fvg_min_gap_atr,
+               self.cfg.ob_strength, self.cfg.fvg_strength,
+               self.cfg.round_num_strength, self.cfg.pdh_pdl_strength,
+               self.cfg.ob_lookback, float(atr), tuple(probes or ()))
+        if probes is not None:
+            template = _build_cache.get(key)
+            if template is not None:
+                return SwingMap(
+                    highs=[copy.copy(z) for z in template.highs],
+                    lows=[copy.copy(z) for z in template.lows],
+                    symbol=symbol,
+                    timeframe=timeframe,
+                    built_at=template.built_at,
+                )
+
         all_highs: list[LiquidityZone] = []
         all_lows:  list[LiquidityZone] = []
 
@@ -218,13 +254,26 @@ class ZoneBuilder:
         if pdl:
             all_lows.append(pdl)
 
-        return SwingMap(
+        result = SwingMap(
             highs=all_highs,
             lows=all_lows,
             symbol=symbol,
             timeframe=timeframe,
             built_at=datetime.utcnow(),
         )
+
+        if probes is not None:
+            if len(_build_cache) >= _CACHE_LIMIT:
+                _build_cache.clear()
+            _build_cache[key] = SwingMap(
+                highs=[copy.copy(z) for z in all_highs],
+                lows=[copy.copy(z) for z in all_lows],
+                symbol=symbol,
+                timeframe=timeframe,
+                built_at=result.built_at,
+            )
+
+        return result
 
     # ── Order Block Detection ─────────────────────────────────────────────────
 
