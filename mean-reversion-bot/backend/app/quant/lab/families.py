@@ -216,7 +216,9 @@ SUPPLY_DEMAND_SCHEMA = [
                  {"value": "custom_grid", "label": "Custom grid (capped by max variants)"}]},
     {"name": "sides", "group": "Entries", "type": "multi_select", "default": ["demand", "supply"],
      "options": [{"value": "demand", "label": "Demand (bullish departure)"},
-                 {"value": "supply", "label": "Supply (bearish departure)"}]},
+                 {"value": "supply", "label": "Supply (bearish departure)"}],
+     "help": "Select one side to test supply-only or demand-only; with both selected the "
+             "staged grid runs the demand-vs-supply comparison. Unchecking both tests both sides."},
     {"name": "entry_models", "group": "Entries", "type": "multi_select", "default": ["first_touch"],
      "options": [{"value": "first_touch", "label": "S1 first touch"},
                  {"value": "rejection", "label": "S2 rejection candle"},

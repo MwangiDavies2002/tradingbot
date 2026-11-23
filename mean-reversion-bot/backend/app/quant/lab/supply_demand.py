@@ -467,6 +467,21 @@ CUSTOM_GRID_DIMENSIONS: dict = {
 }
 
 
+def _normalize_sides(value) -> list[str]:
+    """Validate + dedupe the `sides` selection; empty/None → both sides."""
+    if value is None or value == []:
+        return ["demand", "supply"]
+    if not isinstance(value, (list, tuple)):
+        raise ValueError("sides must be a list containing 'demand' and/or 'supply'")
+    vals = list(dict.fromkeys(str(s) for s in value))
+    bad = [s for s in vals if s not in ("demand", "supply")]
+    if bad:
+        raise ValueError(f"sides has invalid values {bad} — allowed: ['demand', 'supply']")
+    if not vals:
+        raise ValueError("sides must include at least one of 'demand'/'supply'")
+    return vals
+
+
 def build_variants(config: dict, native_tf_sec: int) -> dict:
     """Build the row list according to experiment_mode.
 
@@ -522,56 +537,57 @@ def build_variants(config: dict, native_tf_sec: int) -> dict:
         return {"rows": rows, "usage": {}, "mode": mode}
 
     # ── controlled comparisons (staged grid: one variable at a time) ──
-    # Comparison 1 uses the per-side frozen baselines; comparisons 2–9 use the
-    # demand side so only the studied dimension changes relative to baseline.
-    sides = config.get("sides") or ["demand", "supply"]
+    # Comparison 1 (demand vs supply) needs both baselines. Comparisons 2–9 run
+    # on the analysis side: the single selected side when `sides` names one of
+    # demand/supply, otherwise the demand side — which keeps the frozen staged
+    # design (and key names) of prior runs bit-identical for default configs.
+    sides = _normalize_sides(config.get("sides"))
+    both = sides == ["demand", "supply"]
+    cmp_side = "demand" if both else sides[0]
     for side in sides:
         rows.append(row(f"bl_{side}_first_touch",
                         f"baseline {side} — fresh multi-candle strong-departure zone, "
                         "first touch at proximal", side, "first_touch",
                         dict(BASELINE_OVERRIDES)))
-    if "demand" in sides:
-        rows.append(row("fresh_vs_tested_fresh", "fresh zones (baseline)", "demand",
-                        "first_touch", dict(BASELINE_OVERRIDES)))
+    rows.append(row("fresh_vs_tested_fresh", "fresh zones (baseline)", cmp_side,
+                    "first_touch", dict(BASELINE_OVERRIDES)))
     rows.append(row("fresh_vs_tested_tested", "previously tested zones (touch ≥ 2)",
-                    "demand", "first_touch", {**BASELINE_OVERRIDES, "freshness": "tested"}))
-    rows.append(row("base_single", "single-candle bases", "demand", "first_touch",
+                    cmp_side, "first_touch", {**BASELINE_OVERRIDES, "freshness": "tested"}))
+    rows.append(row("base_single", "single-candle bases", cmp_side, "first_touch",
                     {**BASELINE_OVERRIDES, "base_type_filter": "single"}))
-    if "demand" in sides:
-        rows.append(row("base_multi", "multi-candle bases (baseline)", "demand",
-                        "first_touch", dict(BASELINE_OVERRIDES)))
-    rows.append(row("dep_weak", "weak departures", "demand", "first_touch",
+    rows.append(row("base_multi", "multi-candle bases (baseline)", cmp_side,
+                    "first_touch", dict(BASELINE_OVERRIDES)))
+    rows.append(row("dep_weak", "weak departures", cmp_side, "first_touch",
                     {**BASELINE_OVERRIDES, "strength_filter": "weak"}))
-    if "demand" in sides:
-        rows.append(row("dep_strong", "strong departures (baseline)", "demand",
-                        "first_touch", dict(BASELINE_OVERRIDES)))
-        # comparison 5: first-touch vs rejection (demand)
-        rows.append(row("rej_first_touch", "first touch at proximal (baseline)", "demand",
-                        "first_touch", dict(BASELINE_OVERRIDES)))
-    rows.append(row("rej_first_touch_rej", "rejection-candle entry", "demand", "rejection",
+    rows.append(row("dep_strong", "strong departures (baseline)", cmp_side,
+                    "first_touch", dict(BASELINE_OVERRIDES)))
+    # comparison 5: first-touch vs rejection
+    rows.append(row("rej_first_touch", "first touch at proximal (baseline)", cmp_side,
+                    "first_touch", dict(BASELINE_OVERRIDES)))
+    rows.append(row("rej_first_touch_rej", "rejection-candle entry", cmp_side, "rejection",
                     {**BASELINE_OVERRIDES, "entry_models": ["rejection"]}))
     # comparison 6: rejection vs structure
-    rows.append(row("rej_vs_struct_rejection", "rejection-candle entry", "demand",
+    rows.append(row("rej_vs_struct_rejection", "rejection-candle entry", cmp_side,
                     "rejection", {**BASELINE_OVERRIDES, "entry_models": ["rejection"]}))
     rows.append(row("rej_vs_struct_structure", "structure confirmation (BoS/ChoCH)",
-                    "demand", "structure", {**BASELINE_OVERRIDES, "entry_models": ["structure"]}))
+                    cmp_side, "structure", {**BASELINE_OVERRIDES, "entry_models": ["structure"]}))
     # comparison 7: structure vs sweep/reclaim
-    rows.append(row("struct_vs_sweep_structure", "structure confirmation", "demand",
+    rows.append(row("struct_vs_sweep_structure", "structure confirmation", cmp_side,
                     "structure", {**BASELINE_OVERRIDES, "entry_models": ["structure"]}))
     rows.append(row("struct_vs_sweep_sweep_reclaim", "liquidity sweep + reclaim",
-                    "demand", "sweep_reclaim",
+                    cmp_side, "sweep_reclaim",
                     {**BASELINE_OVERRIDES, "entry_models": ["sweep_reclaim"]}))
     # comparison 8: HTF zone vs LTF zone (same first-touch model)
-    if "demand" in sides:
-        rows.append(row("ltf_zone_demand_first_touch", "zones on the entry timeframe (LTF)",
-                        "demand", "first_touch",
-                        {**BASELINE_OVERRIDES, "_zone_tf_multiplier": 0.25}))
-        # comparison 9: trend-aligned vs countertrend (demand)
-        rows.append(row("trend_align", "HTF EMA-aligned", "demand", "first_touch",
-                        {**BASELINE_OVERRIDES, "htf_trend": "ema_align"}))
-        rows.append(row("trend_counter", "HTF EMA-counter-trend", "demand", "first_touch",
-                        {**BASELINE_OVERRIDES, "htf_trend": "ema_counter"}))
-    return {"rows": rows, "usage": {}, "mode": "controlled_comparisons"}
+    rows.append(row(f"ltf_zone_{cmp_side}_first_touch", "zones on the entry timeframe (LTF)",
+                    cmp_side, "first_touch",
+                    {**BASELINE_OVERRIDES, "_zone_tf_multiplier": 0.25}))
+    # comparison 9: trend-aligned vs countertrend
+    rows.append(row("trend_align", "HTF EMA-aligned", cmp_side, "first_touch",
+                    {**BASELINE_OVERRIDES, "htf_trend": "ema_align"}))
+    rows.append(row("trend_counter", "HTF EMA-counter-trend", cmp_side, "first_touch",
+                    {**BASELINE_OVERRIDES, "htf_trend": "ema_counter"}))
+    return {"rows": rows, "usage": {}, "mode": "controlled_comparisons",
+            "cmp_side": cmp_side, "sides": sides}
 
 
 def validate_config(config: dict, dataset: dict, timeframe_sec: int) -> dict:
@@ -598,6 +614,15 @@ def validate_config(config: dict, dataset: dict, timeframe_sec: int) -> dict:
     if entry_tf_min < native_min or entry_tf_min % native_min:
         errors.append(f"entry_tf_min {entry_tf_min}min cannot be built from this "
                       f"dataset's {native_min}min candles")
+    try:
+        sides_sel = _normalize_sides(config.get("sides"))
+    except ValueError as exc:
+        sides_sel = ["demand", "supply"]
+        errors.append(str(exc))
+    else:
+        if sides_sel != ["demand", "supply"]:
+            summary.append(f"Testing side(s): {', '.join(sides_sel)} — controlled "
+                           f"comparisons 2–9 run on {sides_sel[0]} only")
     if not errors:
         summary.append(f"Zones on {zone_tf_min}min candles; entries on {entry_tf_min}min "
                        f"candles (dataset native: {native_min}min)")
@@ -1135,15 +1160,23 @@ def execute(config: dict, records: list, native_tf_sec: int, dataset_desc: dict)
     n_hyp = len(variant_rows)
     verdict = F.compute_verdict(variant_rows, n_hyp)
 
+    sides_sel = _normalize_sides(config.get("sides"))
+    single_side = sides_sel != ["demand", "supply"]
+    cmp_side = "demand" if not single_side else sides_sel[0]
     comparisons = []
     pair_index = {r["key"]: r for r in variant_rows}
     if built["mode"] == "controlled_comparisons":
         for name, a, b in COMPARISON_PAIRS:
-            ra, rb = pair_index.get(a), pair_index.get(b)
+            if name == "demand vs supply zones" and single_side:
+                continue  # the other side was not tested in this run
+            # comparison rows run on the analysis side; map side-bearing keys
+            ka = a if a in pair_index else a.replace("demand", cmp_side)
+            kb = b if b in pair_index else b.replace("demand", cmp_side)
+            ra, rb = pair_index.get(ka), pair_index.get(kb)
             if not ra or not rb:
                 continue
             comparisons.append({
-                "comparison": name, "row_a": a, "row_b": b,
+                "comparison": name, "row_a": ka, "row_b": kb, "cmp_side": cmp_side,
                 "oos_expectancy_R_a": ra["oos_expectancy_R"], "oos_n_a": ra["oos_n"],
                 "oos_expectancy_R_b": rb["oos_expectancy_R"], "oos_n_b": rb["oos_n"],
                 "delta_oos_expectancy_R": (
@@ -1162,6 +1195,8 @@ def execute(config: dict, records: list, native_tf_sec: int, dataset_desc: dict)
             "family": "supply_demand",
             "family_label": "Supply & Demand",
             "experiment_name": config.get("name") or "supply & demand experiment",
+            "sides": sides_sel,
+            "cmp_side": cmp_side,
             "code_version": SVC.code_version(),
             "created_at": datetime.now(timezone.utc).isoformat(),
             "seed": seed,

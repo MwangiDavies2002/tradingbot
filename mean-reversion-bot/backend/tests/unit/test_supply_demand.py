@@ -381,6 +381,70 @@ def test_controlled_comparisons_rows_and_frozen_baseline():
     assert len(keys) == len(set(keys))
 
 
+def test_single_side_grid_runs_only_that_side():
+    """Selecting one side must confine EVERY controlled-comparison row to that
+    side (previously only the baselines honored `sides`)."""
+    for chosen in ("supply", "demand"):
+        built = SD.build_variants(dict(SD.SD_DEFAULT, sides=[chosen]), 60)
+        assert built["cmp_side"] == chosen
+        assert {r["side"] for r in built["rows"]} == {chosen}
+        keys = [r["key"] for r in built["rows"]]
+        assert f"bl_{chosen}_first_touch" in keys
+        assert f"bl_{'supply' if chosen == 'demand' else 'demand'}_first_touch" not in keys
+        # the side-bearing comparison row follows the analysis side
+        assert f"ltf_zone_{chosen}_first_touch" in keys
+        # the opposite side's LTF row must not exist
+        assert f"ltf_zone_{'supply' if chosen == 'demand' else 'demand'}_first_touch" \
+            not in keys
+
+
+def test_default_sides_grid_keeps_frozen_keys():
+    """Both sides selected (default) reproduces the frozen staged grid exactly:
+    both baselines, all comparison rows on the demand side, 17 hypotheses."""
+    built = SD.build_variants(dict(SD.SD_DEFAULT), 60)
+    keys = [r["key"] for r in built["rows"]]
+    assert built["cmp_side"] == "demand"
+    assert "bl_demand_first_touch" in keys and "bl_supply_first_touch" in keys
+    assert "ltf_zone_demand_first_touch" in keys
+    assert "ltf_zone_supply_first_touch" not in keys
+    assert all(r["side"] == "demand" for r in built["rows"] if r["key"] != "bl_supply_first_touch")
+
+
+def test_execute_single_side_comparisons_resolve_on_that_side():
+    """End-to-end: a supply-only run reports every comparison on the supply
+    side, never a self-comparison, and surfaces the tested side in meta."""
+    records = make_records(14)
+    res = SD.execute({**CFG, "sides": ["supply"]}, records, 60, DESC)
+    assert {v["side"] for v in res["variants"]} == {"supply"}
+    assert res["meta"]["sides"] == ["supply"] and res["meta"]["cmp_side"] == "supply"
+    comps = res["answers"]["comparisons"]
+    assert comps, "comparisons 2-9 must still resolve on the supply side"
+    variant_keys = {v["key"] for v in res["variants"]}
+    for c in comps:
+        assert c["cmp_side"] == "supply"
+        assert c["row_a"] in variant_keys and c["row_b"] in variant_keys
+        assert c["row_a"] != c["row_b"], "never a self-comparison"
+    # the demand-vs-supply comparison is absent (only one side tested)
+    assert all(c["row_a"] != "bl_demand_first_touch" for c in comps)
+
+
+def test_sides_default_and_unchecked_mean_both():
+    built = SD.build_variants(dict(SD.SD_DEFAULT, sides=[]), 60)
+    assert built["sides"] == ["demand", "supply"] and built["cmp_side"] == "demand"
+    built = SD.build_variants(dict(SD.SD_DEFAULT), 60)
+    assert built["sides"] == ["demand", "supply"]
+
+
+def test_sides_rejects_unknown_values():
+    with pytest.raises(ValueError, match="allowed"):
+        SD.build_variants(dict(SD.SD_DEFAULT, sides=["bullish"]), 60)
+    v = SD.validate_config({**CFG, "sides": ["bullish"]}, DESC, 60)
+    assert not v["ready"] and any("sides" in e for e in v["errors"])
+    # a single valid side is ready (where the rest of the config is valid)
+    v2 = SD.validate_config({**CFG, "sides": ["supply"]}, DESC, 60)
+    assert v2["ready"]
+
+
 def test_custom_grid_respects_cap():
     cfg = dict(SD.SD_DEFAULT, experiment_mode="custom_grid",
                variant_grid={"entry_models": ["first_touch", "rejection"],
