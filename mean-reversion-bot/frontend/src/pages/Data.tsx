@@ -165,6 +165,10 @@ export default function Data() {
   const [filename, setFilename] = useState('')
   const [csvContent, setCsvContent] = useState('')
   const [detected, setDetected] = useState<DetectedMeta | null>(null)
+  // Multi-file queue: every selected file becomes its own dataset
+  const [selected, setSelected] = useState<File[]>([])
+  const [progress, setProgress] = useState('')
+  const [queueResults, setQueueResults] = useState<{ name: string; ok: boolean; message: string }[]>([])
 
   const fetchDatasets = useCallback(async () => {
     setLoading(true)
@@ -215,9 +219,13 @@ export default function Data() {
       reader.readAsArrayBuffer(file)
     })
 
-  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+  const clearSelection = () => {
+    setCsvContent(''); setFilename(''); setDetected(null)
+    setSelected([]); setQueueResults([])
+  }
+
+  /** Single-file selection: load into the form with client-side detection. */
+  const loadSingle = async (file: File) => {
     setFilename(file.name)
     if (!name) setName(file.name.replace(/\.[^.]+$/, '').slice(0, 128))
     setNotice(null)
@@ -245,6 +253,40 @@ export default function Data() {
     }
   }
 
+  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || [])
+    if (!files.length) return
+    setNotice(null)
+    setError(null)
+    setQueueResults([])
+    if (files.length === 1) {
+      setProgress('')
+      setSelected([files[0]])
+      void loadSingle(files[0])
+    } else {
+      // Multi-file queue: each file is imported as its own dataset with
+      // per-file symbol/timeframe auto-detection; the Name field only applies
+      // to a single selection.
+      clearSelection()
+      setSelected(files)
+      setFilename('')
+      setName('')
+    }
+    e.target.value = ''
+  }
+
+  /** One queued file → upload payload (per-file name from its stem). */
+  const fileToPayload = async (file: File): Promise<{ name: string; filename: string; csv_content: string }> => {
+    const stem = file.name.replace(/\.[^.]+$/, '').slice(0, 128)
+    if (/\.csv$/i.test(file.name)) {
+      return { name: stem, filename: file.name, csv_content: await file.text() }
+    }
+    if (/\.parquet$|\.pq$/i.test(file.name)) {
+      return { name: stem, filename: file.name, csv_content: await readAsBase64DataUrl(file, 'application/vnd.apache.parquet') }
+    }
+    return { name: stem, filename: file.name, csv_content: await readAsDataUrl(file) }
+  }
+
   // Large uploads (full M1 histories) are gzipped whole-body; the backend
   // decodes Content-Encoding: gzip transparently before parsing.
   const gzipBytes = async (text: string): Promise<Uint8Array | null> => {
@@ -253,52 +295,80 @@ export default function Data() {
     return new Uint8Array(await new Response(stream).arrayBuffer())
   }
 
-  const upload = async () => {
-    // Symbol may be left empty: the backend auto-detects it from the CSV column
-    // or the filename and fails with a clear message if detection is impossible.
-    if (!csvContent) {
-      setError('Choose a data file first (CSV, Excel or Parquet).')
-      return
+  /** POST one payload; returns a human summary of the import. */
+  const postDataset = async (body: Record<string, unknown>): Promise<string> => {
+    const payload = JSON.stringify(body)
+    let res: any
+    if (payload.length > 2_000_000) {
+      const gz = await gzipBytes(payload)
+      res = gz
+        ? await api.post('/api/csv-data/datasets', new Blob([gz as BlobPart], { type: 'application/json' }), { 'Content-Encoding': 'gzip' })
+        : await api.post('/api/csv-data/datasets', JSON.parse(payload))
+    } else {
+      res = await api.post('/api/csv-data/datasets', JSON.parse(payload))
     }
-    if (csvContent.length > 90_000_000) {
-      setError(`File too large (${Math.round(csvContent.length / 1e6)} MB). Split it into smaller files, e.g. by month or year, and import them separately — candles are merged.`)
+    const d = res.dataset
+    const auto: string[] = []
+    if (res.detected?.symbol) auto.push(`symbol ${d.symbol} (auto-detected)`)
+    if (res.detected?.timeframe) auto.push(`timeframe ${tfLabel(d.timeframe)} (auto-detected)`)
+    return `${res.candles_upserted} candles for ${d.symbol} ${tfLabel(d.timeframe)} (${d.row_count} rows${d.duplicate_rows ? `, ${d.duplicate_rows} duplicates skipped` : ''})${auto.length ? ` — ${auto.join(', ')}` : ''}`
+  }
+
+  const upload = async () => {
+    if (selected.length === 0) {
+      setError('Choose a data file first (CSV, Excel or Parquet).')
       return
     }
     setUploading(true)
     setError(null)
     setNotice(null)
+    setQueueResults([])
+    const results: { name: string; ok: boolean; message: string }[] = []
     try {
-      const payload = JSON.stringify({
-        name: name.trim() || filename || 'Untitled dataset',
-        symbol: symbol.trim(),
-        timeframe,
-        notes,
-        filename,
-        csv_content: csvContent,
-      })
-      let res: any
-      if (payload.length > 2_000_000) {
-        const gz = await gzipBytes(payload)
-        res = gz
-          ? await api.post('/api/csv-data/datasets', new Blob([gz as BlobPart], { type: 'application/json' }), { 'Content-Encoding': 'gzip' })
-          : await api.post('/api/csv-data/datasets', JSON.parse(payload))
-      } else {
-        res = await api.post('/api/csv-data/datasets', JSON.parse(payload))
+      for (let i = 0; i < selected.length; i++) {
+        const file = selected[i]
+        setProgress(selected.length > 1 ? `Uploading ${i + 1} of ${selected.length}: ${file.name}` : `Uploading ${file.name}`)
+        try {
+          const per = await fileToPayload(file)
+          if (per.csv_content.length > 90_000_000) {
+            results.push({ name: file.name, ok: false, message: `too large (decoded ${Math.round(per.csv_content.length / 1e6)} MB) — split it, e.g. by month or year; candles of parts merge` })
+            continue
+          }
+          const summary = await postDataset({
+            // With several files selected each one keeps its own filename-based
+            // name; the manual Name field applies only to a single selection.
+            name: (selected.length === 1 && name.trim()) || per.name || 'Untitled dataset',
+            symbol: symbol.trim(),
+            timeframe,
+            notes,
+            filename: per.filename,
+            csv_content: per.csv_content,
+          })
+          results.push({ name: file.name, ok: true, message: summary })
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'upload failed'
+          results.push({
+            name: file.name, ok: false,
+            message: /failed to fetch|networkerror|load failed/i.test(msg)
+              ? `${msg} — backend not reachable on port 8000 (restart it if it was updated recently)`
+              : msg,
+          })
+        }
       }
-      const d = res.dataset
-      const auto: string[] = []
-      if (res.detected?.symbol) auto.push(`symbol ${d.symbol} (auto-detected)`)
-      if (res.detected?.timeframe) auto.push(`timeframe ${tfLabel(d.timeframe)} (auto-detected)`)
-      setNotice(`Imported "${d.name}": ${res.candles_upserted} candles for ${d.symbol} ${tfLabel(d.timeframe)} (${d.row_count} rows${d.duplicate_rows ? `, ${d.duplicate_rows} duplicates skipped` : ''})${auto.length ? ` — ${auto.join(', ')}` : ''}.`)
-      setCsvContent(''); setFilename(''); setName(''); setNotes(''); setDetected(null)
-      setSymbol('')
-      await fetchDatasets()
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Upload failed'
-      setError(/failed to fetch|networkerror|load failed/i.test(msg)
-        ? `${msg} — the backend is not reachable. Make sure it is running (port 8000) and, if it was updated recently, restart it before retrying.`
-        : msg)
+      setQueueResults(results)
+      const ok = results.filter(r => r.ok)
+      const failed = results.filter(r => !r.ok)
+      if (selected.length === 1) {
+        if (ok.length) setNotice(`Imported "${ok[0].name}": ${ok[0].message}.`)
+        else setError(failed[0]?.message || 'Upload failed')
+      } else {
+        setNotice(`Imported ${ok.length} of ${selected.length} files${failed.length ? `; ${failed.length} failed` : ''} — details below the form.`)
+        if (failed.length) setError('Some files were rejected — check the per-file results below.')
+      }
+      if (ok.length) await fetchDatasets()
+      if (ok.length) { clearSelection(); setName(''); setNotes('') }
     } finally {
+      setProgress('')
       setUploading(false)
     }
   }
@@ -360,17 +430,19 @@ export default function Data() {
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label className={labelCls}>CSV / Excel / Parquet file</label>
-            <input type="file" accept=".csv,.xlsx,.xls,.parquet,.pq" className={inputCls} onChange={onFile} />
+            <label className={labelCls}>CSV / Excel / Parquet files</label>
+            <input type="file" accept=".csv,.xlsx,.xls,.parquet,.pq" multiple className={inputCls} onChange={onFile} />
             <p className="text-[11px] text-slate-500 mt-1.5">
-              Header with timestamp/time, open, high, low, close (volume optional). Parquet needs
-              the same named columns; symbol is auto-detected from the filename.
+              Hold Ctrl/Cmd (or Shift-click) to select many files at once. Header with
+              timestamp/time, open, high, low, close (volume optional). Parquet needs the same
+              named columns; symbol is auto-detected from each filename — every file imports as
+              its own dataset.
             </p>
           </div>
           <div>
             <label className={labelCls}>Name</label>
             <input className={inputCls} value={name} onChange={e => setName(e.target.value)}
-              placeholder="Defaults to filename" maxLength={128} />
+              placeholder="Defaults to filename (single selection)" maxLength={128} />
           </div>
           <div>
             <label className={labelCls}>Symbol (exact, used by backtests)</label>
@@ -410,15 +482,39 @@ export default function Data() {
           <input className={inputCls} value={notes} onChange={e => setNotes(e.target.value)}
             placeholder="Source, broker, timezone, known gaps…" maxLength={2000} />
         </div>
+        {selected.length > 1 && (
+          <div className="mt-3">
+            <span className="text-xs text-slate-400">{selected.length} files selected:</span>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {selected.map(f => (
+                <span key={f.name + f.size} className="px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-slate-300 text-[11px] font-mono">
+                  {f.name} <span className="text-slate-500">({Math.max(1, Math.round(f.size / 1024))} KB)</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        {queueResults.length > 0 && (
+          <div className="mt-3 rounded-lg border border-slate-700 overflow-hidden">
+            {queueResults.map(r => (
+              <div key={r.name} className={`flex items-start gap-2 px-3 py-2 text-xs ${r.ok ? 'bg-emerald-900/20' : 'bg-red-900/20'}`}>
+                <span className={r.ok ? 'text-emerald-400' : 'text-red-400'}>{r.ok ? '✓' : '✗'}</span>
+                <span className="font-mono text-slate-300 shrink-0">{r.name}</span>
+                <span className={r.ok ? 'text-emerald-300/80' : 'text-red-300/90'}>{r.message}</span>
+              </div>
+            ))}
+          </div>
+        )}
         <div className="mt-4 flex items-center gap-3">
-          <button onClick={upload} disabled={uploading || !csvContent}
+          <button onClick={upload} disabled={uploading || selected.length === 0}
             className={`flex items-center gap-2 px-5 py-2.5 rounded-lg font-semibold transition-all ${
-              uploading || !csvContent
+              uploading || selected.length === 0
                 ? 'bg-slate-700 text-slate-500 cursor-not-allowed'
                 : 'bg-cyan-500 hover:bg-cyan-400 text-slate-900 shadow-lg shadow-cyan-500/20'}`}>
-            <Upload className="w-4 h-4" /> {uploading ? 'Importing…' : 'Import into backend'}
+            <Upload className="w-4 h-4" /> {uploading ? (progress || 'Importing…') : selected.length > 1 ? `Import ${selected.length} files` : 'Import into backend'}
           </button>
-          {filename && <span className="text-slate-400 text-sm">{filename} loaded, ready to import.</span>}
+          {selected.length === 1 && filename && <span className="text-slate-400 text-sm">{filename} loaded, ready to import.</span>}
+          {selected.length > 1 && !uploading && <span className="text-slate-400 text-sm">Each file imports as its own dataset (symbol/timeframe auto-detected per file).</span>}
         </div>
       </div>
 
