@@ -26,6 +26,7 @@ from __future__ import annotations
 
 from app.quant.lab import conditions as C
 from app.quant.lab import stats as S
+from app.quant.lab import mean_reversion_templates as MR
 
 LAB_CODE_VERSION = "lab-1.0.0"
 
@@ -284,9 +285,12 @@ def drive_reversal_variants(config: dict, timeframe_sec: int) -> tuple[list[dict
 
 def effective_variants(config: dict, timeframe_sec: int) -> dict:
     """Build variant rows and attach per-row simulation overrides."""
-    if config.get("family") == "drive_reversal":
+    fam = config.get("family")
+    if fam == "drive_reversal":
         rows, usage = drive_reversal_variants(config, timeframe_sec)
         return {"rows": rows, "usage": usage}
+    elif fam == "mean_reversion":
+        return MR.build_mean_reversion_variants(config, timeframe_sec)
     usage = dict(config.get("usage") or {})
     row = {
         "key": "single", "label": "entry condition as configured",
@@ -329,6 +333,21 @@ LAB_FAMILIES: dict[str, dict] = {
         "timeframe_class": "intraday",
         "max_timeframe_sec": 3600,
     },
+    "mean_reversion": {
+        "key": "mean_reversion", "engine": "lab",
+        "label": "Mean Reversion",
+        "description":
+            "Mean reversion strategies: Bollinger Band, VWAP, Z-Score, and RSI "
+            "reversion approaches with configurable entry/exit rules, trend filters, "
+            "volatility filters, and risk management. Works on any intraday OHLC(V) dataset.",
+        "direction": "long|short|both",
+        "params_schema": None,
+        "default_config": None,
+        "requires_volume": False,
+        "timeframe_class": "intraday",
+        "max_timeframe_sec": 3600,
+        "template_based": True,
+    },
     # ── legacy, script-backed families: historical research artifacts ──
     "orb": {"key": "orb", "engine": "legacy_script",
             "label": "Opening-Range Breakout (S1–S5) — legacy study artifact",
@@ -358,9 +377,9 @@ def get_family(key: str) -> dict:
     return f
 
 
-def family_schema(key: str) -> dict:
+def family_schema(key: str, template: str = None) -> dict:
     f = get_family(key)
-    return {"key": f["key"], "engine": f["engine"], "label": f["label"],
+    schema_dict = {"key": f["key"], "engine": f["engine"], "label": f["label"],
             "description": f.get("description", ""),
             "params_schema": f.get("params_schema", []),
             "default_config": f.get("default_config"),
@@ -368,6 +387,30 @@ def family_schema(key: str) -> dict:
             "timeframe_class": f.get("timeframe_class"),
             "max_timeframe_sec": f.get("max_timeframe_sec"),
             "legacy_note": "Runs through the frozen legacy pipeline via the predeclared UI" if f["engine"] == "legacy_script" else None}
+    
+    # Handle mean_reversion dynamically based on template
+    if key == "mean_reversion":
+        template_key = template or "bollinger_band"  # Default to bollinger_band
+        try:
+            template_info = MR.get_mean_reversion_template(template_key)
+            schema_dict["params_schema"] = template_info.get("params_schema", [])
+            schema_dict["default_config"] = template_info.get("default_config")
+            schema_dict["requires_volume"] = template_info.get("requires_volume", False)
+            schema_dict["templates"] = list(MR.MEAN_REVERSION_TEMPLATES.keys())
+            schema_dict["template_based"] = True
+            schema_dict["current_template"] = template_key
+        except ValueError:
+            # Use first template as default
+            first_template = list(MR.MEAN_REVERSION_TEMPLATES.keys())[0]
+            template_info = MR.get_mean_reversion_template(first_template)
+            schema_dict["params_schema"] = template_info.get("params_schema", [])
+            schema_dict["default_config"] = template_info.get("default_config")
+            schema_dict["requires_volume"] = template_info.get("requires_volume", False)
+            schema_dict["templates"] = list(MR.MEAN_REVERSION_TEMPLATES.keys())
+            schema_dict["template_based"] = True
+            schema_dict["current_template"] = first_template
+    
+    return schema_dict
 
 
 # ── verdict ───────────────────────────────────────────────────────────────────

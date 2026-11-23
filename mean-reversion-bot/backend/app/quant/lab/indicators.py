@@ -161,6 +161,45 @@ def dist_from_ma(df, n=20):
     return (df["close"] - m) / m.replace(0, np.nan)
 
 
+def rsi(df, n=14):
+    """Wilder RSI (14 by default). Causal from bar 0 using Wilder smoothing.
+    Uses only completed bars; NaN where the window is not yet filled."""
+    closes = df["close"].to_numpy(float)
+    n_int = int(n)
+    
+    if len(closes) < n_int + 1:
+        return pd.Series(np.full(len(closes), np.nan), index=df.index)
+    
+    # Compute price changes
+    diffs = np.full(len(closes), np.nan)
+    for i in range(1, len(closes)):
+        diffs[i] = closes[i] - closes[i-1]
+    
+    # Compute gains and losses
+    gains = np.clip(diffs, 0, None)
+    losses = np.abs(np.clip(diffs, -np.inf, 0))
+    
+    # Wilder smoothing
+    avg_gain = np.full(len(closes), np.nan)
+    avg_loss = np.full(len(closes), np.nan)
+    
+    # Seed with simple average over first n bars
+    avg_gain[n_int] = np.mean(gains[1:n_int+1])
+    avg_loss[n_int] = np.mean(losses[1:n_int+1])
+    
+    # Compute Wilder smoothing for subsequent bars
+    alpha = 1.0 / n_int
+    for i in range(n_int + 1, len(closes)):
+        avg_gain[i] = (avg_gain[i-1] * (n_int - 1) + gains[i]) / n_int
+        avg_loss[i] = (avg_loss[i-1] * (n_int - 1) + losses[i]) / n_int
+    
+    # Compute RSI
+    rs = np.where(avg_loss != 0, avg_gain / avg_loss, np.nan)
+    rsi_values = np.where(rs >= 0, 100 - (100 / (1 + rs)), np.nan)
+    
+    return pd.Series(rsi_values, index=df.index)
+
+
 def atr(df, n=14):
     prev_c = df["close"].shift(1)
     tr = pd.concat([df["high"] - df["low"],
@@ -393,7 +432,7 @@ SERIES: dict[str, callable] = {
     "adx": adx,
     "bollinger_mid": bollinger_mid, "bollinger_upper": bollinger_upper,
     "bollinger_lower": bollinger_lower,
-    "zscore": zscore, "dist_from_ma": dist_from_ma,
+    "zscore": zscore, "dist_from_ma": dist_from_ma, "rsi": rsi,
     "atr": atr, "atr_norm_dev": atr_norm_dev, "kalman": kalman,
     "realized_vol": realized_vol, "vol_ratio": vol_ratio,
     "session_vwap": session_vwap, "anchored_vwap": anchored_vwap,
@@ -431,6 +470,7 @@ PARAM_SPECS: dict[str, dict] = {
     "bollinger_lower": {"n": {"type": "int", "default": 20, "min": 2}, "k": {"type": "float", "default": 2.0, "min": 0.5}},
     "zscore": {"n": {"type": "int", "default": 20, "min": 2}},
     "dist_from_ma": {"n": {"type": "int", "default": 20, "min": 2}},
+    "rsi": {"n": {"type": "int", "default": 14, "min": 2}},
     "atr": {"n": {"type": "int", "default": 14, "min": 1}},
     "atr_norm_dev": {"n": {"type": "int", "default": 20, "min": 2},
                      "atr_n": {"type": "int", "default": 14, "min": 1}},
@@ -474,6 +514,7 @@ DOCS: dict[str, str] = {
     "bollinger_lower": "Lower Bollinger band (mean − k·σ).",
     "zscore": "Rolling z-score of close vs its n-bar mean/σ (population σ).",
     "dist_from_ma": "(close − SMA) / SMA — fractional distance from the MA.",
+    "rsi": "Wilder RSI over n bars. 0–100 scale; uses Wilder smoothing from bar 0.",
     "atr": "Average true range (Wilder window, SMA of TR).",
     "atr_norm_dev": "ATR-normalised deviation of close from its SMA.",
     "kalman": "Causal 1D constant-velocity Kalman filter on close (q = process, r = measurement noise).",
