@@ -24,6 +24,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Beaker, Play, RefreshCw, FileText, XCircle, CheckCircle2, Loader2, Info } from 'lucide-react'
 import { api } from '../api/client'
 import MiniMarkdown from '../components/MiniMarkdown'
+import LabBuilder from '../components/lab/LabBuilder'
 
 interface ComparisonRow {
   experiment: string
@@ -175,7 +176,7 @@ function answerTitle(k: string): string {
   return k.replace(/_/g, ' ')
 }
 
-export default function Experiments() {
+function LegacyStudiesLab() {
   const [datasets, setDatasets] = useState<any[]>([])
   const [runs, setRuns] = useState<RunRow[]>([])
   const [datasetId, setDatasetId] = useState('')
@@ -626,6 +627,31 @@ export default function Experiments() {
           <p>Population note: results are for this dataset + symbol only; do not treat as live-system predictions.</p>
         </div>
       </div>
+    </div>
+  )
+}
+
+/* ── mode switch: frozen legacy studies vs the general research lab ─────────── */
+
+type LabMode = 'legacy' | 'general'
+
+export default function Experiments() {
+  const [mode, setMode] = useState<LabMode>('legacy')
+  const tabCls = (active: boolean) =>
+    `px-4 py-2 rounded-t-lg text-sm border-b-2 transition-colors ${active
+      ? 'border-cyan-400 text-cyan-300 font-semibold'
+      : 'border-transparent text-slate-400 hover:text-slate-200'}`
+  return (
+    <div className="p-6 space-y-6 max-w-7xl mx-auto">
+      <div className="flex items-center gap-2 border-b border-slate-700">
+        <button className={tabCls(mode === 'legacy')} onClick={() => setMode('legacy')}>
+          Frozen legacy studies (ORB · TSM · Intraday)
+        </button>
+        <button className={tabCls(mode === 'general')} onClick={() => setMode('general')}>
+          General research lab (any dataset · any family)
+        </button>
+      </div>
+      {mode === 'general' ? <LabBuilder /> : <LegacyStudiesLab />}
     </div>
   )
 }
