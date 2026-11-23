@@ -1,0 +1,413 @@
+"""families.py
+────────────────────────────────────────────────────────────────────────────────
+Strategy-family registry for the research lab.
+
+A strategy family is a registered, discoverable category of research logic
+built from the shared indicator + condition + simulation engines — never a
+hardcoded script. Each family declares:
+
+  * a JSON parameter schema (drives the frontend builder),
+  * a default configuration (editable, never hidden),
+  * `variants_of(config)`: the prespecified variant grid the run evaluates
+    (variants × thresholds — declared BEFORE results are inspected),
+  * data requirements (timeframe class, optional inputs like volume),
+  * a verdict function (framework-level statistical integrity rules).
+
+Legacy predeclared families (`orb`, `tsm`, `intraday_momentum`) are
+registered here too, as script-backed research artifacts: they keep their
+frozen laboratory implementations and reports and are NOT reimplemented on
+this engine (their historical results are preserved as-is).
+
+The lab's first fully-general family is `drive_reversal` — drive-magnitude
+reversal research, expressed entirely through the indicator/condition
+library and usable on any intraday OHLC(V) dataset.
+"""
+from __future__ import annotations
+
+from app.quant.lab import conditions as C
+from app.quant.lab import stats as S
+
+LAB_CODE_VERSION = "lab-1.0.0"
+
+
+DRIVE_REVERSAL_DEFAULT = {
+    "engine": "lab",
+    "family": "drive_reversal",
+    "direction": "long",
+    "drive_window_min": 60,
+    "baseline_days": 20,
+    "drive_multipliers": [1.5, 2.0, 3.0],
+    "confirmation": "close_inside_range",
+    "variants": ["baseline", "vwap_reclaim", "prev_session_low_sweep", "vol_exhaustion"],
+    "stop": {"mode": "structure", "structure_series": "window_low",
+             "buffer_mode": "atr", "buffer_atr": 0.25, "atr_n": 14,
+             "atr_mult": 1.0, "r_distance_pts": 10.0},
+    "targets_R": [],
+    "exit_horizons_min": [30, 60, 120, "eod"],
+    "headline_exit": 60,
+    "entry_after_min": 5,
+    "entry_until_min": 16 * 60 + 30,
+    "eod_min": 17 * 60 + 30,
+    "max_trades_per_day": 1,
+    "cost_scenarios": {"zero": 0.0, "optimistic": 2.5, "snapshot": 8.8,
+                       "stressed": 12.0, "pessimistic": 15.0},
+    "slippage_pts": 0.01,
+    "split_fractions": [0.5, 0.25],
+    "embargo_days": 1,
+    "bootstrap": {"enabled": True, "n_boot": 2000, "block": 10, "seed": 4321},
+    "timezone": "Europe/Berlin",
+    "max_trades": 3000,
+}
+
+
+CUSTOM_DEFAULT = {
+    "engine": "lab",
+    "family": "custom_condition",
+    "direction": "long",
+    "usage": {"ema": {"span": 50}, "atr": {"n": 14}},
+    "entry_cond": {"op": "crosses_above", "a": {"series": "close"},
+                   "b": {"series": "ema", "params": {"span": 50}}},
+    "stop": {"mode": "atr", "atr_mult": 1.0, "atr_n": 14,
+             "buffer_atr": 0.25, "buffer_mode": "atr"},
+    "targets_R": [],
+    "exit_horizons_min": [30, 60, "eod"],
+    "entry_after_min": 5,
+    "entry_until_min": 16 * 60 + 30,
+    "eod_min": 17 * 60 + 30,
+    "max_trades_per_day": 1,
+    "cost_scenarios": {"zero": 0.0, "snapshot": 8.8, "stressed": 12.0},
+    "slippage_pts": 0.01,
+    "split_fractions": [0.5, 0.25],
+    "embargo_days": 1,
+    "bootstrap": {"enabled": False, "n_boot": 2000, "block": 10, "seed": 4321},
+    "timezone": "Europe/Berlin",
+}
+
+
+DRIVE_REVERSAL_SCHEMA = [
+    {"name": "drive_direction", "group": "Drive", "type": "select",
+     "label": "Drive direction to fade", "default": "down",
+     "options": [ {"value": "down", "label": "Downward drive → long reversal"},
+                  {"value": "up", "label": "Upward drive → short reversal"} ],
+     "help": "Reversal direction. 'Down' fades a downward drive (going long after a confirmed close back inside the drive's range)."},
+    {"name": "drive_window_min", "group": "Drive", "type": "int",
+     "label": "Drive window (minutes)", "default": 60, "min": 5, "max": 480,
+     "help": "Length of the impulse window (must be a multiple of the dataset timeframe)."},
+    {"name": "baseline_days", "group": "Drive", "type": "int",
+     "label": "Historical baseline window (days)", "default": 20, "min": 5, "max": 120,
+     "help": "Trailing median |drive return| used as the historical baseline for magnitude thresholds."},
+    {"name": "drive_multipliers", "group": "Drive", "type": "float_list",
+     "label": "Drive-magnitude thresholds (× baseline)",
+     "default": [1.5, 2.0, 3.0],
+     "help": "Prespecified exploratory thresholds. Each is a SEPARATE hypothesis — all are reported, none is chosen after seeing results."},
+    {"name": "confirmation", "group": "Drive", "type": "select",
+     "label": "Reversal confirmation", "default": "close_inside_range",
+     "options": [{"value": "close_inside_range",
+                  "label": "Close back inside the preceding move's range"},
+                 {"value": "close_above_range_mid",
+                  "label": "Close above the range midpoint (≥50% retrace)"}],
+     "help": "Confirmation bar: a close back inside the drive's range ([drive low … drive-start close]) means price has recovered into the prior move's territory."},
+    {"name": "variants", "group": "Drive", "type": "multi_select",
+     "label": "Filters (each becomes its own cohort row)",
+     "default": ["baseline", "vwap_reclaim", "prev_session_low_sweep", "vol_exhaustion"],
+     "options": [
+         {"value": "baseline", "label": "Unfiltered (control)"},
+         {"value": "vwap_reclaim", "label": "VWAP reclaim: confirmation close above session VWAP"},
+         {"value": "prev_session_low_sweep", "label": "Sweep: drive traded below the previous session low"},
+         {"value": "vol_exhaustion", "label": "Volatility exhaustion: recent vol < drive-window vol"}]},
+    {"name": "stop", "group": "Exits & risk", "type": "stop", "help":
+     "Stop distance defines 1R. Structural stops reference the drive's low; ATR stops scale with volatility."},
+    {"name": "exit_horizons_min", "group": "Exits & risk", "type": "int_list",
+     "label": "Exit horizons (minutes, plus 'eod')", "default": [30, 60, 120, "eod"]},
+    {"name": "headline_exit", "group": "Exits & risk", "type": "int",
+     "label": "Headline exit for the comparison table", "default": 60},
+    {"name": "eod_min", "group": "Exits & risk", "type": "int",
+     "label": "Session close (minutes-of-day, session tz)", "default": 1050},
+    {"name": "entry_after_min", "group": "Exits & risk", "type": "int",
+     "label": "Earliest entry minute-of-day", "default": 5},
+    {"name": "entry_until_min", "group": "Exits & risk", "type": "int",
+     "label": "Last entry minute-of-day", "default": 990},
+    {"name": "max_trades_per_day", "group": "Exits & risk", "type": "int",
+     "label": "Max trades per day & variant", "default": 1, "min": 1, "max": 8},
+    {"name": "cost_scenarios", "group": "Costs", "type": "cost_scenarios", "help":
+     "Spread scenarios in the dataset's price units (index pts for Germany 40). "
+     "Round-trip = (spread/2 + slippage) × 2, applied in R against the stop distance."},
+    {"name": "slippage_pts", "group": "Costs", "type": "float",
+     "label": "Slippage per fill (price units)", "default": 0.01},
+    {"name": "split_fractions", "group": "Statistics", "type": "frac_pair",
+     "label": "Chronological dev/val split (rest = OOS)", "default": [0.5, 0.25]},
+    {"name": "embargo_days", "group": "Statistics", "type": "int",
+     "label": "Embargo days around cohort boundaries", "default": 1, "min": 0, "max": 10},
+    {"name": "bootstrap", "group": "Statistics", "type": "bootstrap", "help":
+     "Stationary-block bootstrap CI on OOS mean R (seeded → reproducible)."},
+]
+
+
+CUSTOM_SCHEMA = [
+    {"name": "direction", "group": "Signal", "type": "select",
+     "label": "Trade direction", "default": "long",
+     "options": [{"value": "long", "label": "Long"}, {"value": "short", "label": "Short"}]},
+    {"name": "usage", "group": "Signal", "type": "usage",
+     "label": "Indicators to compute", "help": "Named indicator instances; entry conditions reference them by name."},
+    {"name": "entry_cond", "group": "Signal", "type": "condition", "help":
+     "Entry condition tree over the computed indicators (AND/OR/NOT, comparisons, crosses, within-range)."},
+    {"name": "stop", "group": "Exits & risk", "type": "stop"},
+    {"name": "targets_R", "group": "Exits & risk", "type": "float_list",
+     "label": "Fixed R targets (optional)", "default": []},
+    {"name": "exit_horizons_min", "group": "Exits & risk", "type": "int_list",
+     "label": "Exit horizons (minutes, plus 'eod')", "default": [30, 60, "eod"]},
+    {"name": "eod_min", "group": "Exits & risk", "type": "int",
+     "label": "Session close (minutes-of-day)", "default": 1050},
+    {"name": "entry_after_min", "group": "Exits & risk", "type": "int",
+     "label": "Earliest entry minute-of-day", "default": 5},
+    {"name": "entry_until_min", "group": "Exits & risk", "type": "int",
+     "label": "Last entry minute-of-day", "default": 990},
+    {"name": "max_trades_per_day", "group": "Exits & risk", "type": "int",
+     "label": "Max trades per day", "default": 1, "min": 1, "max": 8},
+    {"name": "cost_scenarios", "group": "Costs", "type": "cost_scenarios"},
+    {"name": "slippage_pts", "group": "Costs", "type": "float", "default": 0.01},
+    {"name": "split_fractions", "group": "Statistics", "type": "frac_pair",
+     "default": [0.5, 0.25]},
+    {"name": "embargo_days", "group": "Statistics", "type": "int", "default": 1, "min": 0, "max": 10},
+    {"name": "bootstrap", "group": "Statistics", "type": "bootstrap"},
+]
+
+
+# ── variant construction ──────────────────────────────────────────────────────
+
+def _raw(series: str) -> dict:
+    return {"series": series}
+
+
+def _ind(series: str, **params) -> dict:
+    return {"series": series, "params": params}
+
+
+def drive_reversal_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict]:
+    """Expand the drive-reversal config into the prespecified variant grid:
+    (variant × multiplier) rows. Returns (variants, series_usage).
+
+    Every variant's entry condition references completed bars only:
+      * drive: |drive_return| ≥ m × baseline AND drive in the fade direction
+      * confirmation: close back INSIDE the drive's range
+        ([window low … close at the window start]), optionally weighted.
+    """
+    tf_min = max(1, int(timeframe_sec) // 60)
+    window = int(config.get("drive_window_min", 60))
+    if window <= 0 or window % tf_min:
+        raise ValueError(f"drive_window_min ({window}) must be a positive multiple of the "
+                         f"dataset timeframe ({tf_min} min)")
+    w = window // tf_min
+    baseline_days = int(config.get("baseline_days", 20))
+    if baseline_days <= 0:
+        raise ValueError(f"baseline_days ({baseline_days}) must be positive")
+    direction = config.get("drive_direction", "down")
+    if direction not in ("down", "up"):
+        raise ValueError(f"drive_direction must be 'down' or 'up', got {direction!r}")
+    KNOWN_VARIANTS = ("baseline", "vwap_reclaim", "prev_session_low_sweep",
+                      "vol_exhaustion")
+    variants = list(config.get("variants") or ["baseline"])
+    unknown = [v for v in variants if v not in KNOWN_VARIANTS]
+    if unknown:
+        raise ValueError(f"unknown drive_reversal variant(s) {unknown} — "
+                         f"allowed: {list(KNOWN_VARIANTS)}")
+    conf_mode = config.get("confirmation", "close_inside_range")
+
+    usage = {
+        "drive_ratio": {"window": w, "baseline_days": baseline_days},
+        "drive_return": {"window": w},
+        "window_low": {"window": w},
+        "window_high": {"window": w},
+        "window_open": {"window": w},
+        "window_mid": {"window": w},
+        "vol_ratio": {"short": max(2, w // 4), "long": max(5, w)},
+        "prev_session_low": {},
+    }
+    if "vwap_reclaim" in variants:
+        usage["session_vwap"] = {}
+
+    sig = "lt" if direction == "down" else "gt"
+
+    # confirmation: close back inside the preceding move's range
+    if conf_mode == "close_inside_range":
+        lo, hi = _ind("window_low", window=w), _ind("window_open", window=w)
+        if direction == "up":
+            lo, hi = _ind("window_open", window=w), _ind("window_high", window=w)
+        confirm = {"op": "within", "a": _raw("close"), "lo": lo, "hi": hi}
+    elif conf_mode == "close_above_range_mid":
+        # ≥50% retrace of the drive's range: close beyond the range midpoint
+        if direction == "down":
+            confirm = {"op": "gt", "left": _raw("close"), "right": _ind("window_mid", window=w)}
+        else:
+            confirm = {"op": "lt", "left": _raw("close"), "right": _ind("window_mid", window=w)}
+    else:
+        raise ValueError(f"unknown confirmation mode '{conf_mode}' — allowed: "
+                         "close_inside_range, close_above_range_mid")
+
+    out = []
+    for mult in (config.get("drive_multipliers") or [1.5]):
+        mult = float(mult)
+        if mult <= 0:
+            raise ValueError(f"drive multiplier must be > 0, got {mult}")
+        drive_m = {"op": "and", "children": [
+            {"op": "gt", "left": _ind("drive_ratio", window=w, baseline_days=baseline_days),
+             "right": {"const": mult}},
+            {"op": sig, "left": _ind("drive_return", window=w), "right": {"const": 0.0}},
+        ]}
+        for v in variants:
+            filters = []
+            if v == "vwap_reclaim":
+                filters.append({"op": "gt", "left": _raw("close"), "right": _ind("session_vwap")})
+            elif v == "prev_session_low_sweep":
+                # the drive traded below the previous session low (level swept
+                # and then reclaimed back inside the drive range)
+                filters.append({"op": "lt", "left": _ind("window_low", window=w),
+                                "right": _ind("prev_session_low")})
+            elif v == "vol_exhaustion":
+                # short-window realized vol below the drive-window baseline vol:
+                # declining volatility after the initial impulse
+                filters.append({"op": "lt", "left": _ind("vol_ratio", short=max(2, w // 4), long=max(5, w)),
+                                "right": {"const": 1.0}})
+            elif v != "baseline":
+                raise ValueError(f"unknown variant '{v}' — allowed: baseline, "
+                                 "vwap_reclaim, prev_session_low_sweep, vol_exhaustion")
+            children = [drive_m] + ([confirm] if confirm else []) + filters
+            cond = {"op": "and", "children": children}
+            out.append({
+                "key": f"{v}@x{mult:g}",
+                "label": f"{v} (drive ≥ {mult:g}× baseline)",
+                "variant": v, "multiplier": mult,
+                "entry_cond": cond,
+            })
+    return out, usage
+
+
+def effective_variants(config: dict, timeframe_sec: int) -> dict:
+    """Build variant rows and attach per-row simulation overrides."""
+    if config.get("family") == "drive_reversal":
+        rows, usage = drive_reversal_variants(config, timeframe_sec)
+        return {"rows": rows, "usage": usage}
+    usage = dict(config.get("usage") or {})
+    row = {
+        "key": "single", "label": "entry condition as configured",
+        "variant": "single", "multiplier": None,
+        "entry_cond": config.get("entry_cond"),
+    }
+    return {"rows": [row], "usage": usage}
+
+
+# ── registry ──────────────────────────────────────────────────────────────────
+
+LAB_FAMILIES: dict[str, dict] = {
+    "drive_reversal": {
+        "key": "drive_reversal", "engine": "lab",
+        "label": "Drive-Magnitude Reversal (generalized downward-drive study)",
+        "description":
+            "Fade unusually large drives (|return| ≥ k × trailing historical "
+            "baseline) once price confirms a reversal by closing back inside "
+            "the drive's range. Supports VWAP-reclaim, prior-session-low-sweep "
+            "and volatility-exhaustion filter cohorts. First demonstrated as "
+            "the GER40 downward-drive reversal study — works on any intraday dataset.",
+        "direction": "long|short",
+        "params_schema": DRIVE_REVERSAL_SCHEMA,
+        "default_config": DRIVE_REVERSAL_DEFAULT,
+        "requires_volume": False,
+        "timeframe_class": "intraday",
+        "max_timeframe_sec": 900,
+    },
+    "custom_condition": {
+        "key": "custom_condition", "engine": "lab",
+        "label": "Custom condition-driven events (VWAP / mean-reversion / breakout)",
+        "description":
+            "Fully general event study: pick indicators and an entry condition "
+            "tree from the library, choose stop/exits/costs — e.g. VWAP reclaim, "
+            "Bollinger mean reversion or an opening-range breakout approximation.",
+        "direction": "long|short",
+        "params_schema": CUSTOM_SCHEMA,
+        "default_config": CUSTOM_DEFAULT,
+        "requires_volume": False,
+        "timeframe_class": "intraday",
+        "max_timeframe_sec": 3600,
+    },
+    # ── legacy, script-backed families: historical research artifacts ──
+    "orb": {"key": "orb", "engine": "legacy_script",
+            "label": "Opening-Range Breakout (S1–S5) — legacy study artifact",
+            "description": "The five predeclared ORB experiments (frozen design, "
+                           "own pipeline in backend/tests/ger40_orb_research.py). Kept verbatim; not reimplemented on the lab engine."},
+    "tsm": {"key": "tsm", "engine": "legacy_script",
+            "label": "Time-Series Momentum (Chan ch.6) — legacy study artifact",
+            "description": "Frozen TSM study (backend/tests/ger40_time_series_momentum.py); "
+                           "pinned to the Dukascopy DEUIDXEUR bid export."},
+    "intraday_momentum": {"key": "intraday_momentum", "engine": "legacy_script",
+                          "label": "Intraday / News-Driven Momentum — legacy study artifact",
+                          "description": "Frozen intraday momentum study "
+                                         "(backend/tests/ger40_intraday_momentum.py); pinned to Dukascopy DEUIDXEUR bid."},
+}
+
+
+def family_list() -> list[dict]:
+    return [{"key": f["key"], "engine": f["engine"], "label": f["label"],
+             "description": f.get("description", "")}
+            for f in LAB_FAMILIES.values()]
+
+
+def get_family(key: str) -> dict:
+    f = LAB_FAMILIES.get(key)
+    if not f:
+        raise ValueError(f"unknown strategy family '{key}' — registered: {sorted(LAB_FAMILIES)}")
+    return f
+
+
+def family_schema(key: str) -> dict:
+    f = get_family(key)
+    return {"key": f["key"], "engine": f["engine"], "label": f["label"],
+            "description": f.get("description", ""),
+            "params_schema": f.get("params_schema", []),
+            "default_config": f.get("default_config"),
+            "requires_volume": f.get("requires_volume", False),
+            "timeframe_class": f.get("timeframe_class"),
+            "max_timeframe_sec": f.get("max_timeframe_sec"),
+            "legacy_note": "Runs through the frozen legacy pipeline via the predeclared UI" if f["engine"] == "legacy_script" else None}
+
+
+# ── verdict ───────────────────────────────────────────────────────────────────
+
+def compute_verdict(variant_rows: list[dict], n_hypotheses: int) -> dict:
+    """Framework-level verdict for a multi-variant run: driven by the OOS
+    expectancy at the headline configuration with Bonferroni correction
+    across the prespecified grid. OOS results are ALWAYS labelled
+    exploratory for research runs (inspect-once discipline is enforced by
+    the run metadata, not recreated here)."""
+    best = None
+    for row in variant_rows:
+        oos = (row.get("cohort_summary") or {}).get("cohorts", {}).get("snapshot", {}).get("oos", {})
+        if not oos or oos.get("n", 0) == 0:
+            continue
+        if best is None or (oos.get("expectancy_R") or 0) > ((best.get("oos") or {}).get("expectancy_R") or 0):
+            best = row
+    if best is None:
+        return {"outcome": "insufficient_evidence",
+                "rationale": "No variant produced even one OOS event — the sample cannot support a claim."}
+    oos = (best.get("cohort_summary") or {}).get("cohorts", {}).get("snapshot", {}).get("oos", {})
+    n = oos.get("n", 0)
+    exp = oos.get("expectancy_R")
+    p_raw = oos.get("p_value")
+    alpha = S.bonferroni_alpha(n_hypotheses)
+    p_corr = (p_raw * n_hypotheses) if p_raw is not None else None
+    if n < 10 or exp is None:
+        return {"outcome": "insufficient_evidence",
+                "rationale": f"Only n={n} OOS events at the headline variant — below any usable sample.", "best": best["key"]}
+    if exp > 0 and p_raw is not None and p_raw < alpha:
+        return {"outcome": "promising",
+                "rationale": f"OOS expectancy {exp:+.3f} R (n={n}), raw p={p_raw:.4f}, "
+                             f"Bonferroni-corrected p={p_corr:.4f} < 0.05 across {n_hypotheses} hypotheses.",
+                "best": best["key"]}
+    if exp > 0 and p_raw is not None and p_raw < 0.10:
+        return {"outcome": "interesting_statistical_signal",
+                "rationale": f"Positive OOS expectancy {exp:+.3f} R (n={n}) but the effect does not "
+                             f"survive Bonferroni correction across {n_hypotheses} hypotheses (raw p={p_raw:.4f}).",
+                "best": best["key"]}
+    return {"outcome": "no_meaningful_evidence",
+            "rationale": f"OOS expectancy {exp:+.3f} R (n={n}) shows no evidence of an exploitable edge "
+                         f"after {n_hypotheses}-hypothesis correction.",
+            "best": best["key"]}

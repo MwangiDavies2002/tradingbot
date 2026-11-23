@@ -1,0 +1,524 @@
+"""indicators.py
+────────────────────────────────────────────────────────────────────────────────
+Causal indicator library for the research lab.
+
+Contract (enforced by unit tests):
+  * every indicator is CAUSAL: the value at bar i may depend only on bars
+    <= i (completed bars). Entry decisions are evaluated at bar completion;
+    order simulation enters at the NEXT bar's open, so the decision view of
+    the world never includes the future.
+  * missing inputs produce NaN, never zeros fabricating data.
+  * every indicator declares its inputs (e.g. volume) so datasets that
+    cannot support it are flagged instead of silently degraded.
+
+All functions take the lab's canonical M1-ish frame:
+  ts (datetime64[ns, UTC]), open/high/low/close/volume (float),
+  date (session-tz date label), mod (minutes-of-day in the session tz)
+and return a float/bool pd.Series aligned to the frame index.
+"""
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+# ── helpers ───────────────────────────────────────────────────────────────────
+
+
+def _hlc3(df: pd.DataFrame) -> pd.Series:
+    return (df["high"] + df["low"] + df["close"]) / 3.0
+
+
+def volume_is_usable(df: pd.DataFrame) -> tuple[bool, str]:
+    """True when the dataset carries a non-degenerate volume field."""
+    v = df["volume"].to_numpy(float)
+    if not np.isfinite(v).any():
+        return False, "volume column missing or non-numeric"
+    if float(np.nanmax(v)) <= 0.0:
+        return False, "volume is all zero (bid/ask export without volume)"
+    if float(np.nanstd(v)) == 0.0:
+        return False, "volume is constant (suspicious; vendor placeholder?)"
+    return True, ("volume present — note: vendor/MT5 tick volume is NOT signed "
+                  "exchange volume; VWAP and profile results are proxies")
+
+
+# ── trend & momentum ──────────────────────────────────────────────────────────
+
+
+def sma(df, n=20):
+    return df["close"].rolling(int(n), min_periods=int(n)).mean()
+
+
+def ema(df, span=20):
+    return df["close"].ewm(span=int(span), adjust=False).mean()
+
+
+def momentum(df, n=14):
+    """close_t − close_{t−n} — uses only completed bars."""
+    return df["close"].diff(int(n))
+
+
+def roc(df, n=14):
+    """Percentage return over the last n completed bars."""
+    return df["close"].pct_change(int(n))
+
+
+def drive_return(df, window=60):
+    """Return over the trailing `window` bars inclusive of the current
+    completed bar: drive_return_t = close_t / close_{t−window} − 1.
+    The drive window ENDS at the decision bar (all bars completed)."""
+    w = int(window)
+    return df["close"].pct_change(w)
+
+
+def drive_baseline(df, window=60, baseline_days=20):
+    """Trailing median |drive_return| sampled one window-apart at a time over
+    the trailing `baseline_days` days of windows, shifted one window back.
+    Causal: the baseline at bar t never includes the window ending at t."""
+    w = int(window)
+    absdr = df["close"].pct_change(w).abs()
+    sampled = absdr.iloc[::w]                       # one sample per window
+    med = sampled.rolling(int(baseline_days),
+                          min_periods=max(5, int(baseline_days) // 2)).median().shift(1)
+    return med.reindex(df.index, method="ffill")
+
+
+def drive_ratio(df, window=60, baseline_days=20):
+    """|drive_return| / drive_baseline — the '×k of historical baseline'
+    axis. NaN where the baseline is not yet estimable."""
+    dr = drive_return(df, window).abs()
+    base = drive_baseline(df, window, baseline_days)
+    ratio = dr / base.replace(0.0, np.nan)
+    return ratio.where(base.notna() & (base > 0))
+
+
+def window_low(df, window=60):
+    """Rolling minimum of LOW over the trailing (completed) window bars —
+    e.g. the low of the drive being confirmed."""
+    return df["low"].rolling(int(window), min_periods=int(window)).min()
+
+
+def window_high(df, window=60):
+    return df["high"].rolling(int(window), min_periods=int(window)).max()
+
+
+def window_open(df, window=60):
+    """Close at the START of the trailing window (top/bottom of the drive's
+    range for range-back-inside confirmation)."""
+    return df["close"].shift(int(window) - 1)
+
+
+def window_mid(df, window=60):
+    """Midpoint of the trailing window's range: (window_low + window_open)/2.
+    The ≥50% retrace confirmation level for range-confirm modes."""
+    return (window_low(df, window) + window_open(df, window)) / 2.0
+
+
+def adx(df, n=14):
+    """Wilder ADX. Causal (smoothed with alpha=1/n from bar 0)."""
+    h, l, c = df["high"], df["low"], df["close"]
+    up = h.diff()
+    dn = -l.diff()
+    plus_dm = pd.Series(np.where((up > dn) & (up > 0), up, 0.0), index=df.index)
+    minus_dm = pd.Series(np.where((dn > up) & (dn > 0), dn, 0.0), index=df.index)
+    prev_c = c.shift(1)
+    tr = pd.concat([h - l, (h - prev_c).abs(), (l - prev_c).abs()], axis=1).max(axis=1)
+    alpha = 1.0 / int(n)
+    atr_ = tr.ewm(alpha=alpha, adjust=False).mean()
+    pdi = 100 * plus_dm.ewm(alpha=alpha, adjust=False).mean() / atr_.replace(0, np.nan)
+    mdi = 100 * minus_dm.ewm(alpha=alpha, adjust=False).mean() / atr_.replace(0, np.nan)
+    dx = 100 * (pdi - mdi).abs() / (pdi + mdi).replace(0, np.nan)
+    return dx.ewm(alpha=alpha, adjust=False).mean()
+
+
+# ── mean reversion ────────────────────────────────────────────────────────────
+
+
+def bollinger_mid(df, n=20, k=2.0):
+    return sma(df, n)
+
+
+def bollinger_upper(df, n=20, k=2.0):
+    m = sma(df, n)
+    sd = df["close"].rolling(int(n), min_periods=int(n)).std(ddof=0)
+    return m + float(k) * sd
+
+
+def bollinger_lower(df, n=20, k=2.0):
+    m = sma(df, n)
+    sd = df["close"].rolling(int(n), min_periods=int(n)).std(ddof=0)
+    return m - float(k) * sd
+
+
+def zscore(df, n=20):
+    m = sma(df, n)
+    sd = df["close"].rolling(int(n), min_periods=int(n)).std(ddof=0)
+    return (df["close"] - m) / sd.replace(0, np.nan)
+
+
+def dist_from_ma(df, n=20):
+    """(close − SMA) / SMA — fractional distance from the moving average."""
+    m = sma(df, n)
+    return (df["close"] - m) / m.replace(0, np.nan)
+
+
+def atr(df, n=14):
+    prev_c = df["close"].shift(1)
+    tr = pd.concat([df["high"] - df["low"],
+                    (df["high"] - prev_c).abs(),
+                    (df["low"] - prev_c).abs()], axis=1).max(axis=1)
+    return tr.rolling(int(n), min_periods=int(n)).mean()
+
+
+def atr_norm_dev(df, n=20, atr_n=14):
+    """ATR-normalised deviation from the moving average."""
+    a = atr(df, atr_n)
+    m = sma(df, n)
+    return (df["close"] - m) / a.replace(0, np.nan)
+
+
+def kalman(df, q=1e-5, r=1e-2):
+    """Causal 1D constant-velocity Kalman filter on close (level estimate).
+    Seeded from the first bar; each update uses exactly one new observation."""
+    y = df["close"].to_numpy(float)
+    n = len(y)
+    xh = np.empty(n)                     # level estimate
+    x, v, p_l, p_v = y[0], 0.0, 1.0, 1.0
+    for i in range(n):
+        # predict
+        x = x + v
+        p_l += p_v + q
+        p_v += q
+        # update (single causal observation)
+        yv = y[i]
+        if np.isfinite(yv):
+            resid = yv - x
+            s = p_l + r
+            kl = p_l / s
+            kv = p_v / s
+            x += kl * resid
+            v += kv * resid
+            p_l -= kl * p_l
+            p_v -= kv * p_l
+        xh[i] = x
+    return pd.Series(xh, index=df.index)
+
+
+# ── volatility ────────────────────────────────────────────────────────────────
+
+
+def realized_vol(df, window=60):
+    """Rolling std of per-bar log returns over the trailing window."""
+    lr = np.log(df["close"]).diff()
+    return lr.rolling(int(window), min_periods=int(window)).std(ddof=0)
+
+
+def vol_ratio(df, short=15, long=240):
+    """Recent realized vol / trailing baseline vol. <1 = contraction
+    (exhaustion after an impulse), >1 = expansion."""
+    s = realized_vol(df, short)
+    lo = realized_vol(df, long)
+    return s / lo.replace(0, np.nan)
+
+
+# ── volume & price location ───────────────────────────────────────────────────
+
+def _session_cum(s: pd.Series, dates: pd.Series) -> pd.Series:
+    return s.groupby(dates).cumsum()
+
+
+def session_vwap(df, volume_mode="auto"):
+    """Cumulative session VWAP (session = one `date`). Causal from the first
+    bar of each session. If the volume field is unusable, falls back to the
+    cumulative session mean of hlc3 and the caller is expected to surface
+    `volume_is_usable()`'s caveat."""
+    tp = _hlc3(df)
+    usable, _ = volume_is_usable(df)
+    if volume_mode == "force_typical" or not usable:
+        return tp.groupby(df["date"]).cummean()
+    pv = (tp * df["volume"])
+    cum_v = _session_cum(df["volume"], df["date"])
+    return pv.groupby(df["date"]).cumsum() / cum_v.replace(0, np.nan)
+
+
+def anchored_vwap(df, anchor_min=0, volume_mode="auto"):
+    """Session VWAP anchored at the first bar with mod >= anchor_min.
+    Bars before the anchor are NaN (no anchored value exists yet)."""
+    tp = _hlc3(df)
+    anchor_mask = df["mod"] >= int(anchor_min)
+    grp = df["date"].where(anchor_mask)
+    usable, _ = volume_is_usable(df)
+    if volume_mode == "force_typical" or not usable:
+        anchored_mean = tp.where(anchor_mask).groupby(grp).cummean()
+    else:
+        pv = (tp * df["volume"]).where(anchor_mask)
+        cum_v = df["volume"].where(anchor_mask).groupby(grp).cumsum()
+        anchored_mean = pv.groupby(grp).cumsum() / cum_v.replace(0, np.nan)
+    return anchored_mean.where(anchor_mask)
+
+
+def volume_profile_poc(df):
+    """Session Volume-at-Price POC — computed over the FULL completed session.
+    Only well-defined at session end: NOT valid for intrabar decisions and
+    therefore not usable inside intrabar entry conditions (enforced by the
+    family validation, which rejects eod-only series in entry conditions)."""
+    raise NotImplementedError("POC/VAH/VAL are eod-only series; see value_area_series()")
+
+
+def value_area_series(df, bin_width=None):
+    """Daily-final POC / VAH / VAL over the completed session (eod-only).
+    Returns (poc, vah, val) as dict of series: value is NaN for all intrabar
+    positions and filled only on the last bar of each session."""
+    usable, _ = volume_is_usable(df)
+    vol = df["volume"] if usable else pd.Series(1.0, index=df.index)  # unweighted fallback
+    poc = pd.Series(np.nan, index=df.index)
+    vah = poc.copy()
+    val = poc.copy()
+    if len(df) == 0:
+        return {"poc": poc, "vah": vah, "val": val}
+    per_day = df.groupby(df["date"]).apply(
+        lambda g: _day_value_area(g, vol.loc[g.index], bin_width))
+    # last completed session only: attribute to the NEXT session's bars? No —
+    # eod-only: attribute to the session itself at its final bar.
+    last_idx = df.groupby(df["date"]).tail(1).index
+    for i, (date, result) in enumerate(per_day.items()):
+        if result is None:
+            continue
+        poc.loc[last_idx[i]] = result[0]
+        vah.loc[last_idx[i]] = result[1]
+        val.loc[last_idx[i]] = result[2]
+    return {"poc": poc, "vah": vah, "val": val}
+
+
+def _day_value_area(g: pd.DataFrame, vol: pd.Series, bin_width=None):
+    h = g["high"].max()
+    lo = g["low"].min()
+    tol = g["close"].std(ddof=0)
+    if not np.isfinite(h - lo) or (h - lo) <= 0:
+        return None
+    from math import ceil
+    width = bin_width if bin_width else max((h - lo) / 50.0, (tol if np.isfinite(tol) and tol > 0 else 1e-9) / 2.0)
+    bins = {}
+    for price, v in zip(((g["high"] + g["low"] + g["close"]) / 3.0).to_numpy(),
+                        vol.loc[g.index].to_numpy()):
+        b = int((price - lo) // width)
+        bins[b] = bins.get(b, 0.0) + float(v)
+    if not bins:
+        return None
+    total = sum(bins.values())
+    poc_bin = max(bins, key=lambda b: bins[b])
+    # expand from POC to cover 70% of volume
+    lo_b = hi_b = poc_bin
+    covered = bins[poc_bin]
+    while covered < 0.70 * total and (lo_b - 1 in bins or hi_b + 1 in bins):
+        lo_v = bins.get(lo_b - 1, -1.0)
+        hi_v = bins.get(hi_b + 1, -1.0)
+        if hi_v >= lo_v:
+            hi_b += 1
+            covered += hi_v
+        else:
+            lo_b -= 1
+            covered += lo_v
+    return (lo + (poc_bin + 0.5) * width, lo + (hi_b + 1) * width, lo + lo_b * width)
+
+
+# ── market structure ──────────────────────────────────────────────────────────
+
+
+def prev_session_high(df):
+    """High of the previous completed session (NaN on the first session)."""
+    per_day = df.groupby(df["date"])["high"].max()
+    return df["date"].map(per_day.shift(1))
+
+
+def prev_session_low(df):
+    per_day = df.groupby(df["date"])["low"].min()
+    return df["date"].map(per_day.shift(1))
+
+
+def previous_day_high(df):
+    """Alias of prev_session_high (daily construct on top of intraday bars)."""
+    return prev_session_high(df)
+
+
+def previous_day_low(df):
+    return prev_session_low(df)
+
+
+def swing_high(df, lookback=5, confirm=1):
+    """Fractal swing high with `lookback` bars on each side; the value is
+    only written to the confirming bar (shifted `confirm` bars later), so
+    reading it at bar i never sees a future confirmation."""
+    w = int(lookback) * 2 + 1
+    is_swing = df["high"] == df["high"].rolling(w, center=True, min_periods=w).max()
+    level = df["high"].where(is_swing)
+    return level.shift(int(lookback) + int(confirm))
+
+
+def swing_low(df, lookback=5, confirm=1):
+    w = int(lookback) * 2 + 1
+    is_swing = df["low"] == df["low"].rolling(w, center=True, min_periods=w).min()
+    level = df["low"].where(is_swing)
+    return level.shift(int(lookback) + int(confirm))
+
+
+def swept_level_low(df, window=60, level="prev_session_low"):
+    """Boolean: the trailing window's low traded strictly below `level`
+    (a sweep of the level during the drive window)."""
+    wl = window_low(df, window)
+    lv = SERIES[level](df) if level in SERIES else pd.Series(np.nan, index=df.index)
+    return (wl < lv) & lv.notna() & wl.notna()
+
+
+# ── session & calendar ────────────────────────────────────────────────────────
+
+
+def minute_of_day(df):
+    return df["mod"].astype(float)
+
+
+def day_of_week(df):
+    dow = pd.to_datetime(pd.Series(df["date"], index=df.index)).dt.dayofweek
+    return dow.astype(float)
+
+
+# ── registry ──────────────────────────────────────────────────────────────────
+# name -> (callable(df, **params) | callable(df) -> Series, params doc, needs)
+
+SERIES: dict[str, callable] = {
+    "sma": sma, "ema": ema, "momentum": momentum, "roc": roc,
+    "drive_return": drive_return, "drive_baseline": drive_baseline,
+    "drive_ratio": drive_ratio,
+    "window_low": window_low, "window_high": window_high, "window_open": window_open,
+    "window_mid": window_mid,
+    "adx": adx,
+    "bollinger_mid": bollinger_mid, "bollinger_upper": bollinger_upper,
+    "bollinger_lower": bollinger_lower,
+    "zscore": zscore, "dist_from_ma": dist_from_ma,
+    "atr": atr, "atr_norm_dev": atr_norm_dev, "kalman": kalman,
+    "realized_vol": realized_vol, "vol_ratio": vol_ratio,
+    "session_vwap": session_vwap, "anchored_vwap": anchored_vwap,
+    "prev_session_high": prev_session_high, "prev_session_low": prev_session_low,
+    "previous_day_high": previous_day_high, "previous_day_low": previous_day_low,
+    "swing_high": swing_high, "swing_low": swing_low,
+    "minute_of_day": minute_of_day, "day_of_week": day_of_week,
+}
+
+# series that may be referenced as a bare level in `swept_level_low`
+LEVEL_SERIES = {"prev_session_high", "prev_session_low",
+                "previous_day_high", "previous_day_low"}
+
+EOD_ONLY_SERIES = {"poc", "vah", "val"}
+
+PARAM_SPECS: dict[str, dict] = {
+    "sma": {"n": {"type": "int", "default": 20, "min": 2}},
+    "ema": {"span": {"type": "int", "default": 20, "min": 2}},
+    "momentum": {"n": {"type": "int", "default": 14, "min": 1}},
+    "roc": {"n": {"type": "int", "default": 14, "min": 1}},
+    "drive_return": {"window": {"type": "int", "default": 60, "min": 2}},
+    "drive_baseline": {
+        "window": {"type": "int", "default": 60, "min": 2},
+        "baseline_days": {"type": "int", "default": 20, "min": 5}},
+    "drive_ratio": {
+        "window": {"type": "int", "default": 60, "min": 2},
+        "baseline_days": {"type": "int", "default": 20, "min": 5}},
+    "window_low": {"window": {"type": "int", "default": 60, "min": 1}},
+    "window_high": {"window": {"type": "int", "default": 60, "min": 1}},
+    "window_open": {"window": {"type": "int", "default": 60, "min": 1}},
+    "window_mid": {"window": {"type": "int", "default": 60, "min": 1}},
+    "adx": {"n": {"type": "int", "default": 14, "min": 2}},
+    "bollinger_mid": {"n": {"type": "int", "default": 20, "min": 2}, "k": {"type": "float", "default": 2.0, "min": 0.5}},
+    "bollinger_upper": {"n": {"type": "int", "default": 20, "min": 2}, "k": {"type": "float", "default": 2.0, "min": 0.5}},
+    "bollinger_lower": {"n": {"type": "int", "default": 20, "min": 2}, "k": {"type": "float", "default": 2.0, "min": 0.5}},
+    "zscore": {"n": {"type": "int", "default": 20, "min": 2}},
+    "dist_from_ma": {"n": {"type": "int", "default": 20, "min": 2}},
+    "atr": {"n": {"type": "int", "default": 14, "min": 1}},
+    "atr_norm_dev": {"n": {"type": "int", "default": 20, "min": 2},
+                     "atr_n": {"type": "int", "default": 14, "min": 1}},
+    "kalman": {"q": {"type": "float", "default": 1e-5, "min": 1e-12},
+               "r": {"type": "float", "default": 1e-2, "min": 1e-12}},
+    "realized_vol": {"window": {"type": "int", "default": 60, "min": 2}},
+    "vol_ratio": {"short": {"type": "int", "default": 15, "min": 2},
+                  "long": {"type": "int", "default": 240, "min": 5}},
+    "session_vwap": {},
+    "anchored_vwap": {"anchor_min": {"type": "int", "default": 0, "min": 0}},
+    "prev_session_high": {}, "prev_session_low": {},
+    "previous_day_high": {}, "previous_day_low": {},
+    "swing_high": {"lookback": {"type": "int", "default": 5, "min": 1},
+                   "confirm": {"type": "int", "default": 1, "min": 1}},
+    "swing_low": {"lookback": {"type": "int", "default": 5, "min": 1},
+                  "confirm": {"type": "int", "default": 1, "min": 1}},
+    "minute_of_day": {}, "day_of_week": {},
+}
+
+INPUT_REQUIREMENTS: dict[str, str | None] = {
+    "session_vwap": "volume (or an explicit typical-price fallback)",
+    "anchored_vwap": "volume (or an explicit typical-price fallback)",
+    "value_area": "volume",
+}
+
+DOCS: dict[str, str] = {
+    "sma": "Simple moving average of close over n bars (causal rolling mean).",
+    "ema": "Exponential moving average seeded from the first bar (adjust=False).",
+    "momentum": "close_t − close_{t−n}: raw momentum over n completed bars.",
+    "roc": "Percentage return over n completed bars.",
+    "drive_return": "Return over the trailing window of completed bars ending at the decision bar (the drive).",
+    "drive_baseline": "Trailing median |drive_return| over baseline_days of windows, shifted one window back — never includes the window being tested.",
+    "drive_ratio": "|drive_return| / drive_baseline — the '×k of historical baseline' axis used for drive-magnitude thresholds.",
+    "window_low": "Minimum low over the trailing window of completed bars (e.g. the drive's low).",
+    "window_high": "Maximum high over the trailing window of completed bars.",
+    "window_open": "Close at the start of the trailing window (the drive's range boundary).",
+    "window_mid": "Midpoint of the trailing window's range — the 50%-retrace confirmation level.",
+    "adx": "Wilder ADX (14 ORB-style) — trend strength; needs OHLC only.",
+    "bollinger_mid": "Bollinger middle band (=SMA).",
+    "bollinger_upper": "Upper Bollinger band (mean + k·σ).",
+    "bollinger_lower": "Lower Bollinger band (mean − k·σ).",
+    "zscore": "Rolling z-score of close vs its n-bar mean/σ (population σ).",
+    "dist_from_ma": "(close − SMA) / SMA — fractional distance from the MA.",
+    "atr": "Average true range (Wilder window, SMA of TR).",
+    "atr_norm_dev": "ATR-normalised deviation of close from its SMA.",
+    "kalman": "Causal 1D constant-velocity Kalman filter on close (q = process, r = measurement noise).",
+    "realized_vol": "Rolling std of per-bar log returns.",
+    "vol_ratio": "Short-window realized vol / long-window realized vol. <1 = contraction (exhaustion), >1 = expansion.",
+    "session_vwap": "Cumulative session VWAP from the first bar of each session; falls back to the cumulative hlc3 mean when the volume field is unusable (surfaced as a warning).",
+    "anchored_vwap": "Session VWAP anchored at the first bar with minute-of-day ≥ anchor_min.",
+    "prev_session_high": "High of the previous completed session.",
+    "prev_session_low": "Low of the previous completed session.",
+    "previous_day_high": "Alias of prev_session_high (daily construct).",
+    "previous_day_low": "Alias of prev_session_low.",
+    "swing_high": "Fractal swing high, level becomes readable `confirm` bars after the swing completes (lookahead-safe).",
+    "swing_low": "Fractal swing low, lookahead-safe like swing_high.",
+    "minute_of_day": "Minute-of-day of the bar in the session timezone (for time filters).",
+    "day_of_week": "Day of week (Mon=0) of the session date (for calendar filters).",
+}
+
+
+def compute_series(name: str, df: pd.DataFrame, params: dict | None = None) -> pd.Series:
+    fn = SERIES[name]
+    params = params or {}
+    defaults = PARAM_SPECS.get(name, {})
+    clean = {}
+    for k, spec in defaults.items():
+        v = params.get(k, spec["default"])
+        if spec["type"] == "int":
+            v = int(v)
+        elif spec["type"] == "float":
+            v = float(v)
+        clean[k] = v
+    extra = {k: v for k, v in params.items() if k not in defaults}
+    if extra:
+        raise ValueError(f"Unknown parameters for indicator '{name}': {sorted(extra)}")
+    return fn(df, **clean)
+
+
+def used_volume(series_usage: set[str]) -> bool:
+    keys = ("vwap", "value_area", "poc", "vah", "val")
+    return any(k in name for name in series_usage for k in keys)
+
+
+RAW_SERIES: dict[str, str] = {
+    "close": "Raw close price of the completed bar (always available).",
+    "open": "Raw open price (entry fills use the NEXT bar's open).",
+    "high": "Raw high of the completed bar.",
+    "low": "Raw low of the completed bar.",
+    "volume": "Raw volume field (vendor/MT5 tick volume — not signed exchange volume).",
+}
