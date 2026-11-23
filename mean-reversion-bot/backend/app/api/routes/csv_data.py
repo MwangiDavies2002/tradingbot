@@ -41,6 +41,10 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 MAX_UPLOAD_BYTES = 100_000_000  # mirrors BacktestRequest.csv_data limit; uploads are gzipped on the wire
+# Excel/Parquet uploads arrive as one enormous base64 data-URL "field", and
+# broker exports can carry long metadata lines — python's csv module defaults
+# to a 128 KB field limit and would otherwise crash parsing with _csv.Error.
+csv.field_size_limit(MAX_UPLOAD_BYTES)
 
 
 # ── Schemas ───────────────────────────────────────────────────────────────────
@@ -124,6 +128,17 @@ _FILENAME_DATE_TOKEN = re.compile(r"^\d{4,14}$")
 def detect_symbol_from_column(csv_text: str) -> Optional[str]:
     """Return the symbol from a dedicated CSV column (MT5/TradingView exports),
     if all sampled rows agree on it."""
+    if (csv_text or "").startswith("data:"):
+        return None  # binary payload (Excel/Parquet data URL) — never a CSV
+    try:
+        return _detect_symbol_from_column(csv_text)
+    except Exception:
+        # Symbol detection is best-effort: a malformed file must not crash the
+        # upload — the filename-based detection still applies afterwards.
+        return None
+
+
+def _detect_symbol_from_column(csv_text: str) -> Optional[str]:
     reader = csv.DictReader(io.StringIO(csv_text or ""))
     if not reader.fieldnames:
         return None

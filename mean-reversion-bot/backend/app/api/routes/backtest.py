@@ -117,22 +117,32 @@ def parse_csv_rows(csv_text: str) -> list[dict[str, Any]]:
         raise ValueError(f"CSV is missing required OHLC columns: {', '.join(missing)}")
 
     rows: list[dict[str, Any]] = []
-    for row in reader:
-        if row is None:
-            continue
-        parsed = {
-            "timestamp": _parse_epoch_timestamp(row.get(mapping["timestamp"])),
-            "open": _safe_float(row.get(mapping["open"])),
-            "high": _safe_float(row.get(mapping["high"])),
-            "low": _safe_float(row.get(mapping["low"])),
-            "close": _safe_float(row.get(mapping["close"])),
-            "volume": _safe_float(row.get(mapping.get("volume"), 0) or 0),
-        }
-        rows.append(parsed)
+    try:
+        for row in reader:
+            if row is None:
+                continue
+            parsed = {
+                "timestamp": _parse_epoch_timestamp(row.get(mapping["timestamp"])),
+                "open": _safe_float(row.get(mapping["open"])),
+                "high": _safe_float(row.get(mapping["high"])),
+                "low": _safe_float(row.get(mapping["low"])),
+                "close": _safe_float(row.get(mapping["close"])),
+                "volume": _safe_float(row.get(mapping.get("volume"), 0) or 0),
+            }
+            rows.append(parsed)
+    except csv.Error as exc:
+        raise ValueError(f"CSV parsing failed: {exc}") from exc
     if not rows:
         raise ValueError("CSV did not contain any candle rows")
     rows.sort(key=lambda r: r["timestamp"])
     return rows
+
+
+MAX_UPLOAD_FIELD_BYTES = 100_000_000
+# Process-global: allow very large single fields (Excel/Parquet base64 data
+# URLs, long metadata lines in broker exports) instead of python's 128 KB
+# csv default crashing uploads with _csv.Error.
+csv.field_size_limit(MAX_UPLOAD_FIELD_BYTES)
 
 
 def parse_uploaded_data(payload: str) -> list[dict[str, Any]]:

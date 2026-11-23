@@ -117,3 +117,53 @@ def test_naive_timestamps_parse_as_utc_not_local_tz():
     # an explicit offset still wins
     aware = int(datetime(2024, 1, 1, 12, 0, tzinfo=timezone.utc).timestamp())
     assert backtest._parse_epoch_timestamp('2024-01-01T15:00:00+03:00') == aware
+
+
+def test_parse_uploaded_data_oversized_csv_field_does_not_raise():
+    """A CSV field larger than the historical 128 KB module default must
+    parse instead of raising `_csv.Error: field larger than field limit`
+    (this is what crashed large Excel/Parquet uploads, whose single
+    base64 data-URL line exceeds 128 KB)."""
+    huge_column = 'x' * 200_000
+    csv_text = (f'{huge_column},timestamp,open,high,low,close,volume\n'
+                'junk,1700000000,1,2,0.5,1.5,10\n')
+    rows = backtest.parse_uploaded_data(csv_text)
+    assert len(rows) == 1
+    assert rows[0]['close'] == pytest.approx(1.5)
+
+
+def test_parse_uploaded_data_csv_error_surfaces_as_value_error(monkeypatch):
+    """If the csv module trips over a malformed field, the failure must
+    surface as ValueError (HTTP 422), never a raw csv.Error (HTTP 500)."""
+    import csv as csv_mod
+
+    real_reader = csv_mod.DictReader
+
+    def exploding_iter(reader):
+        raise csv_mod.Error('simulated field limit failure')
+        yield  # pragma: no cover — makes this a generator
+
+    class _ExplodingReader:
+        def __init__(self, *args, **kwargs):
+            self.fieldnames = real_reader(*args, **kwargs).fieldnames
+
+        def __iter__(self):
+            return exploding_iter(self)
+
+    monkeypatch.setattr(backtest.csv, 'DictReader', _ExplodingReader)
+    with pytest.raises(ValueError, match='CSV parsing failed'):
+        backtest.parse_uploaded_data(
+            'timestamp,open,high,low,close,volume\n1700000000,1,2,0.5,1.5,10\n')
+
+
+def test_detect_symbol_from_column_ignores_data_url_and_huge_fields():
+    """Symbol detection is best-effort: binary data-URL payloads (even multi-
+    MB ones) must return None without raising, so filename detection can run."""
+    from app.api.routes.csv_data import detect_symbol_from_column
+    huge_payload = 'data:text/csv;base64,' + 'QUFB' * 100_000  # ~300 KB data URL
+    assert detect_symbol_from_column(huge_payload) is None
+    # real csv symbol column still detected
+    assert detect_symbol_from_column(
+        'symbol,timestamp,open,high,low,close\n'
+        'GER40,1700000000,1,2,0.5,1.5\n'
+        'GER40,1700000060,1,2,0.5,1.6\n') == 'GER40'
