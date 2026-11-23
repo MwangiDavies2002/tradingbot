@@ -38,7 +38,7 @@ const TOOLS = [
   { to: '/signals',  label: 'Deriv Signals', icon: Activity    },
   { to: '/backtest', label: 'Full Strategy Lab', icon: FlaskConical },
   { to: '/data', label: 'CSV Data', icon: Database },
-  { to: '/experiments', label: 'ORB Experiments', icon: FlaskConical },
+  { to: '/experiments', label: 'Experiments Lab', icon: FlaskConical },
   { to: '/analyze', label: 'Analyze assets', icon: FlaskConical },
   { to: '/scanner', label: 'Forward scanner', icon: Activity },
   { to: '/paper-trades', label: 'Paper trades', icon: FlaskConical },

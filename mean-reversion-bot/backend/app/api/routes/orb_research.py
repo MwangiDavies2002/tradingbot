@@ -46,6 +46,37 @@ BASELINE_DIR = BACKEND_ROOT / "data" / "bench" / "ger40_orb"
 RUNS_DIR = BASELINE_DIR / "runs"
 M1_TF = 60
 
+# ── research families ─────────────────────────────────────────────────────────
+# The lab hosts multiple predeclared research families. Family `orb` (the
+# original five S1..S5 experiments) keeps its existing run keys untouched; the
+# momentum families add sibling run dirs under their own bench folder. Every
+# family is research-only, uses the same M1 candle-store input, and never
+# touches the production registry.
+FAMILIES: dict[str, dict] = {
+    "orb": {
+        "label": "Opening-Range Breakout (S1-S5)",
+        "script": STUDY_SCRIPT,
+        "runs_dir": RUNS_DIR,
+        "results_file": "orb_results.json",
+        "report_file": "ORB_RESEARCH_REPORT.md",
+    },
+    "tsm": {
+        "label": "Time-Series Momentum (Chan ch.6)",
+        "script": BACKEND_ROOT / "tests" / "ger40_time_series_momentum.py",
+        "runs_dir": BACKEND_ROOT / "data" / "bench" / "ger40_time_series_momentum" / "runs",
+        "results_file": "momentum_results.json",
+        "report_file": "MOMENTUM_RESEARCH_REPORT.md",
+    },
+    "intraday_momentum": {
+        "label": "Intraday Momentum / News-Driven Momentum",
+        "script": BACKEND_ROOT / "tests" / "ger40_intraday_momentum.py",
+        "runs_dir": BACKEND_ROOT / "data" / "bench" / "ger40_intraday_momentum" / "runs",
+        "results_file": "intraday_momentum_results.json",
+        "report_file": "INTRADAY_MOMENTUM_REPORT.md",
+    },
+}
+DEFAULT_FAMILY = "orb"
+
 _global_lock = threading.Lock()
 _running = False            # one study at a time (CPU + pandas bound)
 
@@ -55,12 +86,14 @@ _running = False            # one study at a time (CPU + pandas bound)
 class OrbRunRequest(BaseModel):
     dataset_id: str
     determinism_check: bool = True
+    family: str = "orb"     # 'orb' | 'tsm' | 'intraday_momentum'
 
 
-def _load_study():
+def _load_study(script=None):
     """Import the frozen experiment pipeline by file path (fresh module copy)."""
-    spec = importlib.util.spec_from_file_location(f"ger40_orb_research_{uuid.uuid4().hex[:8]}",
-                                                  STUDY_SCRIPT)
+    script = script or STUDY_SCRIPT
+    spec = importlib.util.spec_from_file_location(f"ger40_study_{uuid.uuid4().hex[:8]}",
+                                                  script)
     if spec is None or spec.loader is None:
         raise HTTPException(500, f"Study script missing: {STUDY_SCRIPT}")
     module = importlib.util.module_from_spec(spec)
@@ -68,12 +101,17 @@ def _load_study():
     return module
 
 
-def _status_path(run_id: str) -> Path:
-    return RUNS_DIR / run_id / "status.json"
+def _family_of(run: dict) -> str:
+    return run.get("family") or "orb"
+
+
+def _status_path(run_id: str, family: str = "orb") -> Path:
+    runs_dir = FAMILIES.get(family, FAMILIES["orb"])["runs_dir"]
+    return runs_dir / run_id / "status.json"
 
 
 def _persist_status(run: dict) -> None:
-    p = _status_path(run["run_id"])
+    p = _status_path(run["run_id"], _family_of(run))
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(run, indent=1, default=str), encoding="utf-8")
 
@@ -90,13 +128,17 @@ def run_summary(run_id: str, dir_path: Path) -> Optional[dict]:
 
 
 def list_runs() -> list[dict]:
-    """All persisted runs (newest first), plus the original npy-cache baseline."""
+    """All persisted runs of every family (newest first), plus the original
+    npy-cache baseline of the ORB family."""
     out: list[dict] = []
-    if RUNS_DIR.exists():
-        for d in sorted(RUNS_DIR.iterdir(), reverse=True):
-            s = run_summary(d.name, d)
-            if s:
-                out.append(s)
+    for fam_key, fam in FAMILIES.items():
+        if fam["runs_dir"].exists():
+            for d in sorted(fam["runs_dir"].iterdir(), reverse=True):
+                s = run_summary(d.name, d)
+                if s:
+                    s.setdefault("family", fam_key)
+                    s["family_label"] = fam["label"]
+                    out.append(s)
     baseline = BASELINE_DIR / "orb_results.json"
     if baseline.exists():
         try:
@@ -107,6 +149,8 @@ def list_runs() -> list[dict]:
                 "run_id": "baseline_npy_cache",
                 "status": "done",
                 "is_baseline": True,
+                "family": "orb",
+                "family_label": FAMILIES["orb"]["label"],
                 "symbol": meta.get("symbol"),
                 "dataset_name": "original study cache (npy, Deriv-demo download)",
                 "m1_unique_bars": dq.get("m1_unique_bars"),
@@ -222,50 +266,130 @@ def _postprocess(results: dict, run: dict, study) -> dict:
     return results
 
 
+def _candle_sha_from_m1(m1: pd.DataFrame) -> str:
+    """Reproduce the studies' _candle_sha fingerprint (epoch-seconds + OHLCV,
+    deduped, sorted) from the route's m1 frame so study reports and the
+    standalone runs carry an identical data fingerprint."""
+    arr = np.ascontiguousarray(np.column_stack([
+        pd.to_numeric(m1["time"]).astype("int64").to_numpy(),
+        m1["open"].to_numpy(float), m1["high"].to_numpy(float),
+        m1["low"].to_numpy(float), m1["close"].to_numpy(float),
+        m1["tick_volume"].to_numpy(float)]))
+    return hashlib.sha256(arr.tobytes()).hexdigest()
+
+
+def _dukas_provenance(run: dict, m1: Optional[pd.DataFrame] = None) -> dict:
+    """Provenance block for the momentum families: enforce the Dukascopy
+    DEUIDXEUR bid feed exactly as the studies' own loaders do — refuse any
+    other feed rather than mixing data sources. The studies' report writers
+    expect the same rich provenance dict load_m1_store() returns, so the
+    bar counts, UTC span and candle fingerprint are filled in here too."""
+    fname = (run["dataset"].get("source_filename") or "").lower()
+    if "deuidxeur-m1-bid" not in fname:
+        raise HTTPException(422, "The momentum studies are pinned to the "
+                                 "Dukascopy DEUIDXEUR bid export; dataset "
+                                 f"'{run['dataset'].get('name')}' (file "
+                                 f"'{fname or 'unlabelled'}') is not that feed.")
+    sym = run["dataset"].get("feed_symbol") or "DEUIDXEUR"
+    prov = {
+        "provider": "Dukascopy", "feed_symbol": sym, "price_type": "bid",
+        "timeframe": "M1",
+        "source_filename": run["dataset"].get("source_filename"),
+        "dataset_id": run["dataset"]["dataset_id"],
+        "dataset_name": run["dataset"]["name"],
+        "deriv_data_used": False,
+        "m1_unique_bars": run["m1_unique_bars"],
+        "duplicate_ts_removed": run["dupes_removed"],
+        "row_count_declared": run["dataset"].get("row_count"),
+        "first_ts_utc": str(run["m1_span"][0]) if run["m1_span"] else None,
+        "last_ts_utc": str(run["m1_span"][1]) if run["m1_span"] else None,
+    }
+    if m1 is not None:
+        prov["sha256_candles"] = _candle_sha_from_m1(m1)
+    return prov
+
+
 def _execute_run(run: dict, records, determinism_check: bool) -> None:
     """Runs in a worker thread; writes status.json + results into the run dir."""
     global _running
-    run_dir = RUNS_DIR / run["run_id"]
+    fam = FAMILIES[_family_of(run)]
+    run_dir = fam["runs_dir"] / run["run_id"]
     run_dir.mkdir(parents=True, exist_ok=True)
     started = time.time()
+    prov = None
     try:
-        study = _load_study()
-        study.EXCLUDE_DATE = None                       # dataset-specific gap day
-        study.SYMBOL = run["symbol"]
-        study.load_m1 = lambda: _m1_from_records(records)
-        study.load_m5_atr = lambda: _m5_resample_from_records(records)
+        study = _load_study(fam["script"])
 
-        run.update(stage="building days + running S1..S5 experiments (primary, "
-                         "secondary OR variants, cohorts, cost scenarios)")
-        _persist_status(run)
+        def fingerprint(res: dict) -> str:
+            # identical post-processing, volatile fields (timestamps) removed.
+            # generated_by / source_dataset are run-context annotations applied
+            # only to the primary result — they carry no study content, so they
+            # are stripped exactly like the timestamps before the hash.
+            clean = json.loads(json.dumps(res, sort_keys=True, default=str))
+            clean.get("meta", {}).pop("generated_at", None)
+            clean.get("meta", {}).pop("det_run_tag", None)
+            clean.get("meta", {}).pop("generated_by", None)
+            clean.get("meta", {}).pop("source_dataset", None)
+            clean.pop("rerun_verification", None)
+            return hashlib.sha256(json.dumps(clean, sort_keys=True, indent=1,
+                                             default=str).encode()).hexdigest()
 
-        results = study.build_results()
-        _postprocess(results, run, study)
+        if _family_of(run) == "orb":
+            study.EXCLUDE_DATE = None               # dataset-specific gap day
+            study.SYMBOL = run["symbol"]
+            study.load_m1 = lambda: _m1_from_records(records)
+            study.load_m5_atr = lambda: _m5_resample_from_records(records)
+
+            run.update(stage="building days + running S1..S5 experiments (primary, "
+                             "secondary OR variants, cohorts, cost scenarios)")
+            _persist_status(run)
+
+            results = study.build_results()
+            _postprocess(results, run, study)
+        else:
+            # momentum families: explicit-records pipeline with enforced
+            # Dukascopy provenance (m1 rebuilt here for the candle fingerprint —
+            # the same dedupe + sort rules the studies' own loaders apply)
+            m1, _ = _m1_from_records(records)
+            prov = _dukas_provenance(run, m1)
+            run.update(stage=f"building the daily series + experiments from "
+                             f"{run['m1_unique_bars']:,} M1 bars")
+            _persist_status(run)
+            results = study.build_results(records=records,
+                                          provenance_override=prov)
+            results.setdefault("meta", {})["generated_by"] = "ORB Experiments Lab UI rerun"
+            results["meta"]["source_dataset"] = run["dataset"]
 
         run.update(stage="determinism verification + report")
         _persist_status(run)
 
         if determinism_check:
-            results2 = _postprocess(study.build_results(), run, study)
-
-            def fingerprint(res: dict) -> str:
-                # identical post-processing, volatile fields (timestamps) removed
-                clean = json.loads(json.dumps(res, sort_keys=True, default=str))
-                clean.get("meta", {}).pop("generated_at", None)
-                clean.pop("rerun_verification", None)
-                return hashlib.sha256(json.dumps(clean, sort_keys=True, indent=1,
-                                                 default=str).encode()).hexdigest()
+            if _family_of(run) == "orb":
+                results2 = _postprocess(study.build_results(), run, study)
+            else:
+                results2 = study.build_results(records=records,
+                                               provenance_override=prov)
             h1, h2 = fingerprint(results), fingerprint(results2)
             results["rerun_verification"] = {
                 "deterministic": h1 == h2, "sha256_results_content": h1}
             if h1 != h2:
                 results["rerun_verification"]["sha256_second_run"] = h2
 
-        (run_dir / "orb_results.json").write_text(
-            json.dumps(results, sort_keys=True, indent=1, default=str) + "\n",
+        payload = {k: v for k, v in results.items()
+                   if not k.startswith("_")}         # drop chart-private stores
+        (run_dir / fam["results_file"]).write_text(
+            json.dumps(payload, sort_keys=True, indent=1, default=str) + "\n",
             encoding="utf-8")
-        (run_dir / "ORB_RESEARCH_REPORT.md").write_text(
-            study.write_report_md(results), encoding="utf-8")
+        if hasattr(study, "write_report_md"):
+            (run_dir / fam["report_file"]).write_text(
+                study.write_report_md(payload), encoding="utf-8")
+        if hasattr(study, "write_charts"):
+            try:
+                study.write_charts(payload,
+                                   results.get("_series_store", {}),
+                                   run_dir)
+            except Exception:                        # charts never fail a run
+                pass
 
         run.update(
             status="done", stage=None,
@@ -273,8 +397,15 @@ def _execute_run(run: dict, records, determinism_check: bool) -> None:
             deterministic=results.get("rerun_verification", {}).get("deterministic"),
             comparison_table=results.get("comparison_table"),
             answers=results.get("answers"),
+            verdict=(results.get("answers", {}).get("verdict")
+                     if isinstance(results.get("answers"), dict) else None),
             days_qualifying=results["data_quality"].get("days_qualifying_primary"),
         )
+    except HTTPException:
+        run.update(status="failed", stage=None, error="provenance check failed "
+                   "(the momentum families accept only the Dukascopy DEUIDXEUR "
+                   "bid export)",
+                   duration_s=round(time.time() - started, 1))
     except Exception as exc:  # noqa: BLE001 - surface any failure to the UI
         run.update(status="failed", stage=None, error=f"{type(exc).__name__}: {exc}",
                    traceback=traceback.format_exc()[-4000:],
@@ -293,21 +424,34 @@ async def get_runs():
 
 
 @router.get("/runs/{run_id}")
-async def get_run(run_id: str, full: bool = False):
-    dir_path = RUNS_DIR / run_id
+async def get_run(run_id: str, full: bool = False, family: str = "orb"):
+    fam = FAMILIES.get(family or "orb", FAMILIES["orb"])
+    dir_path = fam["runs_dir"] / run_id
     status = run_summary(run_id, dir_path)
     if not status:
-        raise HTTPException(404, "Run not found")
+        # fall back to a scan across families (old runs predate the family tag)
+        for f in FAMILIES.values():
+            status = run_summary(run_id, f["runs_dir"] / run_id)
+            if status:
+                break
+        if not status:
+            raise HTTPException(404, "Run not found")
     if full:
-        res_path = dir_path / "orb_results.json"
+        res_path = dir_path / fam["results_file"]
+        if not res_path.exists():
+            res_path = dir_path / "orb_results.json"
         if res_path.exists():
             status["results"] = json.loads(res_path.read_text(encoding="utf-8"))
     return status
 
 
 @router.get("/runs/{run_id}/report")
-async def get_report(run_id: str):
-    path = RUNS_DIR / run_id / "ORB_RESEARCH_REPORT.md"
+async def get_report(run_id: str, family: str = "orb"):
+    fam = FAMILIES.get(family or "orb", FAMILIES["orb"])
+    path = fam["runs_dir"] / run_id / fam["report_file"]
+    if not path.exists():
+        # older orb runs stored the report under the fixed ORB filename
+        path = fam["runs_dir"] / run_id / "ORB_RESEARCH_REPORT.md"
     if not path.exists():
         raise HTTPException(404, "Report not available (the baseline run keeps its report "
                                 "in data/bench/ger40_asian/ORB_RESEARCH_REPORT.md)")
@@ -334,6 +478,13 @@ async def start_run(body: OrbRunRequest, db: AsyncSession = Depends(get_db)):
         raise HTTPException(422, f"The five experiments run on M1 candles — dataset "
                                  f"'{ds.name}' is {ds.timeframe}s. Import an M1 dataset.")
 
+    fam_key = body.family or DEFAULT_FAMILY
+    if fam_key not in FAMILIES:
+        with _global_lock:
+            _running = False
+        raise HTTPException(422, f"Unknown research family '{body.family}' — "
+                                 f"expected one of {sorted(FAMILIES)}")
+
     result = await db.execute(
         select(Candle.ts, Candle.open, Candle.high, Candle.low, Candle.close, Candle.volume)
         .where(Candle.symbol == ds.symbol, Candle.timeframe == M1_TF)
@@ -355,10 +506,13 @@ async def start_run(body: OrbRunRequest, db: AsyncSession = Depends(get_db)):
         "run_id": run_id,
         "status": "running",
         "stage": "loading candles",
+        "family": fam_key,
+        "family_label": FAMILIES[fam_key]["label"],
         "created_at": datetime.utcnow().isoformat() + "Z",
         "symbol": ds.symbol,
         "dataset": {"dataset_id": ds.id, "name": ds.name,
                     "source_filename": ds.source_filename,
+                    "row_count": int(ds.row_count or 0),
                     "first_ts": str(ds.first_ts), "last_ts": str(ds.last_ts)},
         "dupes_removed": dupes,
         "m1_unique_bars": len(m1),
