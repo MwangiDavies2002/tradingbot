@@ -634,7 +634,9 @@ def validate_config(config: dict, dataset: dict, timeframe_sec: int) -> dict:
 
     span = float(dataset.get("span_days") or 0)
     need_min_days = 30 + (zone_tf_min // (24 * 60)) * 0
-    if span and span < need_min_days:
+    # half-day tolerance: a wall-clock month of M1 bars spans ~28–31 calendar
+    # days; 30.0 exactly must not fail a float comparison against 30
+    if span and span < need_min_days - 0.5:
         blockers.append(f"dataset spans {span:.0f} days but Supply & Demand zone statistics "
                         f"need at least ~{need_min_days} days of history")
     if not span:
