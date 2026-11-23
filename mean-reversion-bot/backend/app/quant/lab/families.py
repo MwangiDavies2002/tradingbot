@@ -27,6 +27,7 @@ from __future__ import annotations
 from app.quant.lab import conditions as C
 from app.quant.lab import stats as S
 from app.quant.lab import mean_reversion_templates as MR
+from app.quant.lab import supply_demand as SDF
 
 LAB_CODE_VERSION = "lab-1.0.0"
 
@@ -174,6 +175,139 @@ CUSTOM_SCHEMA = [
 ]
 
 
+SUPPLY_DEMAND_SCHEMA = [
+    # ── zones ──
+    {"name": "zone_tf_min", "group": "Zones", "type": "select",
+     "label": "Zone timeframe (minutes)", "default": 60,
+     "options": [{"value": 15, "label": "M15"}, {"value": 30, "label": "M30"},
+                 {"value": 60, "label": "H1"}, {"value": 120, "label": "H2"},
+                 {"value": 240, "label": "H4"}],
+     "help": "Higher timeframe on which supply/demand zones are detected. Always a multiple of the entry timeframe."},
+    {"name": "entry_tf_min", "group": "Zones", "type": "select",
+     "label": "Entry timeframe (minutes, 0 = dataset native)", "default": 0,
+     "options": [{"value": 0, "label": "Dataset native"}, {"value": 5, "label": "M5"},
+                 {"value": 15, "label": "M15"}, {"value": 30, "label": "M30"},
+                 {"value": 60, "label": "H1"}]},
+    {"name": "base_candles_min", "group": "Zones", "type": "int", "default": 1, "min": 1, "max": 10,
+     "label": "Min base candles"},
+    {"name": "base_candles_max", "group": "Zones", "type": "int", "default": 6, "min": 1, "max": 15,
+     "label": "Max base candles"},
+    {"name": "base_max_range_atr", "group": "Zones", "type": "float", "default": 0.8,
+     "label": "Base candle range ≤ k × ATR", "help": "ATR-normalised (cross-instrument safe)."},
+    {"name": "base_max_body_frac", "group": "Zones", "type": "float", "default": 0.0,
+     "label": "Max body fraction of base range (0 = any)"},
+    {"name": "zone_boundary", "group": "Zones", "type": "select", "default": "range",
+     "options": [{"value": "range", "label": "Wick range"}, {"value": "body", "label": "Bodies only"}]},
+    {"name": "departure_candles", "group": "Zones", "type": "int", "default": 1, "min": 1, "max": 5,
+     "label": "Departure candles"},
+    {"name": "departure_min_atr", "group": "Zones", "type": "float", "default": 1.5,
+     "label": "Min departure (× ATR)"},
+    {"name": "departure_strong_atr", "group": "Zones", "type": "float", "default": 3.0,
+     "label": "Strong departure (≥ × ATR)"},
+    {"name": "require_structure_break", "group": "Zones", "type": "bool", "default": True,
+     "label": "Departure must close beyond the base extreme"},
+    {"name": "zone_age_max_bars", "group": "Zones", "type": "int", "default": 0, "min": 0,
+     "label": "Max zone age (entry bars, 0 = unlimited)"},
+    {"name": "atr_n", "group": "Zones", "type": "int", "default": 14, "min": 2, "max": 100},
+    # ── entries ──
+    {"name": "experiment_mode", "group": "Entries", "type": "select",
+     "default": "controlled_comparisons",
+     "options": [{"value": "controlled_comparisons", "label": "Controlled comparisons (staged, frozen baseline)"},
+                 {"value": "custom_grid", "label": "Custom grid (capped by max variants)"}]},
+    {"name": "sides", "group": "Entries", "type": "multi_select", "default": ["demand", "supply"],
+     "options": [{"value": "demand", "label": "Demand (bullish departure)"},
+                 {"value": "supply", "label": "Supply (bearish departure)"}]},
+    {"name": "entry_models", "group": "Entries", "type": "multi_select", "default": ["first_touch"],
+     "options": [{"value": "first_touch", "label": "S1 first touch"},
+                 {"value": "rejection", "label": "S2 rejection candle"},
+                 {"value": "structure", "label": "S3 structure confirmation (BoS/ChoCH)"},
+                 {"value": "sweep_reclaim", "label": "S4 liquidity sweep + reclaim"}],
+     "help": "Used by the custom grid; controlled comparisons test all four prespecified."},
+    {"name": "first_touch_level", "group": "Entries", "type": "select", "default": "proximal",
+     "options": [{"value": "proximal", "label": "Proximal boundary"},
+                 {"value": "mid", "label": "Zone mid"},
+                 {"value": "depth", "label": "Penetration depth"}]},
+    {"name": "first_touch_depth_pct", "group": "Entries", "type": "float", "default": 50.0,
+     "label": "Penetration depth (% of zone, first_touch_level=depth)"},
+    {"name": "rejection_mode", "group": "Entries", "type": "select", "default": "close_back_outside",
+     "options": [{"value": "close_back_outside", "label": "Close back outside the zone"},
+                 {"value": "wick_rejection", "label": "Wick rejection (close in far third)"},
+                 {"value": "engulfing", "label": "Engulfing confirmation"}]},
+    {"name": "confirm_window", "group": "Entries", "type": "int", "default": 3, "min": 1, "max": 20,
+     "label": "Confirmation window (bars)"},
+    {"name": "entry_method", "group": "Entries", "type": "select", "default": "next_open",
+     "options": [{"value": "next_open", "label": "Next open after confirmation"},
+                 {"value": "confirm_close", "label": "At the confirmation close"}]},
+    {"name": "structure_swing_lookback", "group": "Entries", "type": "int", "default": 3, "min": 1},
+    {"name": "structure_swing_confirm", "group": "Entries", "type": "int", "default": 2, "min": 1},
+    {"name": "structure_window", "group": "Entries", "type": "int", "default": 12, "min": 1},
+    {"name": "liquidity_lookback", "group": "Entries", "type": "int", "default": 12, "min": 1},
+    {"name": "reclaim_window", "group": "Entries", "type": "int", "default": 3, "min": 1},
+    # ── filters (separate dimensions — never silently additive) ──
+    {"name": "freshness", "group": "Filters", "type": "select", "default": "any",
+     "options": [{"value": "any", "label": "Any"}, {"value": "fresh", "label": "Fresh only"},
+                 {"value": "tested", "label": "Previously tested only"}]},
+    {"name": "base_type_filter", "group": "Filters", "type": "select", "default": "any",
+     "options": [{"value": "any", "label": "Any"}, {"value": "single", "label": "Single-candle bases"},
+                 {"value": "multi", "label": "Multi-candle bases"}]},
+    {"name": "strength_filter", "group": "Filters", "type": "select", "default": "any",
+     "options": [{"value": "any", "label": "Any"}, {"value": "weak", "label": "Weak departures"},
+                 {"value": "strong", "label": "Strong departures"}]},
+    {"name": "htf_trend", "group": "Filters", "type": "select", "default": "off",
+     "options": [{"value": "off", "label": "Off"}, {"value": "ema_align", "label": "HTF EMA aligned"},
+                 {"value": "structure_align", "label": "HTF structure aligned"},
+                 {"value": "ema_align+structure_align", "label": "EMA + structure aligned"},
+                 {"value": "ema_counter", "label": "EMA counter-trend"}]},
+    {"name": "htf_ema_period", "group": "Filters", "type": "int", "default": 20, "min": 2},
+    {"name": "ref_level_filter", "group": "Filters", "type": "select", "default": "off",
+     "options": [{"value": "off", "label": "Off"}, {"value": "pdh_pdl", "label": "Previous day high/low"},
+                 {"value": "vwap_align", "label": "Session VWAP alignment"},
+                 {"value": "atr_rank", "label": "Volatility rank (ATR ≥ trailing median)"}]},
+    {"name": "entry_after_min", "group": "Filters", "type": "int", "default": 0,
+     "label": "Entry window start (minute-of-day, session tz)"},
+    {"name": "entry_until_min", "group": "Filters", "type": "int", "default": 1439,
+     "label": "Entry window end (minute-of-day)"},
+    # ── exits & risk ──
+    {"name": "stop_mode", "group": "Exits & risk", "type": "select", "default": "distal",
+     "options": [{"value": "distal", "label": "Beyond distal boundary"},
+                 {"value": "trigger_bar", "label": "Beyond trigger/confirmation bar"},
+                 {"value": "atr", "label": "ATR multiple from entry"}]},
+    {"name": "stop_buffer_mode", "group": "Exits & risk", "type": "select", "default": "atr",
+     "options": [{"value": "atr", "label": "ATR-normalised"}, {"value": "pts", "label": "Price units (pts)"}]},
+    {"name": "stop_buffer_atr", "group": "Exits & risk", "type": "float", "default": 0.25},
+    {"name": "stop_buffer_pts", "group": "Exits & risk", "type": "float", "default": 0.0},
+    {"name": "atr_stop_distance_mult", "group": "Exits & risk", "type": "float", "default": 1.5,
+     "label": "ATR stop distance multiplier (stop_mode=atr)"},
+    {"name": "targets_R", "group": "Exits & risk", "type": "float_list", "default": [2.0],
+     "label": "Fixed R targets"},
+    {"name": "zone_target", "group": "Exits & risk", "type": "bool", "default": False,
+     "label": "Target the opposing zone's proximal boundary"},
+    {"name": "swing_target", "group": "Exits & risk", "type": "bool", "default": False,
+     "label": "Target the previous confirmed swing"},
+    {"name": "partial_tp_R", "group": "Exits & risk", "type": "float", "default": 0.0,
+     "label": "Partial TP at R (0 = off)"},
+    {"name": "partial_fraction", "group": "Exits & risk", "type": "float", "default": 0.5},
+    {"name": "break_even_R", "group": "Exits & risk", "type": "float", "default": 0.0,
+     "label": "Move stop to break-even at R (0 = off)"},
+    {"name": "trailing_atr_mult", "group": "Exits & risk", "type": "float", "default": 0.0,
+     "label": "ATR trailing stop (0 = off)"},
+    {"name": "max_hold_bars", "group": "Exits & risk", "type": "int", "default": 96, "min": 1},
+    {"name": "max_trades_per_zone", "group": "Exits & risk", "type": "int", "default": 1, "min": 1},
+    {"name": "max_trades", "group": "Exits & risk", "type": "int", "default": 5000, "min": 100},
+    # ── costs ──
+    {"name": "cost_scenarios", "group": "Costs", "type": "cost_scenarios", "help":
+     "Per-scenario spreads in the dataset's own price units — never pip-transferred across instruments."},
+    {"name": "slippage_pts", "group": "Costs", "type": "float", "default": 0.0},
+    # ── statistics ──
+    {"name": "split_fractions", "group": "Statistics", "type": "frac_pair", "default": [0.5, 0.25]},
+    {"name": "embargo_days", "group": "Statistics", "type": "int", "default": 1, "min": 0, "max": 10},
+    {"name": "bootstrap", "group": "Statistics", "type": "bootstrap"},
+    # ── run grid ──
+    {"name": "max_variants", "group": "Run grid", "type": "int", "default": 40, "min": 1, "max": 200,
+     "label": "Experiment-size limit (variants)"},
+]
+
+
 # ── variant construction ──────────────────────────────────────────────────────
 
 def _raw(series: str) -> dict:
@@ -291,6 +425,8 @@ def effective_variants(config: dict, timeframe_sec: int) -> dict:
         return {"rows": rows, "usage": usage}
     elif fam == "mean_reversion":
         return MR.build_mean_reversion_variants(config, timeframe_sec)
+    elif fam == "supply_demand":
+        return SDF.build_variants(config, timeframe_sec)
     usage = dict(config.get("usage") or {})
     row = {
         "key": "single", "label": "entry condition as configured",
@@ -347,6 +483,25 @@ LAB_FAMILIES: dict[str, dict] = {
         "timeframe_class": "intraday",
         "max_timeframe_sec": 3600,
         "template_based": True,
+    },
+    "supply_demand": {
+        "key": "supply_demand", "engine": "lab",
+        "label": "Supply & Demand",
+        "description":
+            "Reproducible supply/demand zone research: causal base→departure zone "
+            "detection on a higher timeframe (availability only after the departure "
+            "completes), four independent entry models — first-touch, rejection "
+            "candle, structure confirmation (confirmed-fractal BoS/ChoCH), liquidity "
+            "sweep + reclaim — multi-timeframe alignment, filters as separate "
+            "dimensions, and the 9 prespecified controlled comparisons against a "
+            "frozen baseline. ATR-normalised thresholds keep parameters meaning-"
+            "preserving across forex / metals / indices. Research only.",
+        "direction": "demand|supply",
+        "params_schema": SUPPLY_DEMAND_SCHEMA,
+        "default_config": SDF.SD_DEFAULT,
+        "requires_volume": False,
+        "timeframe_class": "intraday",
+        "max_timeframe_sec": 3600,
     },
     # ── legacy, script-backed families: historical research artifacts ──
     "orb": {"key": "orb", "engine": "legacy_script",

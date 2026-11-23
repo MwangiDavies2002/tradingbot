@@ -34,6 +34,7 @@ from app.quant.lab import families as F
 from app.quant.lab import indicators as I
 from app.quant.lab import simulation as SIM
 from app.quant.lab import stats as S
+from app.quant.lab import supply_demand as SD_v
 from app.quant.lab.metadata import config_fingerprint, dataset_fingerprint, resolve_instrument
 
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
@@ -93,6 +94,10 @@ def validate_config(config: dict, dataset: dict,
     except ValueError as e:
         return {"ready": False, "errors": [str(e)], "warnings": warnings,
                 "blockers": [], "summary": []}
+
+    # family-specific validation: Supply & Demand has its own engine and rules
+    if config.get("family") == "supply_demand":
+        return SD_v.validate_config(config, dataset, timeframe_sec)
 
     if fam["engine"] == "legacy_script":
         blockers.append(f"Family '{fam['key']}' is a legacy script-backed artifact — run it from its "
@@ -204,6 +209,10 @@ def execute_experiment(config: dict, records: list, timeframe_sec: int,
     (no persistence side-effects — deterministic & replayable)."""
     fam_key = config["family"]
     fam = F.get_family(fam_key)
+    # family-specific execution: Supply & Demand runs its own zoned engine
+    # (zone detection + independent entry models) and returns its full payload
+    if fam_key == "supply_demand":
+        return SD_v.execute(config, records, timeframe_sec, dataset_desc)
     built = F.effective_variants(config, timeframe_sec)
     df, dupes = SIM.prepare_frame(records, config.get("timezone", "Europe/Berlin"))
     computed, series_warnings = SIM.compute_series(built["usage"], df)
@@ -651,6 +660,30 @@ def write_report_md(results: dict) -> str:
             f"| {row['experiment']} | {row['independent_events_all']} | {row['independent_events_oos']} | "
             f"{_fmt(row['oos_expectancy_R'])} | {_fmt(row['oos_pf'], 3)} | {_fmt(row['oos_max_dd_R'])} | "
             f"{_fmt(row['cost_sensitivity_R'])} | {row['evidence_quality']} |")
+    zs = results.get("zones_summary")
+    if zs:
+        lines += [
+            "",
+            "## Zones detected",
+            "",
+            f"Zone timeframe `{zs.get('zone_timeframe')}` · entry timeframe `{zs.get('entry_timeframe')}` · total **{zs.get('total', 0)}** zones"
+            f" (lower-TF zone set: {zs.get('lower_timeframe_zone_set', {}).get('total', 'n/a')})",
+            "",
+            "| Direction | Zones | Fresh | Single-candle base | Multi-candle base | Strong departure | Mitigated | Fully mitigated | Invalidated |",
+            "|---|---|---|---|---|---|---|---|---|",
+        ]
+        for direction in ("demand", "supply"):
+            d = (zs.get("by_direction") or {}).get(direction)
+            if not d:
+                continue
+            lines.append(
+                f"| {direction} | {d.get('n_zones', 0)} | {d.get('fresh', 0)} | "
+                f"{d.get('single_candle_base', 0)} | {d.get('multi_candle_base', 0)} | "
+                f"{d.get('strong_departure', 0)} | {d.get('mitigated', 0)} | "
+                f"{d.get('fully_mitigated', 0)} | {d.get('invalidated', 0)} |")
+        defs = zs.get("definitions") or {}
+        if defs:
+            lines += ["", "Definitions: " + " · ".join(f"{k}: {v}" for k, v in defs.items())]
     lines += ["", "## Methodology", ""]
     for k, v in (results.get("methodology") or {}).items():
         lines.append(f"- **{k.replace('_', ' ')}**: `{json.dumps(v, default=str)[:300]}`")

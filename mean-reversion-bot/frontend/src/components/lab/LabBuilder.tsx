@@ -424,6 +424,7 @@ function UsageEditor({ value, onChange, indicatorDocs }: {
 export default function LabBuilder() {
   const [datasets, setDatasets] = useState<DatasetDesc[]>([])
   const [datasetId, setDatasetId] = useState('')
+  const [batchIds, setBatchIds] = useState<string[]>([])
   const [families, setFamilies] = useState<FamilyInfo[]>([])
   const [familyKey, setFamilyKey] = useState('')
   const [schema, setSchema] = useState<FamilySchema | null>(null)
@@ -570,9 +571,20 @@ export default function LabBuilder() {
     if (!datasetId) { setError('Pick a dataset first (upload one in the Data tab if the list is empty).'); return }
     if (!config) return
     setStarting(true)
+    const ids = Array.from(new Set([datasetId, ...batchIds]))
+    const batch = ids.length > 1
     try {
-      const run = await api.post('/api/research-lab/runs', { dataset_id: datasetId, config }) as any
-      setNotice(`Run ${run.run_id} started on ${run.row_count?.toLocaleString?.() ?? '?'} bars — this page updates itself; the full grid runs in roughly a minute.`)
+      const payload = batch ? { dataset_ids: ids, config } : { dataset_id: datasetId, config }
+      const resp = await api.post('/api/research-lab/runs', payload) as any
+      const startedRuns: any[] = resp.runs ?? [resp]
+      const rejected: any[] = resp.rejected ?? []
+      const rejTxt = rejected.length
+        ? ` — ${rejected.length} dataset(s) REJECTED: ` +
+          rejected.map((r: any) => `${r.name ?? r.dataset_id}: ${(r.reason ?? '')}${r.blockers?.length ? ` (${r.blockers.join('; ')})` : ''}`).join(' | ')
+        : ''
+      setNotice(`${batch ? `${startedRuns.length} batch runs` : `Run ${startedRuns[0]?.run_id}`} started` +
+        ` on ${startedRuns.map((r: any) => r.dataset_name).join(', ') || '?'}${rejTxt}` +
+        ` — this page updates itself; runs execute one dataset at a time.`)
       await fetchRuns(); startPolling()
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -582,6 +594,11 @@ export default function LabBuilder() {
         if (parsed?.existing_run_id) {
           setNotice(`This exact configuration already ran successfully — open run ${parsed.existing_run_id} from the history below instead of re-running it.`)
           await fetchRuns(); return
+        }
+        if (parsed?.rejected) {
+          setError(`${parsed.message ?? 'No selected dataset is usable'}\n` +
+            parsed.rejected.map((r: any) => `${r.name ?? r.dataset_id}: ${r.reason ?? ''}`).join('\n'))
+          return
         }
       } catch { /* not the duplicate shape */ }
       setError(msg)
@@ -641,6 +658,13 @@ export default function LabBuilder() {
   const renderParam = (p: SchemaParam, value: any) => {
     const set = (v: any) => updateParam(p.name, v)
     switch (p.type) {
+      case 'bool':
+        return (
+          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input type="checkbox" className="mt-0.5" checked={!!(value ?? p.default)} onChange={e => set(e.target.checked)} />
+            <span>{value ? 'enabled' : 'disabled'}</span>
+          </label>
+        )
       case 'select':
         return (
           <select className={inputCls} value={value ?? p.default} onChange={e => set(e.target.value)}>
@@ -749,6 +773,27 @@ export default function LabBuilder() {
                 </option>
               ))}
             </select>
+            {datasets.length > 1 && (
+              <div className="mt-2">
+                <label className={labelCls}>Batch: additional datasets (same config, one run per dataset)</label>
+                <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto border border-slate-700 rounded-lg p-2">
+                  {datasets.filter(d => d.dataset_id !== datasetId).map(d => (
+                    <label key={d.dataset_id} className="flex items-center gap-2 text-xs text-slate-300">
+                      <input type="checkbox" className="mt-0.5"
+                        checked={batchIds.includes(d.dataset_id)}
+                        onChange={e => setBatchIds(prev => e.target.checked
+                          ? [...prev, d.dataset_id]
+                          : prev.filter(x => x !== d.dataset_id))} />
+                      <span>{d.name} · {d.symbol} · {d.timeframe_label}</span>
+                    </label>
+                  ))}
+                </div>
+                <p className="text-[11px] text-slate-500 mt-1">
+                  Each selected dataset runs INDEPENDENTLY (own series, spec, costs, fingerprint); incompatible
+                  datasets are rejected with an explicit reason — different instruments are never merged.
+                </p>
+              </div>
+            )}
           </div>
           <div>
             <label className={labelCls}>Strategy family</label>
@@ -1078,6 +1123,16 @@ export default function LabBuilder() {
                   </tbody>
                 </table>
               </div>
+            )}
+
+            {res?.zones_summary && (
+              <details className="border border-slate-700 rounded-lg px-3 py-2">
+                <summary className="text-xs font-semibold text-slate-400 uppercase tracking-wider cursor-pointer select-none">
+                  zones detected ({res.zones_summary.total} on {res.zones_summary.zone_timeframe},
+                  entries on {res.zones_summary.entry_timeframe})
+                </summary>
+                <div className="pt-3"><PrettyValue v={res.zones_summary} /></div>
+              </details>
             )}
 
             {showReport && (

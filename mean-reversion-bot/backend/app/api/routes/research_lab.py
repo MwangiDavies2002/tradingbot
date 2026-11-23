@@ -57,7 +57,8 @@ class ValidateRequest(BaseModel):
 
 
 class RunRequest(BaseModel):
-    dataset_id: str
+    dataset_id: str | None = None
+    dataset_ids: list[str] | None = None      # batch: same config, one run per dataset
     config: dict
     determinism_check: bool = True
     force: bool = False
@@ -155,10 +156,37 @@ async def validate(body: ValidateRequest, db: AsyncSession = Depends(get_db)):
     desc = dataset_json(ds, extra={"has_volume": await _probe_volume(db, ds.symbol, ds.timeframe),
                                    "span_days": _span_days(ds)})
     try:
-        out = SVC.validate_config(body.config, desc, ds.timeframe)
+        out = SVC.validate_config(SVC.normalize_config(body.config), desc, ds.timeframe)
     except ValueError as e:
         raise HTTPException(422, str(e))
     return out
+
+
+@router.post("/validate-batch")
+async def validate_batch(body: dict, db: AsyncSession = Depends(get_db)):
+    """Validate one configuration against several datasets at once.
+    Returns a per-dataset verdict — incompatible datasets come back with an
+    explicit reason instead of being silently skipped."""
+    dataset_ids = body.get("dataset_ids") or []
+    config = SVC.normalize_config(body.get("config") or {})
+    out = []
+    for ds_id in dataset_ids:
+        ds = await db.get(CsvDataset, ds_id)
+        if not ds:
+            out.append({"dataset_id": ds_id, "ready": False,
+                        "errors": [], "blockers": ["dataset not found"], "warnings": [],
+                        "summary": []})
+            continue
+        desc = dataset_json(ds, extra={"has_volume": await _probe_volume(db, ds.symbol, ds.timeframe),
+                                       "span_days": _span_days(ds)})
+        try:
+            verdict = SVC.validate_config(_effective_config(config, desc), desc, ds.timeframe)
+        except ValueError as e:
+            verdict = {"ready": False, "errors": [str(e)], "blockers": [],
+                       "warnings": [], "summary": []}
+        out.append({"dataset_id": ds_id, "name": ds.name, "symbol": ds.symbol, **verdict})
+    return {"results": out, "usable": sum(1 for r in out if r["ready"]),
+            "n_datasets": len(out)}
 
 
 # ── routes: runs ──────────────────────────────────────────────────────────────
@@ -192,67 +220,91 @@ async def start_run(body: RunRequest, db: AsyncSession = Depends(get_db)):
             raise HTTPException(409, "A lab run is already in progress — wait for it to finish")
         _running = True
 
+    # ── batch expansion: one or many datasets, same configuration ──
+    dataset_ids = list(dict.fromkeys((body.dataset_ids or []) +
+                                     ([body.dataset_id] if body.dataset_id else [])))
+    if not dataset_ids:
+        with _global_lock:
+            _running = False
+        raise HTTPException(422, "Provide dataset_id or dataset_ids")
+
     try:
-        ds = await db.get(CsvDataset, body.dataset_id)
-        if not ds:
-            raise HTTPException(404, "Dataset not found")
-
-        desc = dataset_json(ds, extra={
-            "has_volume": await _probe_volume(db, ds.symbol, ds.timeframe),
-            "span_days": _span_days(ds)})
         config = SVC.normalize_config(body.config)
-        timeframes_ok = SVC.validate_config(config, desc, ds.timeframe)
-        if not timeframes_ok["ready"]:
+        prepared: list[dict] = []
+        rejected: list[dict] = []
+
+        # per-dataset validation — incompatible datasets are rejected with an
+        # explicit explanation, never silently skipped, and their data is
+        # NEVER merged with another instrument's series
+        for ds_id in dataset_ids:
+            ds = await db.get(CsvDataset, ds_id)
+            if not ds:
+                rejected.append({"dataset_id": ds_id, "reason": "dataset not found"})
+                continue
+            desc = dataset_json(ds, extra={
+                "has_volume": await _probe_volume(db, ds.symbol, ds.timeframe),
+                "span_days": _span_days(ds)})
+            eff_config = _effective_config(config, desc)
+            verdict = SVC.validate_config(eff_config, desc, ds.timeframe)
+            if not verdict["ready"]:
+                rejected.append({"dataset_id": ds_id, "name": ds.name,
+                                 "symbol": ds.symbol, "reason": "incompatible",
+                                 **verdict})
+                continue
+            records = await _load_records(db, ds)
+            if len(records) < 2000:
+                rejected.append({
+                    "dataset_id": ds_id, "name": ds.name, "symbol": ds.symbol,
+                    "reason": f"incompatible: only {len(records)} candles in the store — "
+                              "the lab needs several thousand bars"})
+                continue
+            fp = config_fingerprint(SVC.fingerprintable_view(eff_config))
+            dup = SVC.find_duplicate_run(fp)
+            if dup and not body.force:
+                rejected.append({
+                    "dataset_id": ds_id, "name": ds.name, "symbol": ds.symbol,
+                    "reason": "duplicate: this exact configuration has already "
+                              "completed successfully on this dataset",
+                    "existing_run_id": dup["run_id"], "config_fingerprint": fp,
+                    "hint": "pass force=true to run anyway"})
+                continue
+            prepared.append({"ds": ds, "desc": desc, "config": eff_config,
+                             "records": records, "fp": fp})
+
+        if not prepared:
             raise HTTPException(422, {
-                "message": "Configuration is not ready to run",
-                **timeframes_ok})
+                "message": "No selected dataset is usable for this configuration",
+                "rejected": rejected})
 
-        # load all M1 records for the dataset's symbol up-front (worker thread
-        # is pure-compute); naive-UTC timestamps per this codebase's convention
-        result = await db.execute(
-            select(Candle.ts, Candle.open, Candle.high, Candle.low, Candle.close, Candle.volume)
-            .where(Candle.symbol == ds.symbol, Candle.timeframe == ds.timeframe)
-            .order_by(Candle.ts))
-        records = [
-            (int(r.ts.replace(tzinfo=timezone.utc).timestamp())
-             if r.ts.tzinfo is None else int(r.ts.timestamp()),
-             float(r.open), float(r.high), float(r.low), float(r.close), float(r.volume))
-            for r in result.all()
-        ]
-        if len(records) < 2000:
-            raise HTTPException(422, f"Dataset has {len(records)} candles in the store — "
-                                     "the lab needs several thousand bars.")
-
-        fp = config_fingerprint(SVC.fingerprintable_view(config))
-        dup = SVC.find_duplicate_run(fp)
-        if dup and not body.force:
-            raise HTTPException(409, {
-                "message": "This exact configuration has already completed successfully on this "
-                           "dataset — duplicate submission blocked.",
-                "existing_run_id": dup["run_id"], "config_fingerprint": fp,
-                "hint": "pass force=true to run anyway (e.g. after a code change)"})
-
-        run_id = f"lab_{ds.symbol.replace(' ', '_')[:24]}_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
-        run = {
-            "run_id": run_id,
-            "status": "running",
-            "stage": "validating + loading candles",
-            "family": config["family"],
-            "family_label": F.get_family(config["family"])["label"],
-            "engine": "lab",
-            "created_at": datetime.now(timezone.utc).isoformat(),
-            "symbol": ds.symbol,
-            "dataset_id": ds.id,
-            "dataset_name": ds.name,
-            "row_count": len(records),
-            "config": config,
-            "config_fingerprint": fp,
-            "code_version": SVC.code_version(),
-            "determinism_check": body.determinism_check,
-        }
-        SVC.persist_run_pre(run)
-        run.pop("config", None)     # status.json stays small; config lives in config.json
-        SVC._persist_status(run)
+        batch_group = uuid.uuid4().hex[:8]
+        runs = []
+        for p in prepared:
+            ds, desc, eff_config = p["ds"], p["desc"], p["config"]
+            run_id = (f"lab_{ds.symbol.replace(' ', '_')[:24]}_"
+                      f"{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}")
+            runs.append({
+                "run_id": run_id,
+                "status": "running",
+                "stage": "validating + loading candles",
+                "family": eff_config["family"],
+                "family_label": F.get_family(eff_config["family"])["label"],
+                "engine": "lab",
+                "batch_group": batch_group,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "symbol": ds.symbol,
+                "dataset_id": ds.id,
+                "dataset_name": ds.name,
+                "row_count": len(p["records"]),
+                "config": eff_config,
+                "config_fingerprint": p["fp"],
+                "code_version": SVC.code_version(),
+                "determinism_check": body.determinism_check,
+                "data_integrity": _integrity_warnings(p["records"]),
+            })
+        for run in runs:
+            SVC.persist_run_pre(run)
+            run.pop("config", None)
+            SVC._persist_status(run)
     except HTTPException:
         with _global_lock:
             _running = False
@@ -262,10 +314,63 @@ async def start_run(body: RunRequest, db: AsyncSession = Depends(get_db)):
             _running = False
         raise HTTPException(500, f"Failed to start the lab run: {type(exc).__name__}: {exc}")
 
-    threading.Thread(target=_execute_run,
-                     args=(run, records, body.determinism_check, ds.timeframe, desc),
-                     name=f"lab-run-{run_id}", daemon=True).start()
-    return run
+    # execute every selected dataset's run sequentially in one worker thread —
+    # each run keeps its own records, config and results (batch isolation)
+    def _worker() -> None:
+        for i, (run, p) in enumerate(zip(runs, prepared)):
+            _execute_run(run, p["records"], body.determinism_check,
+                         p["ds"].timeframe, p["desc"], release_lock=(i == len(runs) - 1))
+
+    threading.Thread(target=_worker, name=f"lab-batch-{batch_group}",
+                     daemon=True).start()
+    return {"runs": runs, "rejected": rejected, "batch_group": batch_group}
+
+
+def _effective_config(config: dict, desc: dict) -> dict:
+    """Per-dataset effective configuration. For supply_demand, an unset/default
+    UTC timezone is replaced by the curated instrument's session timezone where
+    one exists (session filters and session labels must use the instrument's
+    trading clock). The substitution is recorded, never silent."""
+    eff = dict(config)
+    if config.get("family") == "supply_demand" and \
+            config.get("timezone", "UTC") in (None, "", "UTC"):
+        spec = resolve_instrument(desc.get("symbol", ""))
+        if getattr(spec, "session_tz", None):
+            eff["timezone"] = spec.session_tz
+            eff["timezone_source"] = (f"curated instrument spec session_tz "
+                                      f"({spec.session_tz}); config default UTC overridden")
+    return eff
+
+
+def _integrity_warnings(records: list) -> dict:
+    """Per-dataset OHLC/timestamp integrity (Phase 7 step 1) — informational;
+    the engines additionally dedupe and report counts."""
+    ts = [r[0] for r in records]
+    issues: list[str] = []
+    if any(b <= a for a, b in zip(ts, ts[1:])):
+        issues.append("non-monotonic or duplicate timestamps present (deduplicated at run)")
+    n_dup = len(ts) - len(set(ts))
+    bad_ohlc = sum(1 for r in records if not (r[3] <= min(r[1], r[4]) and
+                                              max(r[1], r[4]) <= r[2] and
+                                              min(r[1], r[3], r[4], r[2]) > 0))
+    if bad_ohlc:
+        issues.append(f"{bad_ohlc} bars violate low ≤ min(open,close) ≤ max(open,close) ≤ high "
+                      "(counted and reported; engines use high/low as given)")
+    return {"duplicate_timestamps": n_dup, "inconsistent_ohlc_bars": bad_ohlc,
+            "notes": issues}
+
+
+async def _load_records(db: AsyncSession, ds: CsvDataset) -> list:
+    result = await db.execute(
+        select(Candle.ts, Candle.open, Candle.high, Candle.low, Candle.close, Candle.volume)
+        .where(Candle.symbol == ds.symbol, Candle.timeframe == ds.timeframe)
+        .order_by(Candle.ts))
+    return [
+        (int(r.ts.replace(tzinfo=timezone.utc).timestamp())
+         if r.ts.tzinfo is None else int(r.ts.timestamp()),
+         float(r.open), float(r.high), float(r.low), float(r.close), float(r.volume))
+        for r in result.all()
+    ]
 
 
 # status persistence lives here (module-local helper mirroring orb_research)
@@ -274,7 +379,8 @@ def _persist_status(run: dict) -> None:
 
 
 def _execute_run(run: dict, records: list, determinism_check: bool,
-                 timeframe_sec: int, dataset_desc: dict) -> None:
+                 timeframe_sec: int, dataset_desc: dict,
+                 release_lock: bool = True) -> None:
     global _running
     run_dir = SVC.run_dir(run["run_id"])
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -322,8 +428,9 @@ def _execute_run(run: dict, records: list, determinism_check: bool,
                    duration_s=round(time.time() - started, 1))
     finally:
         _persist_status(run)
-        with _global_lock:
-            _running = False
+        if release_lock:
+            with _global_lock:
+                _running = False
 
 
 # ── routes: templates ─────────────────────────────────────────────────────────
