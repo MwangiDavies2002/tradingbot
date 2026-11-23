@@ -450,9 +450,13 @@ export default function Data() {
               placeholder="Auto-detected from the file — or type it"
               maxLength={32} />
             <p className="text-[11px] mt-1.5 text-slate-500">
-              {detected?.symbol
-                ? <span className="text-cyan-400">✓ {detected.symbol} detected from the CSV {detected.symbolFrom === 'filename' ? 'filename' : 'symbol column'}</span>
-                : 'Leave empty to auto-detect from the file.'}
+              {selected.length > 1 && symbol.trim()
+                ? <span className="text-amber-400 font-semibold">⚠ A batch upload is selected and this symbol will be applied to ALL {selected.length} files — different instruments in one batch overwrite each other&apos;s candles. Leave it empty to auto-detect from each filename, or upload one instrument per batch.</span>
+                : detected?.symbol
+                  ? <span className="text-cyan-400">✓ {detected.symbol} detected from the CSV {detected.symbolFrom === 'filename' ? 'filename' : 'symbol column'}</span>
+                  : selected.length > 1
+                    ? 'Empty = auto-detect from each filename. Files whose symbol cannot be detected are rejected, not guessed — name them like EURUSD_2021-11.parquet.'
+                    : 'Leave empty to auto-detect from the file.'}
             </p>
           </div>
           <div>

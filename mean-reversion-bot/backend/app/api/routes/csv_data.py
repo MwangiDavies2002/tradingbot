@@ -228,7 +228,11 @@ async def upload_dataset(body: DatasetUpload, request: Request,
         symbol_detected = bool(symbol)
     if not symbol:
         raise HTTPException(
-            422, "Could not detect the symbol from the file — enter it in the form and retry")
+            422, "Could not detect the symbol from the file — name it with the "
+                 "instrument (e.g. EURUSD_2021-11.parquet) and retry, or upload "
+                 "one instrument per batch with the symbol entered in the form. "
+                 "Never leave mixed instruments unlabelled: they would share one "
+                 "candle key and overwrite each other")
     symbol = symbol[:32]
 
     ts_rows = []
