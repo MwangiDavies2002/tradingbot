@@ -194,6 +194,27 @@ export default function Data() {
       reader.readAsDataURL(file)
     })
 
+  /** Binary files (Parquet) travel as an explicit-MIME base64 data URL. */
+  const readAsBase64DataUrl = (file: File, mime: string) =>
+    new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => {
+        try {
+          const bytes = new Uint8Array(reader.result as ArrayBuffer)
+          let bin = ''
+          const chunk = 0x8000
+          for (let i = 0; i < bytes.length; i += chunk) {
+            bin += String.fromCharCode(...bytes.subarray(i, i + chunk))
+          }
+          resolve(`data:${mime};base64,${btoa(bin)}`)
+        } catch (err) {
+          reject(err instanceof Error ? err : new Error('Could not encode the file'))
+        }
+      }
+      reader.onerror = () => reject(reader.error ?? new Error('Could not read the file'))
+      reader.readAsArrayBuffer(file)
+    })
+
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -211,6 +232,11 @@ export default function Data() {
         if (!name) setName(`${meta.symbol}${meta.timeframe ? ` ${meta.timeframe}` : ''} ${file.name.replace(/\.[^.]+$/, '')}`.slice(0, 128))
       }
       if (meta?.timeframe) setTimeframe(meta.timeframe)
+    } else if (/\.parquet$|\.pq$/i.test(file.name)) {
+      // Parquet: send as a base64 data URL — parsed server-side with the same
+      // OHLC pipeline (no client-side column/timeframe detection).
+      setDetected(null)
+      setCsvContent(await readAsBase64DataUrl(file, 'application/vnd.apache.parquet'))
     } else {
       // Excel workbook: send as base64 data URL — the backend parses it and
       // auto-detects symbol/timeframe server-side (no client-side detection).
@@ -231,7 +257,7 @@ export default function Data() {
     // Symbol may be left empty: the backend auto-detects it from the CSV column
     // or the filename and fails with a clear message if detection is impossible.
     if (!csvContent) {
-      setError('Choose a CSV file first.')
+      setError('Choose a data file first (CSV, Excel or Parquet).')
       return
     }
     if (csvContent.length > 90_000_000) {
@@ -314,8 +340,8 @@ export default function Data() {
             CSV Data Library
           </h1>
           <p className="text-slate-400 text-sm mt-1">
-            Upload historical OHLCV files (CSV or Excel). Rows are merged into the backend candle
-            store, so backtests and research can run on your data.
+            Upload historical OHLCV files (CSV, Excel or Parquet). Rows are merged into the
+            backend candle store, so backtests and research can run on your data.
           </p>
         </div>
         <button onClick={fetchDatasets} disabled={loading}
@@ -334,10 +360,11 @@ export default function Data() {
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
-            <label className={labelCls}>CSV / Excel file</label>
-            <input type="file" accept=".csv,.xlsx,.xls" className={inputCls} onChange={onFile} />
+            <label className={labelCls}>CSV / Excel / Parquet file</label>
+            <input type="file" accept=".csv,.xlsx,.xls,.parquet,.pq" className={inputCls} onChange={onFile} />
             <p className="text-[11px] text-slate-500 mt-1.5">
-              Header with timestamp/time, open, high, low, close (volume optional).
+              Header with timestamp/time, open, high, low, close (volume optional). Parquet needs
+              the same named columns; symbol is auto-detected from the filename.
             </p>
           </div>
           <div>

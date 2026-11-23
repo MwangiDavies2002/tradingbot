@@ -62,3 +62,58 @@ async def test_missing_mt5_history_does_not_fallback(monkeypatch):
     assert error.value.status_code == 422
     assert 'Connect MT5' in error.value.detail
     fetch.assert_not_awaited()
+
+
+# ── parquet upload support ────────────────────────────────────────────────────
+
+def _parquet_data_url(n: int = 3) -> str:
+    import base64
+    import io
+    pd = pytest.importorskip('pandas')
+    pytest.importorskip('pyarrow')
+    df = pd.DataFrame({
+        'timestamp': [f'2024-01-0{d} 09:00:00' for d in range(1, n + 1)],
+        'open': [1.0 + 0.1 * i for i in range(n)],
+        'high': [1.1 + 0.1 * i for i in range(n)],
+        'low': [0.9 + 0.1 * i for i in range(n)],
+        'close': [1.05 + 0.1 * i for i in range(n)],
+        'volume': [10.0 * (i + 1) for i in range(n)],
+    })
+    buf = io.BytesIO()
+    df.to_parquet(buf, index=False)
+    return 'data:application/vnd.apache.parquet;base64,' + \
+        base64.b64encode(buf.getvalue()).decode()
+
+
+def test_parse_uploaded_data_parquet_data_url():
+    from datetime import datetime, timezone
+    rows = backtest.parse_uploaded_data(_parquet_data_url())
+    assert len(rows) == 3
+    assert rows[0]['timestamp'] == int(datetime(2024, 1, 1, 9, 0,
+                                                tzinfo=timezone.utc).timestamp())
+    assert rows[1]['open'] == pytest.approx(1.1)
+    assert rows[2]['close'] == pytest.approx(1.25)
+    assert rows[2]['volume'] == pytest.approx(30.0)
+
+
+def test_parse_uploaded_data_parquet_bad_bytes_is_a_clear_error():
+    import base64
+    payload = 'data:application/vnd.apache.parquet;base64,' + \
+        base64.b64encode(b'not-a-parquet-file').decode()
+    with pytest.raises(ValueError, match='Could not read Excel/Parquet'):
+        backtest.parse_uploaded_data(payload)
+
+
+def test_naive_timestamps_parse_as_utc_not_local_tz():
+    """Naive date-string timestamps follow the candle store's naive-UTC
+    convention — never the server's local timezone."""
+    from datetime import datetime, timezone
+    expected = int(datetime(2024, 1, 1, 9, 0, tzinfo=timezone.utc).timestamp())
+    assert backtest._parse_epoch_timestamp('2024-01-01 09:00:00') == expected
+    assert backtest._parse_epoch_timestamp('2024-01-01T09:00:00') == expected
+    # epoch passthrough and ms normalization unchanged
+    assert backtest._parse_epoch_timestamp(1700000000) == 1700000000
+    assert backtest._parse_epoch_timestamp('1700000000000') == 1700000000
+    # an explicit offset still wins
+    aware = int(datetime(2024, 1, 1, 12, 0, tzinfo=timezone.utc).timestamp())
+    assert backtest._parse_epoch_timestamp('2024-01-01T15:00:00+03:00') == aware

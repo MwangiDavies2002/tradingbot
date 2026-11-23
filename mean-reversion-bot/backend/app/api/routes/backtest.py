@@ -64,12 +64,17 @@ def _parse_epoch_timestamp(value: Any) -> int:
             seconds = float(int(text))
         else:
             try:
-                return int(datetime.fromisoformat(text.replace("Z", "+00:00")).timestamp())
-            except Exception:
+                parsed_dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
+            except ValueError:
                 try:
-                    return int(datetime.strptime(text, "%Y-%m-%d %H:%M:%S").timestamp())
-                except Exception:
+                    parsed_dt = datetime.strptime(text, "%Y-%m-%d %H:%M:%S")
+                except ValueError:
                     raise ValueError(f"Unsupported timestamp format: {value}") from None
+            if parsed_dt.tzinfo is None:
+                # Naive datetimes are interpreted as UTC — the candle store's
+                # naive-UTC convention — never the server's local timezone.
+                parsed_dt = parsed_dt.replace(tzinfo=timezone.utc)
+            return int(parsed_dt.timestamp())
     # Epoch in milliseconds is a common export format — normalize to seconds.
     if seconds > 1e11:
         seconds /= 1000.0
@@ -131,14 +136,19 @@ def parse_csv_rows(csv_text: str) -> list[dict[str, Any]]:
 
 
 def parse_uploaded_data(payload: str) -> list[dict[str, Any]]:
-    """Parse CSV text or a base64 data URL containing an Excel workbook."""
+    """Parse CSV text, or a base64 data URL containing an Excel workbook or a
+    Parquet file (`data:application/vnd.apache.parquet;base64,...`)."""
     if payload.startswith("data:"):
+        mime, _, b64 = payload.partition(",")
         try:
-            raw = base64.b64decode(payload.split(",", 1)[1])
+            raw = base64.b64decode(b64)
             import pandas as pd
+            if "parquet" in mime:
+                return parse_csv_rows(
+                    pd.read_parquet(io.BytesIO(raw)).to_csv(index=False))
             return parse_csv_rows(pd.read_excel(io.BytesIO(raw)).to_csv(index=False))
         except Exception as exc:
-            raise ValueError(f"Could not read Excel upload: {exc}") from exc
+            raise ValueError(f"Could not read Excel/Parquet upload: {exc}") from exc
     return parse_csv_rows(payload)
 
 
