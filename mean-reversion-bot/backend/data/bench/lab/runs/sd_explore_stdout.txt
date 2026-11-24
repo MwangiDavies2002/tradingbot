@@ -1,0 +1,59 @@
+C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv\Lib\site-packages\scipy\stats\_axis_nan_policy.py:601: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  res = hypotest_fun_out(*samples, **kwds)
+C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv\Lib\site-packages\scipy\stats\_axis_nan_policy.py:601: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  res = hypotest_fun_out(*samples, **kwds)
+C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv\Lib\site-packages\scipy\stats\_axis_nan_policy.py:601: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  res = hypotest_fun_out(*samples, **kwds)
+C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv\Lib\site-packages\scipy\stats\_axis_nan_policy.py:601: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  res = hypotest_fun_out(*samples, **kwds)
+C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv\Lib\site-packages\scipy\stats\_axis_nan_policy.py:601: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  res = hypotest_fun_out(*samples, **kwds)
+C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv\Lib\site-packages\scipy\stats\_axis_nan_policy.py:601: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  res = hypotest_fun_out(*samples, **kwds)
+C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv\Lib\site-packages\scipy\stats\_axis_nan_policy.py:601: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  res = hypotest_fun_out(*samples, **kwds)
+C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv\Lib\site-packages\scipy\stats\_axis_nan_policy.py:601: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  res = hypotest_fun_out(*samples, **kwds)
+C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\.venv\Lib\site-packages\scipy\stats\_axis_nan_policy.py:601: RuntimeWarning: Precision loss occurred in moment calculation due to catastrophic cancellation. This occurs when the data are nearly identical. Results may be unreliable.
+  res = hypotest_fun_out(*samples, **kwds)
+C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\tests\ger40_supply_demand_exploratory.py:139: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+  f"{__import__('datetime').datetime.utcnow().strftime('%Y%m%d_%H%M%S')}")
+uploaded datasets found: 1
+LIMITATION: fewer than two compatible datasets are uploaded — no genuine multi-instrument test is possible yet; each available dataset is tested independently (results are NOT merged across instruments).
+
+=== Germany 40 (Germany 40, 1min, 674,842 bars, span 728.9d) ===
+validation: ready
+executed in 23.0s — zones: 89 (40 demand / 49 supply)
+row                                           trades  OOS n  OOS exp R  OOS PF
+bl_demand_first_touch                              5      0       None    None
+bl_supply_first_touch                              5      0       None    None
+fresh_vs_tested_fresh                              5      0       None    None
+fresh_vs_tested_tested                             5      0       None    None
+base_single                                        3      0       None    None
+base_multi                                         5      0       None    None
+dep_weak                                          41     10 0.47280834 2.15157
+dep_strong                                         5      0       None    None
+rej_first_touch                                    5      0       None    None
+rej_first_touch_rej                                3      0       None    None
+rej_vs_struct_rejection                            3      0       None    None
+rej_vs_struct_structure                            1      0       None    None
+struct_vs_sweep_structure                          1      0       None    None
+struct_vs_sweep_sweep_reclaim                      0      0       None    None
+ltf_zone_demand_first_touch                       28      7 -0.1982867 0.67128
+trend_align                                        5      0       None    None
+trend_counter                                      0      0       None    None
+
+prespecified comparisons (descriptive deltas, OOS):
+  demand vs supply zones                        delta(oos exp R) = None
+  fresh vs tested zones                         delta(oos exp R) = None
+  single vs multi candle base                   delta(oos exp R) = None
+  weak vs strong departure                      delta(oos exp R) = None
+  first-touch vs rejection entry                delta(oos exp R) = None
+  rejection vs structure confirmation           delta(oos exp R) = None
+  structure vs sweep/reclaim                    delta(oos exp R) = None
+  HTF vs LTF zones                              delta(oos exp R) = None
+  trend-aligned vs countertrend                 delta(oos exp R) = None
+
+Bonferroni verdict: {"outcome": "no_meaningful_evidence", "rationale": "OOS expectancy +0.473 R (n=10) shows no evidence of an exploitable edge after 17-hypothesis correction.", "best": "dep_weak"}
+sizing: unverified unverified fields: volume_min, volume_step
+persisted as lab run: lab_Germany_40_sd_explore_20261123_165548

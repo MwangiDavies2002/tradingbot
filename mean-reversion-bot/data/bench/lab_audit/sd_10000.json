@@ -1,0 +1,70 @@
+{
+ "family": "supply_demand",
+ "n": 10000,
+ "total_runtime_s": 0.8863,
+ "runtimes_s": [
+  0.8863
+ ],
+ "peak_rss_mb": -1.0,
+ "unique_bars": 10000,
+ "duplicates_removed": 0,
+ "variant_rows": 17,
+ "n_trades_last_variant": 0,
+ "zones_summary_total": 0,
+ "indicator_computations": {},
+ "indicator_compute_calls": 0,
+ "eod_day_scans": {
+  "scans": 0,
+  "elements": 0
+ },
+ "trade_sim_bar_walks": {
+  "calls": 0,
+  "bars": 0
+ },
+ "stages": {
+  "5.run_variant_rows": {
+   "seconds": 0.5973,
+   "calls": 17
+  },
+  "3.detect_zones": {
+   "seconds": 0.159,
+   "calls": 2
+  },
+  "2c.I.atr_direct": {
+   "seconds": 0.1327,
+   "calls": 19
+  },
+  "1_prepare_frame": {
+   "seconds": 0.0526,
+   "calls": 2
+  },
+  "2c.I.swing_low_direct": {
+   "seconds": 0.0388,
+   "calls": 17
+  },
+  "2c.I.swing_high_direct": {
+   "seconds": 0.0388,
+   "calls": 17
+  },
+  "4.classify_zone_touches": {
+   "seconds": 0.0261,
+   "calls": 2
+  },
+  "2.aggregate_to_tfs": {
+   "seconds": 0.0112,
+   "calls": 2
+  },
+  "6.summarize_trades": {
+   "seconds": 0.0101,
+   "calls": 17
+  },
+  "7.cohort_metrics": {
+   "seconds": 0.008,
+   "calls": 153
+  },
+  "6.zone_census": {
+   "seconds": 0.0,
+   "calls": 1
+  }
+ }
+}
