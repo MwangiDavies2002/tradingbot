@@ -174,6 +174,57 @@ CUSTOM_SCHEMA = [
     {"name": "bootstrap", "group": "Statistics", "type": "bootstrap"},
 ]
 
+# This model is intentionally constrained to the connected MT5 XAUUSD M1
+# source.  Its limit-order fill semantics need M1 bid/ask touch data and must
+# not be run through the generic OHLC event engine.
+LEVEL_LIMIT_GOLD_DEFAULT = {
+    "engine": "level_limit_gold", "family": "level_limit_gold",
+    "name": "XAUUSD Level Limit paper scenario", "signal_tf": "15m",
+    "tp_pips": 1000, "base_lots": 1.0, "reroll_lots": 2.0,
+    "reroll_pips": 1000, "max_rerolls": 1, "order_ttl_bars": 1,
+    "use_zscore_filter": True, "z_min": 1.5,
+    "use_regime_gate": True, "vr_max": 0.95,
+    "half_life_max_bars": 24.0, "history_bars": 60000,
+}
+
+LEVEL_LIMIT_GOLD_SCHEMA = [
+    {"name": "history_bars", "group": "Data", "type": "int", "label": "MT5 M1 history bars", "default": 60000, "min": 10000, "max": 120000,
+     "help": "Completed XAUUSD M1 bars read from the connected MT5 terminal. No order is sent."},
+    {"name": "tp_pips", "group": "Orders", "type": "int", "label": "Take-profit (pips)", "default": 1000, "min": 1},
+    {"name": "base_lots", "group": "Orders", "type": "float", "label": "Initial paper lots", "default": 1.0, "min": 0.01},
+    {"name": "reroll_lots", "group": "Orders", "type": "float", "label": "Reroll paper lots", "default": 2.0, "min": 0.01},
+    {"name": "reroll_pips", "group": "Orders", "type": "int", "label": "Reroll distance (pips)", "default": 1000, "min": 1},
+    {"name": "max_rerolls", "group": "Orders", "type": "int", "label": "Maximum rerolls", "default": 1, "min": 0, "max": 5},
+    {"name": "order_ttl_bars", "group": "Orders", "type": "int", "label": "Limit TTL (M15 bars)", "default": 1, "min": 1, "max": 20},
+    {"name": "use_zscore_filter", "group": "Filters", "type": "bool", "label": "Require Z-score extreme", "default": True},
+    {"name": "z_min", "group": "Filters", "type": "float", "label": "Minimum Z-score", "default": 1.5, "min": 0},
+    {"name": "use_regime_gate", "group": "Filters", "type": "bool", "label": "Require mean-reverting regime", "default": True},
+    {"name": "vr_max", "group": "Filters", "type": "float", "label": "Maximum variance ratio", "default": 0.95, "min": 0.01},
+    {"name": "half_life_max_bars", "group": "Filters", "type": "float", "label": "Maximum half-life (M15 bars)", "default": 24.0, "min": 1},
+]
+
+GOLD_BREAKOUT_REVERSAL_DEFAULT = {
+    "engine": "gold_breakout_reversal", "family": "gold_breakout_reversal",
+    "name": "XAUUSD 500-pip breakout / 1,000-pip reversal — 1-year study",
+    "history_bars": 400000, "pip_size_usd": 0.10,
+    "max_breakout_pips": 500, "reversal_pips": 1000, "horizon_hours": 24,
+}
+
+GOLD_BREAKOUT_REVERSAL_SCHEMA = [
+    {"name": "history_bars", "group": "Data", "type": "int",
+     "label": "MT5 M1 history bars", "default": 400000, "min": 10000, "max": 500000,
+     "help": "400,000 completed M1 bars targets at least one calendar year. MT5 must have enough chart history loaded."},
+    {"name": "pip_size_usd", "group": "Event definition", "type": "float",
+     "label": "USD per pip", "default": 0.10, "min": 0.001,
+     "help": "At $0.10 per pip, 500 pips = $50 and 1,000 pips = $100."},
+    {"name": "max_breakout_pips", "group": "Event definition", "type": "int",
+     "label": "Maximum breakout beyond level (pips)", "default": 500, "min": 1},
+    {"name": "reversal_pips", "group": "Event definition", "type": "int",
+     "label": "Reversal from breakout extreme (pips)", "default": 1000, "min": 1},
+    {"name": "horizon_hours", "group": "Event definition", "type": "int",
+     "label": "Time allowed for reversal (hours)", "default": 24, "min": 1, "max": 168},
+]
+
 
 SUPPLY_DEMAND_SCHEMA = [
     # ── zones ──
@@ -441,6 +492,25 @@ def effective_variants(config: dict, timeframe_sec: int) -> dict:
 # ── registry ──────────────────────────────────────────────────────────────────
 
 LAB_FAMILIES: dict[str, dict] = {
+    "gold_breakout_reversal": {
+        "key": "gold_breakout_reversal", "engine": "lab",
+        "label": "Gold Breakout / 1,000-Pip Reversal Event Study",
+        "description":
+            "Descriptive XAUUSD event study: test breaks of prior session/day/week/month "
+            "highs and lows up to a configured extension, then measure reversals from "
+            "the breakout extreme on completed MT5 M1 bars. Research only; no orders.",
+        "params_schema": GOLD_BREAKOUT_REVERSAL_SCHEMA,
+        "default_config": GOLD_BREAKOUT_REVERSAL_DEFAULT,
+        "requires_volume": False, "timeframe_class": "intraday",
+        "max_timeframe_sec": 60,
+    },
+    "level_limit_gold": {
+        "key": "level_limit_gold", "engine": "lab",
+        "label": "Gold Level Limit (MT5 paper model)",
+        "description": "Causal XAUUSD prior-period and prior-session level-limit mean reversion. Uses connected MT5 completed M1 history and is research-only: no order placement.",
+        "params_schema": LEVEL_LIMIT_GOLD_SCHEMA, "default_config": LEVEL_LIMIT_GOLD_DEFAULT,
+        "requires_volume": True, "timeframe_class": "intraday", "max_timeframe_sec": 60,
+    },
     "drive_reversal": {
         "key": "drive_reversal", "engine": "lab",
         "label": "Drive-Magnitude Reversal (generalized downward-drive study)",

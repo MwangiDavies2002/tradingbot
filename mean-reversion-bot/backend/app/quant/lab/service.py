@@ -99,6 +99,51 @@ def validate_config(config: dict, dataset: dict,
     if config.get("family") == "supply_demand":
         return SD_v.validate_config(config, dataset, timeframe_sec)
 
+    if config.get("family") == "gold_breakout_reversal":
+        if dataset.get("symbol") != "XAUUSD":
+            errors.append("Gold Breakout / Reversal study is pinned to connected MT5 XAUUSD M1 history")
+        if int(timeframe_sec) != 60:
+            errors.append("Gold Breakout / Reversal study requires completed M1 bars")
+        try:
+            bars = int(config.get("history_bars", 0) or 0)
+        except (TypeError, ValueError):
+            bars = 0
+        if not 10000 <= bars <= 500000:
+            errors.append("history_bars must be between 10,000 and 500,000")
+        for key in ("max_breakout_pips", "reversal_pips", "horizon_hours"):
+            try:
+                if int(config.get(key, 0) or 0) <= 0:
+                    errors.append(f"{key} must be positive")
+            except (TypeError, ValueError):
+                errors.append(f"{key} must be a positive integer")
+        try:
+            pip_size = float(config.get("pip_size_usd", 0))
+            if not (0 < pip_size < float("inf")):
+                errors.append("pip_size_usd must be finite and positive")
+        except (TypeError, ValueError):
+            errors.append("pip_size_usd must be finite and positive")
+        return {"ready": not errors, "errors": errors,
+                "warnings": ["Descriptive event study only; M1 OHLC is not tick replay or an executable fill model."],
+                "blockers": [],
+                "summary": ["Connected MT5 demo XAUUSD M1 history",
+                            f"Requested history: {bars:,} bars",
+                            f"Breakout ≤ {config.get('max_breakout_pips')} pips; reversal {config.get('reversal_pips')} pips",
+                            f"Time horizon: {config.get('horizon_hours')} hours"]}
+
+    if config.get("family") == "level_limit_gold":
+        errors = []
+        if dataset.get("symbol") != "XAUUSD":
+            errors.append("Gold Level Limit is pinned to the connected MT5 XAUUSD M1 dataset")
+        if int(timeframe_sec) != 60:
+            errors.append("Gold Level Limit requires completed M1 bars for its bid/ask touch proxy")
+        bars = int(config.get("history_bars", 0) or 0)
+        if not 10000 <= bars <= 120000:
+            errors.append("history_bars must be between 10,000 and 120,000")
+        return {"ready": not errors, "errors": errors,
+                "warnings": ["Paper research only. MT5 bar history uses a recorded-spread M1 touch proxy, not tick replay."],
+                "blockers": [],
+                "summary": ["Connected MT5 demo XAUUSD M1 history", f"History: {bars:,} bars", "Signal timeframe: completed M15 bars"]}
+
     if fam["engine"] == "legacy_script":
         blockers.append(f"Family '{fam['key']}' is a legacy script-backed artifact — run it from its "
                         "predeclared lab section; it is not configurable here.")

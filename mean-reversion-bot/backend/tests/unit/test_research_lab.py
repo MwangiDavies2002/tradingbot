@@ -492,10 +492,66 @@ def test_lab_never_imports_execution_layer():
 def test_family_registry_has_lab_and_legacy():
     fams = {f["key"]: f for f in F.family_list()}
     assert fams["drive_reversal"]["engine"] == "lab"
+    assert fams["gold_breakout_reversal"]["engine"] == "lab"
     assert fams["custom_condition"]["engine"] == "lab"
     assert fams["orb"]["engine"] == "legacy_script"
     assert fams["tsm"]["engine"] == "legacy_script"
     assert fams["intraday_momentum"]["engine"] == "legacy_script"
+
+
+def test_gold_breakout_reversal_defaults_validate_only_on_connected_xau_m1():
+    config = SVC.normalize_config({"family": "gold_breakout_reversal"})
+    dataset = {"symbol": "XAUUSD", "timeframe_label": "M1", "row_count": 400000}
+    assert SVC.validate_config(config, dataset, 60)["ready"]
+    assert not SVC.validate_config(config, dataset, 300)["ready"]
+    assert not SVC.validate_config(config, dataset | {"symbol": "EURUSD"}, 60)["ready"]
+    assert not SVC.validate_config(config | {"history_bars": 600000}, dataset, 60)["ready"]
+
+
+def test_gold_history_reader_pages_mt5_ranges_and_shuts_down(monkeypatch):
+    from app.api.routes import research_lab as route
+
+    latest = 1_800_000_000
+    available = np.zeros(72000, dtype=[("time", "i8")])
+    available["time"] = latest - np.arange(71999, -1, -1, dtype="i8") * 60
+
+    class FakeMT5:
+        TIMEFRAME_M1 = 1
+
+        def __init__(self):
+            self.range_calls = 0
+            self.closed = False
+
+        def initialize(self):
+            return True
+
+        def symbol_info(self, symbol):
+            assert symbol == "XAUUSD"
+            return object()
+
+        def copy_rates_from_pos(self, symbol, timeframe, start, count):
+            assert (symbol, timeframe, start, count) == ("XAUUSD", 1, 1, 1)
+            return available[-1:]
+
+        def copy_rates_range(self, symbol, timeframe, start, end):
+            self.range_calls += 1
+            assert (symbol, timeframe) == ("XAUUSD", 1)
+            start_ts, end_ts = int(start.timestamp()), int(end.timestamp())
+            mask = (available["time"] >= start_ts) & (available["time"] <= end_ts)
+            return available[mask]
+
+        def shutdown(self):
+            self.closed = True
+
+    fake_mt5 = FakeMT5()
+    monkeypatch.setattr(route, "mt5", fake_mt5)
+    _, rates = route._read_gold_m1_history(len(available))
+
+    assert len(rates) == len(available)
+    assert rates["time"][0] == available["time"][0]
+    assert rates["time"][-1] == latest
+    assert fake_mt5.range_calls == 2
+    assert fake_mt5.closed
 
 
 def test_drive_reversal_variants_are_prespecified():

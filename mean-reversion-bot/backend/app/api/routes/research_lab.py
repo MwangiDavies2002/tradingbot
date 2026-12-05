@@ -28,9 +28,12 @@ import threading
 import time
 import traceback
 import uuid
-from datetime import datetime, timezone
+from dataclasses import fields
+from datetime import datetime, timedelta, timezone
 
 import numpy as np
+import pandas as pd
+import MetaTrader5 as mt5
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -42,11 +45,14 @@ from app.quant.lab import families as F
 from app.quant.lab import indicators as I
 from app.quant.lab import service as SVC
 from app.quant.lab.metadata import config_fingerprint, dataset_json, resolve_instrument
+from app.quant.gold_breakout_reversal import run_study as run_gold_breakout_reversal_study
+from app.quant.level_limit_gold import LevelLimitGold, LevelLimitGoldConfig
 
 router = APIRouter()
 
 _global_lock = threading.Lock()
 _running = False            # one lab run at a time (CPU + pandas bound)
+GOLD_MT5_DATASET_ID = "connected-mt5-xauusd-m1"
 
 
 # ── schemas ───────────────────────────────────────────────────────────────────
@@ -84,7 +90,247 @@ async def _lab_datasets(db: AsyncSession) -> list[dict]:
             "instrument_spec": resolve_instrument(ds.symbol).to_dict(),
         })
         out.append(desc)
+    # A virtual, read-only dataset: it cannot be mistaken for imported CSV
+    # history and is only usable by the dedicated connected-MT5 gold families.
+    out.insert(0, {"dataset_id": GOLD_MT5_DATASET_ID, "name": "Connected MT5 demo · XAUUSD M1",
+                   "symbol": "XAUUSD", "timeframe": 60, "timeframe_label": "M1",
+                   "row_count": 400000, "first_ts": "loaded when run starts", "last_ts": "latest completed bar",
+                   "provider": "connected MT5 demo", "price_type": "bid OHLC; ask-touch proxy for Level Limit model",
+                   "currency": "USD", "has_volume": True, "span_days": None,
+                   "warnings": ["Loaded fresh at run start. One-year studies require sufficient MT5 chart history; M1 bars are not tick replay."],
+                   "instrument_spec": resolve_instrument("XAUUSD").to_dict()})
     return out
+
+
+def _gold_descriptor() -> dict:
+    return {"dataset_id": GOLD_MT5_DATASET_ID, "name": "Connected MT5 demo · XAUUSD M1", "symbol": "XAUUSD",
+            "timeframe": 60, "timeframe_label": "M1", "row_count": 400000,
+            "provider": "connected MT5 demo", "price_type": "bid OHLC; ask-touch proxy for Level Limit model",
+            "has_volume": True, "span_days": None}
+
+
+def _json_safe(value):
+    if isinstance(value, float) and not np.isfinite(value): return None
+    if isinstance(value, dict): return {str(k): _json_safe(v) for k, v in value.items()}
+    if isinstance(value, list): return [_json_safe(v) for v in value]
+    return value
+
+
+def _execute_level_limit_gold(run: dict, release_lock: bool = True) -> None:
+    """Worker for the dedicated model; it only reads MT5 history and never trades."""
+    global _running
+    started = time.time()
+    try:
+        run.update(stage="loading completed XAUUSD M1 history from MT5")
+        _persist_status(run)
+        config = json.loads((SVC.run_dir(run["run_id"]) / "config.json").read_text(encoding="utf-8"))
+        if not mt5.initialize(): raise RuntimeError(f"MT5 initialization failed: {mt5.last_error()}")
+        try:
+            info = mt5.symbol_info("XAUUSD")
+            rates = mt5.copy_rates_from_pos("XAUUSD", mt5.TIMEFRAME_M1, 0, int(config["history_bars"]))
+            if info is None or rates is None or len(rates) < 10000: raise RuntimeError(f"XAUUSD M1 history unavailable: {mt5.last_error()}")
+        finally:
+            mt5.shutdown()
+        raw = pd.DataFrame(rates); raw["timestamp"] = pd.to_datetime(raw["time"], unit="s", utc=True); raw["volume"] = raw["tick_volume"].astype(float)
+        spread = raw["spread"].astype(float) * float(info.point)
+        m1 = pd.DataFrame({"timestamp": raw["timestamp"], "bid": raw["high"].astype(float), "ask": raw["low"].astype(float) + spread,
+                           "high": raw["high"].astype(float), "low": raw["low"].astype(float)})
+        bars = (raw.set_index("timestamp").resample("15min", label="right", closed="right")
+                .agg(open=("open", "first"), high=("high", "max"), low=("low", "min"), close=("close", "last"), volume=("volume", "sum")).dropna().reset_index())
+        allowed = {f.name for f in fields(LevelLimitGoldConfig)}
+        cfg = LevelLimitGoldConfig(**{k: v for k, v in config.items() if k in allowed and k != "spread"}, spread=float(spread.median()))
+        run.update(stage="evaluating causal level-limit rules")
+        _persist_status(run)
+        log = LevelLimitGold(cfg).run(bars, m1)
+        outcomes = log["outcome"].value_counts().to_dict() if not log.empty else {}
+        realized = log[log["outcome"] == "tp"] if not log.empty else log
+        pnl = float(realized["outcome_usd"].sum()) if not realized.empty else 0.0
+        tp = int(len(realized)); total = int(len(log))
+        results = {"meta": {"family": "level_limit_gold", "family_label": "Gold Level Limit (MT5 paper model)", "engine_version": "level-limit-gold-1", "experiment_name": config.get("name"), "created_at": datetime.now(timezone.utc).isoformat(), "mode": "paper", "data": {"source": "connected MT5 demo completed M1 bars", "m1_bars": len(raw), "signal_bars": len(bars), "first_ts": str(bars.timestamp.iloc[0]), "last_ts": str(bars.timestamp.iloc[-1])}, "limitations": ["M1 bar/spread touch proxy; not tick replay.", "Research only; no order was transmitted."]},
+                   "dataset": {"name": "Connected MT5 demo · XAUUSD M1", "symbol": "XAUUSD", "provider": "connected MT5 demo", "price_type": "bid OHLC + recorded-spread ask-touch proxy", "unique_bars": len(raw), "fingerprint": None},
+                   "config": config, "comparison_table": [{"experiment": "Level Limit Gold paper scenario", "key": "default", "variant": "default", "independent_events_all": total, "independent_events_oos": None, "oos_expectancy_R": (pnl / cfg.nominal_risk_usd / tp) if tp else None, "oos_pf": None, "oos_max_dd_R": None, "oos_n": tp, "cost_sensitivity_R": None, "evidence_quality": "descriptive paper-model run; no OOS split"}],
+                   "answers": {"orders_logged": total, "outcomes": outcomes, "take_profit_exits": tp, "realized_pnl_usd": pnl, "configuration_fingerprint": cfg.fingerprint()},
+                   "verdict": {"outcome": "insufficient_evidence", "rationale": "Descriptive paper-model run. Tick-level fills and an OOS design are required before inference."},
+                   "methodology": {"fill_model": "completed M1 bar high/low touch with recorded point spread", "entry_timing": "completed M15 signal bars", "orders": "paper only; no broker order API is called"}, "trades": _json_safe(log.to_dict(orient="records"))}
+        SVC.persist_run_results(run["run_id"], results)
+        (SVC.run_dir(run["run_id"]) / "report.md").write_text(SVC.write_report_md(results), encoding="utf-8")
+        run.update(status="done", stage=None, duration_s=round(time.time()-started, 1), deterministic=True,
+                   result_sha256=SVC._sha256_file(SVC.run_dir(run["run_id"]) / "results.json"), comparison_table=results["comparison_table"], answers=results["answers"], verdict=results["verdict"], events_n=total)
+    except Exception as exc:
+        run.update(status="failed", stage=None, error=f"{type(exc).__name__}: {exc}", traceback=traceback.format_exc()[-4000:], duration_s=round(time.time()-started, 1))
+    finally:
+        _persist_status(run)
+        if release_lock:
+            with _global_lock: _running = False
+
+
+def _read_gold_m1_history(history_bars: int):
+    """Read bounded date chunks so a year's history need not fit one MT5 request."""
+    if not mt5.initialize():
+        raise RuntimeError(f"MT5 initialization failed: {mt5.last_error()}")
+    try:
+        info = mt5.symbol_info("XAUUSD")
+        latest = mt5.copy_rates_from_pos("XAUUSD", mt5.TIMEFRAME_M1, 1, 1)
+        if info is None or latest is None or len(latest) != 1:
+            raise RuntimeError(f"XAUUSD M1 history is unavailable: {mt5.last_error()}")
+
+        cursor = int(latest[0]["time"])
+        pages = []
+        count = 0
+        while count < history_bars:
+            page_end = datetime.fromtimestamp(cursor, timezone.utc)
+            page_start = page_end - timedelta(days=45)
+            page = mt5.copy_rates_range("XAUUSD", mt5.TIMEFRAME_M1, page_start, page_end)
+            if page is None:
+                raise RuntimeError(f"MT5 history request failed: {mt5.last_error()}")
+            if not len(page):
+                break
+            page = page[page["time"] <= cursor]
+            if pages:
+                previous_oldest = int(pages[-1][0]["time"])
+                page = page[page["time"] < previous_oldest]
+            if not len(page):
+                break
+            remaining = history_bars - count
+            if len(page) > remaining:
+                page = page[-remaining:]
+            pages.append(page)
+            count += len(page)
+            cursor = int(page[0]["time"]) - 60
+
+        if count < history_bars:
+            terminal = mt5.terminal_info()
+            max_bars = getattr(terminal, "maxbars", "unknown")
+            oldest = (datetime.fromtimestamp(int(pages[-1][0]["time"]), timezone.utc).isoformat()
+                      if pages else "unavailable")
+            raise RuntimeError(
+                f"Requested {history_bars:,} XAUUSD M1 bars but MT5 supplied {count:,}; "
+                f"oldest available is {oldest} (Max bars in chart: {max_bars}). "
+                "Increase MT5 Tools > Options > Charts > Max bars in chart, restart MT5, "
+                "and allow the broker to load older history."
+            )
+
+        rates = np.concatenate(list(reversed(pages)))
+        rates = rates[np.argsort(rates["time"])]
+        _, unique = np.unique(rates["time"], return_index=True)
+        rates = rates[np.sort(unique)]
+        if len(rates) < history_bars:
+            raise RuntimeError(
+                f"MT5 returned only {len(rates):,} unique bars after removing duplicate timestamps; "
+                f"{history_bars:,} were requested."
+            )
+        return info, rates[-history_bars:]
+    finally:
+        mt5.shutdown()
+
+
+def _execute_gold_breakout_reversal(run: dict) -> None:
+    """Run the read-only gold breakout/reversal event study."""
+    global _running
+    started = time.time()
+    try:
+        run.update(stage="loading completed XAUUSD M1 history from MT5")
+        _persist_status(run)
+        config = json.loads((SVC.run_dir(run["run_id"]) / "config.json").read_text(encoding="utf-8"))
+        _, rates = _read_gold_m1_history(int(config["history_bars"]))
+
+        raw = pd.DataFrame(rates)
+        raw["timestamp"] = pd.to_datetime(raw["time"], unit="s", utc=True)
+        raw["volume"] = raw["tick_volume"].astype(float)
+        bars = raw.rename(columns={"open": "open", "high": "high", "low": "low", "close": "close"})
+        first_ts, last_ts = bars["timestamp"].iloc[0], bars["timestamp"].iloc[-1]
+        span_days = (last_ts - first_ts).total_seconds() / 86400
+        if span_days < 365:
+            raise RuntimeError(
+                f"MT5 supplied {span_days:.1f} calendar days, not the requested one-year sample. "
+                "Increase MT5 chart history and rerun after older bars are available."
+            )
+
+        run.update(stage="measuring level breakouts and 24-hour reversals")
+        _persist_status(run)
+        analysis = run_gold_breakout_reversal_study(
+            bars,
+            pip_size_usd=float(config["pip_size_usd"]),
+            max_breakout_pips=int(config["max_breakout_pips"]),
+            reversal_pips=int(config["reversal_pips"]),
+            horizon_hours=int(config["horizon_hours"]),
+        )
+        summary = analysis["summary"]
+        results = {
+            "meta": {
+                "family": "gold_breakout_reversal",
+                "family_label": "Gold Breakout / 1,000-Pip Reversal Event Study",
+                "engine_version": "gold-breakout-reversal-1",
+                "experiment_name": config.get("name"),
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "mode": "descriptive_event_study",
+                "data": {
+                    "source": "connected MT5 demo completed M1 bars",
+                    "m1_bars": len(raw),
+                    "first_ts": first_ts.isoformat(),
+                    "last_ts": last_ts.isoformat(),
+                    "calendar_days": round(span_days, 2),
+                },
+                "limitations": analysis["limitations"],
+            },
+            "dataset": {
+                "name": "Connected MT5 demo · XAUUSD M1",
+                "symbol": "XAUUSD",
+                "provider": "connected MT5 demo",
+                "price_type": "bid OHLC",
+                "unique_bars": len(raw),
+                "fingerprint": None,
+            },
+            "config": config,
+            "comparison_table": [{
+                "experiment": config.get("name", "Gold breakout/reversal"),
+                "key": "breakout_reversal",
+                "variant": "all prior-level breakouts",
+                "independent_events_all": summary["breakout_events"],
+                "independent_events_oos": None,
+                "oos_expectancy_R": None,
+                "oos_pf": None,
+                "oos_max_dd_R": None,
+                "cost_sensitivity_R": None,
+                "all_expectancy_R": None,
+                "evidence_quality": "descriptive M1 event study; overlapping levels; no execution model",
+            }],
+            "answers": {
+                "summary": summary,
+                "definitions": analysis["definitions"],
+            },
+            "verdict": {
+                "outcome": "insufficient_evidence",
+                "rationale": "This event study estimates historical price-move frequency only; it does not establish executable strategy profitability.",
+            },
+            "methodology": analysis["definitions"],
+            "events": analysis["events"],
+            "limitations": analysis["limitations"],
+        }
+        SVC.persist_run_results(run["run_id"], results)
+        report = SVC.write_report_md(results)
+        report += "\n\n## Event-study results\n\n```json\n"
+        report += json.dumps(summary, indent=2, allow_nan=False)
+        report += "\n```\n"
+        (SVC.run_dir(run["run_id"]) / "report.md").write_text(report, encoding="utf-8")
+        run.update(
+            status="done", stage=None, duration_s=round(time.time() - started, 1),
+            deterministic=True,
+            result_sha256=SVC._sha256_file(SVC.run_dir(run["run_id"]) / "results.json"),
+            comparison_table=results["comparison_table"], answers=results["answers"],
+            verdict=results["verdict"], events_n=summary["breakout_events"],
+        )
+    except Exception as exc:
+        run.update(
+            status="failed", stage=None,
+            error=f"{type(exc).__name__}: {exc}",
+            traceback=traceback.format_exc()[-4000:],
+            duration_s=round(time.time() - started, 1),
+        )
+    finally:
+        _persist_status(run)
+        with _global_lock:
+            _running = False
 
 
 async def _probe_volume(db: AsyncSession, symbol: str, timeframe: int) -> bool:
@@ -150,6 +396,11 @@ async def get_indicators():
 
 @router.post("/validate")
 async def validate(body: ValidateRequest, db: AsyncSession = Depends(get_db)):
+    if body.dataset_id == GOLD_MT5_DATASET_ID:
+        try:
+            return SVC.validate_config(SVC.normalize_config(body.config), _gold_descriptor(), 60)
+        except ValueError as e:
+            raise HTTPException(422, str(e))
     ds = await db.get(CsvDataset, body.dataset_id)
     if not ds:
         raise HTTPException(404, "Dataset not found")
@@ -230,6 +481,28 @@ async def start_run(body: RunRequest, db: AsyncSession = Depends(get_db)):
 
     try:
         config = SVC.normalize_config(body.config)
+        # Dedicated connected-MT5 Gold scenario.  It has no database-backed
+        # dataset; the worker reads completed bars only after the user starts it.
+        if GOLD_MT5_DATASET_ID in dataset_ids:
+            if len(dataset_ids) != 1 or config.get("family") not in {"level_limit_gold", "gold_breakout_reversal"}:
+                raise HTTPException(422, "Connected MT5 XAUUSD M1 is available only for the dedicated gold research families and cannot be batched")
+            desc = _gold_descriptor()
+            verdict = SVC.validate_config(config, desc, 60)
+            if not verdict["ready"]: raise HTTPException(422, verdict)
+            fp = config_fingerprint(SVC.fingerprintable_view(config))
+            family = config["family"]
+            run_prefix = "lab_XAUUSD_breakout_reversal" if family == "gold_breakout_reversal" else "lab_XAUUSD_level_limit"
+            run_id = f"{run_prefix}_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+            run = {"run_id": run_id, "status": "running", "stage": "queued", "family": family,
+                   "family_label": F.get_family(family)["label"], "engine": family,
+                   "created_at": datetime.now(timezone.utc).isoformat(), "symbol": "XAUUSD", "dataset_id": GOLD_MT5_DATASET_ID,
+                   "dataset_name": desc["name"], "row_count": int(config["history_bars"]), "config": config, "config_fingerprint": fp,
+                   "code_version": SVC.code_version(), "determinism_check": False,
+                   "data_integrity": {"notes": ["Loaded at run start from connected MT5 terminal"]}}
+            SVC.persist_run_pre(run); run.pop("config", None); _persist_status(run)
+            worker = _execute_gold_breakout_reversal if family == "gold_breakout_reversal" else _execute_level_limit_gold
+            threading.Thread(target=worker, args=(run,), name=f"gold-research-{run_id}", daemon=True).start()
+            return {"runs": [run], "rejected": [], "batch_group": None}
         prepared: list[dict] = []
         rejected: list[dict] = []
 
