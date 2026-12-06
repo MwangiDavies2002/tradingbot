@@ -636,7 +636,7 @@ function LegacyStudiesLab() {
 type LabMode = 'legacy' | 'general'
 
 export default function Experiments() {
-  const [mode, setMode] = useState<LabMode>('legacy')
+  const [mode, setMode] = useState<LabMode>('general')
   const tabCls = (active: boolean) =>
     `px-4 py-2 rounded-t-lg text-sm border-b-2 transition-colors ${active
       ? 'border-cyan-400 text-cyan-300 font-semibold'
@@ -648,7 +648,7 @@ export default function Experiments() {
           Frozen legacy studies (ORB · TSM · Intraday)
         </button>
         <button className={tabCls(mode === 'general')} onClick={() => setMode('general')}>
-          General research lab (any dataset · any family)
+          General research lab (gold study · any dataset/family)
         </button>
       </div>
       {mode === 'general' ? <LabBuilder /> : <LegacyStudiesLab />}

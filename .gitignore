@@ -13,3 +13,4 @@
 **/playwright-report/
 **/data/*.db
 **/data/*.db-*
+**/data/bench/lab/datasets/

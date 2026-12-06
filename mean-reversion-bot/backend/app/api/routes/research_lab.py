@@ -24,17 +24,22 @@ predeclared families' convention; historical runs stay accessible forever.
 from __future__ import annotations
 
 import json
+import gzip
 import threading
 import time
 import traceback
 import uuid
 from dataclasses import fields
 from datetime import datetime, timedelta, timezone
+from functools import lru_cache
+from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import MetaTrader5 as mt5
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -46,6 +51,11 @@ from app.quant.lab import indicators as I
 from app.quant.lab import service as SVC
 from app.quant.lab.metadata import config_fingerprint, dataset_json, resolve_instrument
 from app.quant.gold_breakout_reversal import run_study as run_gold_breakout_reversal_study
+from app.quant.gold_liquidity_comparison import run_comparison as run_gold_liquidity_comparison
+from app.quant.gold_liquidity_comparison import build_report as build_gold_liquidity_report
+from app.quant.gold_liquidity_trading_v3 import run_study as run_gold_liquidity_trading_v3
+from app.quant.gold_liquidity_trading_v3 import build_report as build_gold_liquidity_trading_v3_report
+from app.quant import gold_market_data as GOLD_DATA
 from app.quant.level_limit_gold import LevelLimitGold, LevelLimitGoldConfig
 
 router = APIRouter()
@@ -53,6 +63,24 @@ router = APIRouter()
 _global_lock = threading.Lock()
 _running = False            # one lab run at a time (CPU + pandas bound)
 GOLD_MT5_DATASET_ID = "connected-mt5-xauusd-m1"
+GOLD_CACHE_PATH = GOLD_DATA.CACHE_PATH
+
+
+@lru_cache(maxsize=64)
+def _payload_hash_matches(path: str, expected_hash: str, size: int, modified_ns: int) -> bool:
+    source = Path(path)
+    stat = source.stat()
+    if stat.st_size != size or stat.st_mtime_ns != modified_ns:
+        return False
+    return SVC._sha256_file(source) == expected_hash
+
+
+def _verify_payload_integrity(path: Path, expected_hash: str | None) -> None:
+    if not expected_hash:
+        return
+    stat = path.stat()
+    if not _payload_hash_matches(str(path.resolve()), expected_hash, stat.st_size, stat.st_mtime_ns):
+        raise HTTPException(500, "Stored records failed their SHA-256 integrity check")
 
 
 # ── schemas ───────────────────────────────────────────────────────────────────
@@ -82,34 +110,60 @@ async def _lab_datasets(db: AsyncSession) -> list[dict]:
     result = await db.execute(select(CsvDataset).order_by(CsvDataset.created_at.desc()))
     rows = result.scalars().all()
     out = []
+    volume_by_series: dict[tuple[str, int], bool] = {}
     for ds in rows:
-        has_volume = await _probe_volume(db, ds.symbol, ds.timeframe)
+        series_key = (ds.symbol, ds.timeframe)
+        if series_key not in volume_by_series:
+            volume_by_series[series_key] = await _probe_volume(db, ds.symbol, ds.timeframe)
+        has_volume = volume_by_series[series_key]
         desc = dataset_json(ds, extra={
             "has_volume": has_volume,
             "span_days": _span_days(ds),
             "instrument_spec": resolve_instrument(ds.symbol).to_dict(),
         })
         out.append(desc)
-    # A virtual, read-only dataset: it cannot be mistaken for imported CSV
-    # history and is only usable by the dedicated connected-MT5 gold families.
-    out.insert(0, {"dataset_id": GOLD_MT5_DATASET_ID, "name": "Connected MT5 demo · XAUUSD M1",
+    cache = GOLD_DATA.read_cache_metadata(GOLD_CACHE_PATH)
+    if cache:
+        first_ts = datetime.fromtimestamp(cache["first_time"], timezone.utc).isoformat()
+        last_ts = datetime.fromtimestamp(cache["last_time"], timezone.utc).isoformat()
+        row_count = int(cache["row_count"])
+        span_days = round((cache["last_time"] - cache["first_time"]) / 86400, 2)
+        name = "Stored XAUUSD M1 · MT5 local cache"
+        warning = (
+            f"{row_count:,} bars are stored locally ({span_days} calendar days; "
+            "reused when they cover the requested history). The cache does not auto-refresh."
+        )
+    else:
+        first_ts, last_ts, row_count, span_days = None, None, 0, None
+        name = "XAUUSD M1 · MT5 (saved locally after first load)"
+        warning = "No local gold history is cached yet. A successful MT5 history load is saved for later runs."
+    out.insert(0, {"dataset_id": GOLD_MT5_DATASET_ID, "name": name,
                    "symbol": "XAUUSD", "timeframe": 60, "timeframe_label": "M1",
-                   "row_count": 400000, "first_ts": "loaded when run starts", "last_ts": "latest completed bar",
-                   "provider": "connected MT5 demo", "price_type": "bid OHLC; ask-touch proxy for Level Limit model",
-                   "currency": "USD", "has_volume": True, "span_days": None,
-                   "warnings": ["Loaded fresh at run start. One-year studies require sufficient MT5 chart history; M1 bars are not tick replay."],
+                   "row_count": row_count, "first_ts": first_ts, "last_ts": last_ts,
+                   "provider": "connected MT5 demo + persistent local cache",
+                   "price_type": "bid OHLC; ask-touch proxy for Level Limit model",
+                   "currency": "USD", "has_volume": True, "span_days": span_days,
+                   "warnings": [warning, "One-year studies require at least 365 calendar days; M1 bars are not tick replay."],
                    "instrument_spec": resolve_instrument("XAUUSD").to_dict()})
     return out
 
 
 def _gold_descriptor() -> dict:
-    return {"dataset_id": GOLD_MT5_DATASET_ID, "name": "Connected MT5 demo · XAUUSD M1", "symbol": "XAUUSD",
-            "timeframe": 60, "timeframe_label": "M1", "row_count": 400000,
-            "provider": "connected MT5 demo", "price_type": "bid OHLC; ask-touch proxy for Level Limit model",
-            "has_volume": True, "span_days": None}
+    cache = GOLD_DATA.read_cache_metadata(GOLD_CACHE_PATH)
+    row_count = int(cache["row_count"]) if cache else 0
+    span_days = round((cache["last_time"] - cache["first_time"]) / 86400, 2) if cache else None
+    return {"dataset_id": GOLD_MT5_DATASET_ID,
+            "name": "Stored XAUUSD M1 · MT5 local cache" if cache else "XAUUSD M1 · MT5 local cache",
+            "symbol": "XAUUSD", "timeframe": 60, "timeframe_label": "M1",
+            "row_count": row_count,
+            "provider": "connected MT5 demo + persistent local cache",
+            "price_type": "bid OHLC; ask-touch proxy for Level Limit model",
+            "has_volume": True, "span_days": span_days}
 
 
 def _json_safe(value):
+    if isinstance(value, np.generic): return _json_safe(value.item())
+    if isinstance(value, np.ndarray): return _json_safe(value.tolist())
     if isinstance(value, float) and not np.isfinite(value): return None
     if isinstance(value, dict): return {str(k): _json_safe(v) for k, v in value.items()}
     if isinstance(value, list): return [_json_safe(v) for v in value]
@@ -121,16 +175,10 @@ def _execute_level_limit_gold(run: dict, release_lock: bool = True) -> None:
     global _running
     started = time.time()
     try:
-        run.update(stage="loading completed XAUUSD M1 history from MT5")
+        run.update(stage="loading cached XAUUSD M1 history or updating it from MT5")
         _persist_status(run)
         config = json.loads((SVC.run_dir(run["run_id"]) / "config.json").read_text(encoding="utf-8"))
-        if not mt5.initialize(): raise RuntimeError(f"MT5 initialization failed: {mt5.last_error()}")
-        try:
-            info = mt5.symbol_info("XAUUSD")
-            rates = mt5.copy_rates_from_pos("XAUUSD", mt5.TIMEFRAME_M1, 0, int(config["history_bars"]))
-            if info is None or rates is None or len(rates) < 10000: raise RuntimeError(f"XAUUSD M1 history unavailable: {mt5.last_error()}")
-        finally:
-            mt5.shutdown()
+        info, rates = _read_gold_m1_history(int(config["history_bars"]))
         raw = pd.DataFrame(rates); raw["timestamp"] = pd.to_datetime(raw["time"], unit="s", utc=True); raw["volume"] = raw["tick_volume"].astype(float)
         spread = raw["spread"].astype(float) * float(info.point)
         m1 = pd.DataFrame({"timestamp": raw["timestamp"], "bid": raw["high"].astype(float), "ask": raw["low"].astype(float) + spread,
@@ -146,8 +194,9 @@ def _execute_level_limit_gold(run: dict, release_lock: bool = True) -> None:
         realized = log[log["outcome"] == "tp"] if not log.empty else log
         pnl = float(realized["outcome_usd"].sum()) if not realized.empty else 0.0
         tp = int(len(realized)); total = int(len(log))
-        results = {"meta": {"family": "level_limit_gold", "family_label": "Gold Level Limit (MT5 paper model)", "engine_version": "level-limit-gold-1", "experiment_name": config.get("name"), "created_at": datetime.now(timezone.utc).isoformat(), "mode": "paper", "data": {"source": "connected MT5 demo completed M1 bars", "m1_bars": len(raw), "signal_bars": len(bars), "first_ts": str(bars.timestamp.iloc[0]), "last_ts": str(bars.timestamp.iloc[-1])}, "limitations": ["M1 bar/spread touch proxy; not tick replay.", "Research only; no order was transmitted."]},
-                   "dataset": {"name": "Connected MT5 demo · XAUUSD M1", "symbol": "XAUUSD", "provider": "connected MT5 demo", "price_type": "bid OHLC + recorded-spread ask-touch proxy", "unique_bars": len(raw), "fingerprint": None},
+        cache_meta = GOLD_DATA.read_cache_metadata(GOLD_CACHE_PATH)
+        results = {"meta": {"family": "level_limit_gold", "family_label": "Gold Level Limit (MT5 paper model)", "engine_version": "level-limit-gold-1", "experiment_name": config.get("name"), "created_at": datetime.now(timezone.utc).isoformat(), "mode": "paper", "data": {"source": "persistent local XAUUSD M1 cache (updated from MT5 when needed)", "m1_bars": len(raw), "signal_bars": len(bars), "first_ts": str(bars.timestamp.iloc[0]), "last_ts": str(bars.timestamp.iloc[-1])}, "limitations": ["M1 bar/spread touch proxy; not tick replay.", "Research only; no order was transmitted."]},
+                   "dataset": {"name": "Stored XAUUSD M1 · MT5 local cache", "symbol": "XAUUSD", "provider": "connected MT5 demo + persistent local cache", "price_type": "bid OHLC + recorded-spread ask-touch proxy", "unique_bars": len(raw), "fingerprint": cache_meta["sha256"] if cache_meta else None},
                    "config": config, "comparison_table": [{"experiment": "Level Limit Gold paper scenario", "key": "default", "variant": "default", "independent_events_all": total, "independent_events_oos": None, "oos_expectancy_R": (pnl / cfg.nominal_risk_usd / tp) if tp else None, "oos_pf": None, "oos_max_dd_R": None, "oos_n": tp, "cost_sensitivity_R": None, "evidence_quality": "descriptive paper-model run; no OOS split"}],
                    "answers": {"orders_logged": total, "outcomes": outcomes, "take_profit_exits": tp, "realized_pnl_usd": pnl, "configuration_fingerprint": cfg.fingerprint()},
                    "verdict": {"outcome": "insufficient_evidence", "rationale": "Descriptive paper-model run. Tick-level fills and an OOS design are required before inference."},
@@ -165,9 +214,18 @@ def _execute_level_limit_gold(run: dict, release_lock: bool = True) -> None:
 
 
 def _read_gold_m1_history(history_bars: int):
-    """Read bounded date chunks so a year's history need not fit one MT5 request."""
+    """Reuse the persistent cache, fetching and merging MT5 history only as needed."""
+    cached = GOLD_DATA.load_cached_rates(GOLD_CACHE_PATH)
+    if cached and len(cached[0]) >= history_bars:
+        rates, metadata = cached
+        return SimpleNamespace(point=float(metadata["point"])), rates[-history_bars:]
+
     if not mt5.initialize():
-        raise RuntimeError(f"MT5 initialization failed: {mt5.last_error()}")
+        cached_count = len(cached[0]) if cached else 0
+        raise RuntimeError(
+            f"MT5 initialization failed: {mt5.last_error()}. "
+            f"The local cache has {cached_count:,} bars; {history_bars:,} are required."
+        )
     try:
         info = mt5.symbol_info("XAUUSD")
         latest = mt5.copy_rates_from_pos("XAUUSD", mt5.TIMEFRAME_M1, 1, 1)
@@ -198,30 +256,39 @@ def _read_gold_m1_history(history_bars: int):
             count += len(page)
             cursor = int(page[0]["time"]) - 60
 
-        if count < history_bars:
-            terminal = mt5.terminal_info()
-            max_bars = getattr(terminal, "maxbars", "unknown")
-            oldest = (datetime.fromtimestamp(int(pages[-1][0]["time"]), timezone.utc).isoformat()
-                      if pages else "unavailable")
-            raise RuntimeError(
-                f"Requested {history_bars:,} XAUUSD M1 bars but MT5 supplied {count:,}; "
-                f"oldest available is {oldest} (Max bars in chart: {max_bars}). "
-                "Increase MT5 Tools > Options > Charts > Max bars in chart, restart MT5, "
-                "and allow the broker to load older history."
-            )
-
-        rates = np.concatenate(list(reversed(pages)))
-        rates = rates[np.argsort(rates["time"])]
-        _, unique = np.unique(rates["time"], return_index=True)
-        rates = rates[np.sort(unique)]
-        if len(rates) < history_bars:
-            raise RuntimeError(
-                f"MT5 returned only {len(rates):,} unique bars after removing duplicate timestamps; "
-                f"{history_bars:,} were requested."
-            )
-        return info, rates[-history_bars:]
+        terminal = mt5.terminal_info()
+        max_bars = getattr(terminal, "maxbars", "unknown")
     finally:
         mt5.shutdown()
+
+    if pages:
+        fetched = np.concatenate(list(reversed(pages)))
+        fetched = fetched[np.argsort(fetched["time"])]
+        _, unique = np.unique(fetched["time"], return_index=True)
+        fetched = fetched[np.sort(unique)]
+        rates, metadata = GOLD_DATA.store_rates(
+            fetched,
+            point=float(info.point),
+            path=GOLD_CACHE_PATH,
+        )
+    elif cached:
+        rates, metadata = cached
+    else:
+        rates = np.empty(0)
+        metadata = None
+
+    if len(rates) < history_bars:
+        cached_count = len(rates)
+        oldest = (datetime.fromtimestamp(int(rates[0]["time"]), timezone.utc).isoformat()
+                  if cached_count else "unavailable")
+        raise RuntimeError(
+            f"Requested {history_bars:,} XAUUSD M1 bars but only {cached_count:,} unique bars "
+            f"are available locally and from MT5; oldest available is {oldest} "
+            f"(Max bars in chart: {max_bars}). The available bars have been saved locally. "
+            "Increase MT5 Tools > Options > Charts > Max bars in chart, restart MT5, "
+            "and allow the broker to load older history."
+        )
+    return SimpleNamespace(point=float(metadata["point"])), rates[-history_bars:]
 
 
 def _execute_gold_breakout_reversal(run: dict) -> None:
@@ -229,7 +296,7 @@ def _execute_gold_breakout_reversal(run: dict) -> None:
     global _running
     started = time.time()
     try:
-        run.update(stage="loading completed XAUUSD M1 history from MT5")
+        run.update(stage="loading cached XAUUSD M1 history or updating it from MT5")
         _persist_status(run)
         config = json.loads((SVC.run_dir(run["run_id"]) / "config.json").read_text(encoding="utf-8"))
         _, rates = _read_gold_m1_history(int(config["history_bars"]))
@@ -265,7 +332,7 @@ def _execute_gold_breakout_reversal(run: dict) -> None:
                 "created_at": datetime.now(timezone.utc).isoformat(),
                 "mode": "descriptive_event_study",
                 "data": {
-                    "source": "connected MT5 demo completed M1 bars",
+                    "source": "persistent local XAUUSD M1 cache (updated from MT5 when needed)",
                     "m1_bars": len(raw),
                     "first_ts": first_ts.isoformat(),
                     "last_ts": last_ts.isoformat(),
@@ -279,7 +346,7 @@ def _execute_gold_breakout_reversal(run: dict) -> None:
                 "provider": "connected MT5 demo",
                 "price_type": "bid OHLC",
                 "unique_bars": len(raw),
-                "fingerprint": None,
+                "fingerprint": GOLD_DATA.read_cache_metadata(GOLD_CACHE_PATH)["sha256"],
             },
             "config": config,
             "comparison_table": [{
@@ -325,6 +392,378 @@ def _execute_gold_breakout_reversal(run: dict) -> None:
             status="failed", stage=None,
             error=f"{type(exc).__name__}: {exc}",
             traceback=traceback.format_exc()[-4000:],
+            duration_s=round(time.time() - started, 1),
+        )
+    finally:
+        _persist_status(run)
+        with _global_lock:
+            _running = False
+
+
+def _execute_gold_liquidity_comparison(run: dict) -> None:
+    """Run the six-category XAUUSD liquidity comparison in the existing Lab store."""
+    global _running
+    started = time.time()
+    run_dir = SVC.run_dir(run["run_id"])
+    execution_log = run_dir / "execution.log"
+
+    def log(message: str) -> None:
+        with execution_log.open("a", encoding="utf-8") as handle:
+            handle.write(f"{datetime.now(timezone.utc).isoformat()} {message}\n")
+
+    try:
+        run.update(stage="loading cached XAUUSD M1 history or updating it from MT5")
+        _persist_status(run)
+        log("Started; loading cached XAUUSD M1 history or updating it from MT5.")
+        config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
+        _, rates = _read_gold_m1_history(int(config["history_bars"]))
+
+        raw = pd.DataFrame(rates)
+        raw["timestamp"] = pd.to_datetime(raw["time"], unit="s", utc=True)
+        raw["volume"] = raw["tick_volume"].astype(float)
+        bars = raw.loc[:, ["timestamp", "open", "high", "low", "close", "volume"]].copy()
+        first_ts, last_ts = bars["timestamp"].iloc[0], bars["timestamp"].iloc[-1]
+        span_days = (last_ts - first_ts).total_seconds() / 86400
+        if span_days < 365:
+            raise RuntimeError(
+                f"MT5 supplied {span_days:.1f} calendar days, not the requested one-year sample. "
+                "Increase MT5 chart history and rerun after older bars are available."
+            )
+        cache_metadata = GOLD_DATA.read_cache_metadata(GOLD_CACHE_PATH)
+        run.update(stage="classifying causal liquidity levels and measuring reversals",
+                   row_count=len(raw))
+        _persist_status(run)
+        log(f"Loaded {len(raw)} M1 bars from {first_ts.isoformat()} through {last_ts.isoformat()} ({span_days:.2f} days).")
+        analysis = run_gold_liquidity_comparison(bars, config=config)
+        completed_at = datetime.now(timezone.utc).isoformat()
+        report_location = f"data/bench/lab/runs/{run['run_id']}/report.md"
+        results_location = f"data/bench/lab/runs/{run['run_id']}/results.json"
+        charts_location = f"data/bench/lab/runs/{run['run_id']}/charts.json"
+        log_location = f"data/bench/lab/runs/{run['run_id']}/execution.log"
+        result_categories = analysis["categories"]
+        results = {
+            "meta": {
+                "experiment_id": run["run_id"],
+                "experiment_name": config.get("name"),
+                "family": "gold_liquidity_comparison",
+                "family_label": F.get_family("gold_liquidity_comparison")["label"],
+                "engine_version": "gold-liquidity-comparison-1",
+                "status": "done",
+                "started_at": run["created_at"],
+                "completed_at": completed_at,
+                "created_at": run["created_at"],
+                "mode": "descriptive_event_study",
+                "report_location": report_location,
+                "results_location": results_location,
+                "charts_location": charts_location,
+                "execution_log_location": log_location,
+                "data": {
+                    "source": "persistent local XAUUSD M1 cache (updated from connected MT5 when needed)",
+                    "cache_path": str(GOLD_CACHE_PATH.relative_to(SVC.BACKEND_ROOT)),
+                    "cache_sha256": cache_metadata["sha256"],
+                    "m1_bars": len(raw),
+                    "first_ts": first_ts.isoformat(),
+                    "last_ts": last_ts.isoformat(),
+                    "calendar_days": round(span_days, 2),
+                    "duplicate_timestamps": int(raw["timestamp"].duplicated().sum()),
+                    "invalid_ohlc_rows": 0,
+                    "volume_source": "MT5 tick_volume",
+                },
+            },
+            "dataset": {
+                "dataset_id": GOLD_MT5_DATASET_ID,
+                "name": "Connected MT5 demo · XAUUSD M1",
+                "symbol": "XAUUSD",
+                "timeframe": 60,
+                "provider": "connected MT5 demo / persistent local cache",
+                "price_type": "bid OHLC",
+                "unique_bars": len(raw),
+                "fingerprint": cache_metadata["sha256"],
+                "first_ts": first_ts.isoformat(),
+                "last_ts": last_ts.isoformat(),
+                "calendar_days": round(span_days, 2),
+                "cache_path": str(GOLD_CACHE_PATH.relative_to(SVC.BACKEND_ROOT)),
+            },
+            "config": config,
+            "summary": analysis["summary"],
+            "categories": result_categories,
+            "comparisons_vs_control": analysis["comparisons_vs_control"],
+            "out_of_sample": analysis["out_of_sample"],
+            "sensitivity": analysis["sensitivity"],
+            "market_regimes": analysis["market_regimes"],
+            "statistics": analysis["statistics"],
+            "charts": analysis["charts"],
+            "definitions": analysis["definitions"],
+            "limitations": analysis["limitations"],
+            "events": analysis["events"],
+            "comparison_table": [
+                {
+                    "key": key,
+                    "experiment": result_categories[key]["label"],
+                    "variant": "event-frequency",
+                    "multiplier": None,
+                    "independent_events_all": result_categories[key]["observed_breakouts"],
+                    "independent_events_oos": analysis["out_of_sample"]["out_of_sample"][key]["observed_breakouts"],
+                    "oos_expectancy_R": None,
+                    "oos_pf": None,
+                    "oos_max_dd_R": None,
+                    "oos_n": analysis["out_of_sample"]["out_of_sample"][key]["observed_breakouts"],
+                    "oos_p": None,
+                    "cost_sensitivity_R": None,
+                    "all_expectancy_R": None,
+                    "evidence_quality": "descriptive event-frequency comparison; no execution model",
+                }
+                for key in result_categories
+            ],
+            "answers": {
+                "summary": analysis["summary"],
+                "categories": result_categories,
+                "comparisons_vs_control": analysis["comparisons_vs_control"],
+                "out_of_sample": analysis["out_of_sample"],
+                "sensitivity": analysis["sensitivity"],
+                "market_regimes": analysis["market_regimes"],
+                "statistics": analysis["statistics"],
+            },
+            "verdict": {
+                "outcome": "insufficient_evidence",
+                "rationale": "This event study estimates historical reversal frequency, not executable strategy profitability. Liquidity information is only supported if the time-block uncertainty and untouched chronological results agree.",
+            },
+        }
+        results = _json_safe(results)
+        event_rows = results.pop("events")
+        event_path = run_dir / "events.jsonl.gz"
+        with gzip.open(event_path, "wt", encoding="utf-8", compresslevel=6) as handle:
+            for event in event_rows:
+                handle.write(json.dumps(event, separators=(",", ":"), allow_nan=False) + "\n")
+        events_location = f"data/bench/lab/runs/{run['run_id']}/events.jsonl.gz"
+        events_sha256 = SVC._sha256_file(event_path)
+        results["meta"]["events_location"] = events_location
+        results["meta"]["events_count"] = len(event_rows)
+        results["meta"]["events_sha256"] = events_sha256
+        results["event_records"] = {
+            "location": events_location,
+            "count": len(event_rows),
+            "sha256": events_sha256,
+            "format": "gzip-compressed JSON Lines",
+            "api": f"/api/research-lab/runs/{run['run_id']}/events",
+            "pagination": {"offset": 0, "limit": 1000, "maximum_limit": 5000},
+        }
+        run.update(stage="persisting structured results, charts, report, and execution log")
+        _persist_status(run)
+        (run_dir / "charts.json").write_text(
+            json.dumps(results["charts"], indent=2, allow_nan=False), encoding="utf-8"
+        )
+        SVC.persist_run_results(run["run_id"], results)
+        report = build_gold_liquidity_report(results)
+        (run_dir / "report.md").write_text(report, encoding="utf-8")
+        log(f"Completed successfully; results and report persisted. {results['summary']['qualifying_breakouts']} qualifying events.")
+        run.update(
+            status="done", stage=None, duration_s=round(time.time() - started, 1),
+            deterministic=False,
+            result_sha256=SVC._sha256_file(run_dir / "results.json"),
+            report_location=report_location,
+            results_location=results_location,
+            charts_location=charts_location,
+            execution_log_location=log_location,
+            events_location=events_location,
+            events_sha256=events_sha256,
+            event_records_n=len(event_rows),
+            comparison_table=results["comparison_table"],
+            answers=results["answers"],
+            verdict=results["verdict"],
+            events_n=results["summary"]["qualifying_breakouts"],
+            completed_at=completed_at,
+        )
+    except Exception as exc:
+        log(f"Failed: {type(exc).__name__}: {exc}")
+        run.update(
+            status="failed", stage=None,
+            error=f"{type(exc).__name__}: {exc}",
+            traceback=traceback.format_exc()[-4000:],
+            execution_log_location=f"data/bench/lab/runs/{run['run_id']}/execution.log",
+            duration_s=round(time.time() - started, 1),
+        )
+    finally:
+        _persist_status(run)
+        with _global_lock:
+            _running = False
+
+
+def _execute_gold_liquidity_trading_v3(run: dict) -> None:
+    """Run and persist the pre-registered M15 liquidity trading study."""
+    global _running
+    started = time.time()
+    run_dir = SVC.run_dir(run["run_id"])
+    execution_log = run_dir / "execution.log"
+
+    def log(message: str) -> None:
+        with execution_log.open("a", encoding="utf-8") as handle:
+            handle.write(f"{datetime.now(timezone.utc).isoformat()} {message}\n")
+
+    try:
+        run.update(stage="loading cached XAUUSD M1 history or updating it from MT5")
+        _persist_status(run)
+        log("Started; loading cached XAUUSD M1 history or updating it from MT5.")
+        config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
+        _, rates = _read_gold_m1_history(int(config["history_bars"]))
+
+        raw = pd.DataFrame(rates)
+        raw["timestamp"] = pd.to_datetime(raw["time"], unit="s", utc=True)
+        raw["volume"] = raw["tick_volume"].astype(float)
+        bars = raw.loc[:, ["timestamp", "open", "high", "low", "close", "volume"]].copy()
+        first_ts, last_ts = bars["timestamp"].iloc[0], bars["timestamp"].iloc[-1]
+        span_days = (last_ts - first_ts).total_seconds() / 86400
+        if span_days < 365:
+            raise RuntimeError(
+                f"MT5 supplied {span_days:.1f} calendar days, not the required one-year sample. "
+                "Increase MT5 chart history and rerun after older bars are available."
+            )
+        cache_metadata = GOLD_DATA.read_cache_metadata(GOLD_CACHE_PATH)
+        run.update(stage="building causal levels, event flags, and trade chains", row_count=len(raw))
+        _persist_status(run)
+        log(
+            f"Loaded {len(raw)} M1 bars from {first_ts.isoformat()} through "
+            f"{last_ts.isoformat()} ({span_days:.2f} calendar days); "
+            f"cache SHA-256 {cache_metadata['sha256']}."
+        )
+
+        signal_path = run_dir / "signals.jsonl.gz"
+        trade_path = run_dir / "events.jsonl.gz"
+        signal_count = 0
+        trade_count = 0
+
+        def write_signal(record: dict) -> None:
+            nonlocal signal_count
+            signal_handle.write(
+                json.dumps(_json_safe(record), separators=(",", ":"), allow_nan=False, default=str) + "\n"
+            )
+            signal_count += 1
+
+        def write_trade(record: dict) -> None:
+            nonlocal trade_count
+            trade_handle.write(
+                json.dumps(_json_safe(record), separators=(",", ":"), allow_nan=False, default=str) + "\n"
+            )
+            trade_count += 1
+
+        with gzip.open(signal_path, "wt", encoding="utf-8", compresslevel=6) as signal_handle:
+            with gzip.open(trade_path, "wt", encoding="utf-8", compresslevel=6) as trade_handle:
+                results = run_gold_liquidity_trading_v3(
+                    bars,
+                    config=config,
+                    signal_writer=write_signal,
+                    trade_writer=write_trade,
+                )
+
+        completed_at = datetime.now(timezone.utc).isoformat()
+        report_location = f"data/bench/lab/runs/{run['run_id']}/report.md"
+        results_location = f"data/bench/lab/runs/{run['run_id']}/results.json"
+        charts_location = f"data/bench/lab/runs/{run['run_id']}/charts.json"
+        log_location = f"data/bench/lab/runs/{run['run_id']}/execution.log"
+        events_location = f"data/bench/lab/runs/{run['run_id']}/events.jsonl.gz"
+        signals_location = f"data/bench/lab/runs/{run['run_id']}/signals.jsonl.gz"
+        results["meta"].update({
+            "experiment_id": run["run_id"],
+            "experiment_name": config.get("name"),
+            "status": "done",
+            "started_at": run["created_at"],
+            "completed_at": completed_at,
+            "code_version": run.get("code_version"),
+            "report_location": report_location,
+            "results_location": results_location,
+            "charts_location": charts_location,
+            "execution_log_location": log_location,
+        })
+        results["dataset"].update({
+            "dataset_id": GOLD_MT5_DATASET_ID,
+            "name": "Connected MT5 demo · XAUUSD M1",
+            "provider": "connected MT5 demo / persistent local cache",
+            "price_type": "bid OHLC",
+            "fingerprint": cache_metadata["sha256"],
+            "cache_path": str(GOLD_CACHE_PATH.relative_to(SVC.BACKEND_ROOT)),
+            "first_ts": first_ts.isoformat(),
+            "last_ts": last_ts.isoformat(),
+            "calendar_days": round(span_days, 2),
+            "unique_bars": len(bars),
+            "volume_source": "MT5 tick_volume",
+        })
+        results["execution"] = {
+            "started_at": run["created_at"],
+            "completed_at": completed_at,
+            "status": "done",
+            "log_location": log_location,
+            "signals_location": signals_location,
+            "events_location": events_location,
+            "signal_records": signal_count,
+            "trade_leg_records": trade_count,
+            "errors": [],
+        }
+        results["event_records"] = {
+            "location": events_location,
+            "count": trade_count,
+            "sha256": SVC._sha256_file(trade_path),
+            "format": "gzip-compressed JSON Lines; one row per filled trade leg and scenario",
+            "api": f"/api/research-lab/runs/{run['run_id']}/events",
+            "pagination": {"offset": 0, "limit": 1000, "maximum_limit": 5000},
+        }
+        results["signal_records"] = {
+            "location": signals_location,
+            "count": signal_count,
+            "sha256": SVC._sha256_file(signal_path),
+            "format": "gzip-compressed JSON Lines; one row per deduplicated breakout event",
+            "api": f"/api/research-lab/runs/{run['run_id']}/signals",
+        }
+        results = _json_safe(results)
+        charts_path = run_dir / "charts.json"
+        charts_path.write_text(
+            json.dumps(results["charts"], indent=2, allow_nan=False), encoding="utf-8"
+        )
+        run.update(stage="persisting structured results, charts, report, and event files")
+        _persist_status(run)
+        SVC.persist_run_results(run["run_id"], results)
+        report = build_gold_liquidity_trading_v3_report(results)
+        (run_dir / "report.md").write_text(report, encoding="utf-8")
+        log(
+            f"Completed successfully; {signal_count} signal records and "
+            f"{trade_count} filled trade-leg records persisted. Verdict: "
+            f"{results['verdict']['outcome']}."
+        )
+        run.update(
+            status="done",
+            stage=None,
+            duration_s=round(time.time() - started, 1),
+            deterministic=False,
+            result_sha256=SVC._sha256_file(run_dir / "results.json"),
+            report_location=report_location,
+            results_location=results_location,
+            charts_location=charts_location,
+            execution_log_location=log_location,
+            events_location=events_location,
+            events_sha256=results["event_records"]["sha256"],
+            event_records_n=trade_count,
+            signals_location=signals_location,
+            signals_sha256=results["signal_records"]["sha256"],
+            signals_records_n=signal_count,
+            comparison_table=results["risk_table"][:30],
+            answers={"summary": results["summary"], "verdict": results["verdict"]},
+            verdict=results["verdict"],
+            events_n=signal_count,
+            completed_at=completed_at,
+            data_integrity={
+                "sha256": cache_metadata["sha256"],
+                "first_ts": first_ts.isoformat(),
+                "last_ts": last_ts.isoformat(),
+                "unique_bars": len(bars),
+            },
+        )
+    except Exception as exc:
+        log(f"Failed: {type(exc).__name__}: {exc}")
+        run.update(
+            status="failed",
+            stage=None,
+            error=f"{type(exc).__name__}: {exc}",
+            traceback=traceback.format_exc()[-4000:],
+            execution_log_location=f"data/bench/lab/runs/{run['run_id']}/execution.log",
             duration_s=round(time.time() - started, 1),
         )
     finally:
@@ -422,6 +861,19 @@ async def validate_batch(body: dict, db: AsyncSession = Depends(get_db)):
     config = SVC.normalize_config(body.get("config") or {})
     out = []
     for ds_id in dataset_ids:
+        if ds_id == GOLD_MT5_DATASET_ID:
+            descriptor = _gold_descriptor()
+            out.append({
+                "dataset_id": ds_id,
+                "name": descriptor["name"],
+                "symbol": "XAUUSD",
+                "ready": False,
+                "errors": [],
+                "blockers": ["Connected MT5 XAUUSD M1 is a dedicated single-dataset source and cannot be batch validated"],
+                "warnings": [],
+                "summary": [],
+            })
+            continue
         ds = await db.get(CsvDataset, ds_id)
         if not ds:
             out.append({"dataset_id": ds_id, "ready": False,
@@ -455,6 +907,131 @@ async def get_run(run_id: str, full: bool = False):
     return status
 
 
+@router.get("/runs/{run_id}/events")
+async def get_run_events(run_id: str, offset: int = 0, limit: int = 1000):
+    if offset < 0 or not 1 <= limit <= 5000:
+        raise HTTPException(422, "offset must be nonnegative and limit must be between 1 and 5,000")
+    run_dir = SVC.run_dir(run_id)
+    if not (run_dir / "status.json").exists():
+        raise HTTPException(404, "Lab run not found")
+    compressed_path = run_dir / "events.jsonl.gz"
+    events_path = run_dir / "events.json"
+    if compressed_path.exists():
+        status = json.loads((run_dir / "status.json").read_text(encoding="utf-8"))
+        expected_hash = status.get("events_sha256")
+        _verify_payload_integrity(compressed_path, expected_hash)
+        start = offset
+        stop = offset + limit
+        events = []
+        expected_total = status.get("event_records_n")
+        total = int(expected_total) if expected_total is not None else None
+        if total is not None and offset >= total:
+            return {"run_id": run_id, "total": total, "offset": offset, "limit": limit, "events": events}
+        complete_scan = total is None or stop >= total
+        actual_total = 0
+        try:
+            with gzip.open(compressed_path, "rt", encoding="utf-8") as handle:
+                for index, line in enumerate(handle):
+                    if not complete_scan and index >= stop:
+                        break
+                    actual_total = index + 1
+                    if start <= index < stop:
+                        events.append(json.loads(line))
+        except (OSError, EOFError, json.JSONDecodeError) as exc:
+            raise HTTPException(500, f"Stored event records are unreadable: {exc}") from exc
+        if total is not None and complete_scan and total != actual_total:
+            raise HTTPException(500, "Stored event record count does not match run metadata")
+        total = actual_total if total is None else total
+        return {
+            "run_id": run_id,
+            "total": int(total or 0),
+            "offset": offset,
+            "limit": limit,
+            "events": events,
+        }
+    if events_path.exists():
+        status = json.loads((run_dir / "status.json").read_text(encoding="utf-8"))
+        expected_hash = status.get("events_sha256")
+        _verify_payload_integrity(events_path, expected_hash)
+        events = json.loads(events_path.read_text(encoding="utf-8"))
+    else:
+        results_path = run_dir / "results.json"
+        if not results_path.exists():
+            raise HTTPException(404, "Event records are not available for this run")
+        results = json.loads(results_path.read_text(encoding="utf-8"))
+        events = results.get("events")
+        if events is None:
+            raise HTTPException(404, "Event records are not available for this run")
+    return {
+        "run_id": run_id,
+        "total": len(events),
+        "offset": offset,
+        "limit": limit,
+        "events": events[offset:offset + limit],
+    }
+
+
+@router.get("/runs/{run_id}/events/file")
+async def download_run_events_file(run_id: str):
+    run_dir = SVC.run_dir(run_id)
+    status_path = run_dir / "status.json"
+    events_path = run_dir / "events.jsonl.gz"
+    if not status_path.exists():
+        raise HTTPException(404, "Lab run not found")
+    if not events_path.exists():
+        raise HTTPException(404, "Compressed event records are not available for this run")
+    status = json.loads(status_path.read_text(encoding="utf-8"))
+    _verify_payload_integrity(events_path, status.get("events_sha256"))
+    return FileResponse(
+        events_path,
+        media_type="application/gzip",
+        filename=f"{run_id}-events.jsonl.gz",
+    )
+
+
+@router.get("/runs/{run_id}/signals")
+async def get_run_signals(run_id: str, offset: int = 0, limit: int = 1000):
+    if offset < 0 or not 1 <= limit <= 5000:
+        raise HTTPException(422, "offset must be nonnegative and limit must be between 1 and 5,000")
+    run_dir = SVC.run_dir(run_id)
+    if not (run_dir / "status.json").exists():
+        raise HTTPException(404, "Lab run not found")
+    path = run_dir / "signals.jsonl.gz"
+    if not path.exists():
+        raise HTTPException(404, "Signal records are not available for this run")
+    status = json.loads((run_dir / "status.json").read_text(encoding="utf-8"))
+    expected_hash = status.get("signals_sha256")
+    _verify_payload_integrity(path, expected_hash)
+    signals = []
+    expected_total = status.get("signals_records_n")
+    total = int(expected_total) if expected_total is not None else None
+    if total is not None and offset >= total:
+        return {"run_id": run_id, "total": total, "offset": offset, "limit": limit, "signals": signals}
+    stop = offset + limit
+    complete_scan = total is None or stop >= total
+    actual_total = 0
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as handle:
+            for index, line in enumerate(handle):
+                if not complete_scan and index >= stop:
+                    break
+                actual_total = index + 1
+                if offset <= index < stop:
+                    signals.append(json.loads(line))
+    except (OSError, EOFError, json.JSONDecodeError) as exc:
+        raise HTTPException(500, f"Stored signal records are unreadable: {exc}") from exc
+    if total is not None and complete_scan and total != actual_total:
+        raise HTTPException(500, "Stored signal record count does not match run metadata")
+    total = actual_total if total is None else total
+    return {
+        "run_id": run_id,
+        "total": total,
+        "offset": offset,
+        "limit": limit,
+        "signals": signals,
+    }
+
+
 @router.get("/runs/{run_id}/report")
 async def get_report(run_id: str):
     path = SVC.run_dir(run_id) / "report.md"
@@ -481,26 +1058,56 @@ async def start_run(body: RunRequest, db: AsyncSession = Depends(get_db)):
 
     try:
         config = SVC.normalize_config(body.config)
+        if config.get("family") == "gold_liquidity_trading_v3":
+            if dataset_ids != [GOLD_MT5_DATASET_ID]:
+                raise HTTPException(
+                    422,
+                    "Gold Liquidity Breakouts v3 runs only on the dedicated connected MT5 XAUUSD M1 cache.",
+                )
+            config["preregistration_locked_at"] = datetime.now(timezone.utc).isoformat()
         # Dedicated connected-MT5 Gold scenario.  It has no database-backed
         # dataset; the worker reads completed bars only after the user starts it.
         if GOLD_MT5_DATASET_ID in dataset_ids:
-            if len(dataset_ids) != 1 or config.get("family") not in {"level_limit_gold", "gold_breakout_reversal"}:
+            if len(dataset_ids) != 1 or config.get("family") not in {
+                "level_limit_gold", "gold_breakout_reversal", "gold_liquidity_comparison",
+                "gold_liquidity_trading_v3",
+            }:
                 raise HTTPException(422, "Connected MT5 XAUUSD M1 is available only for the dedicated gold research families and cannot be batched")
             desc = _gold_descriptor()
             verdict = SVC.validate_config(config, desc, 60)
             if not verdict["ready"]: raise HTTPException(422, verdict)
             fp = config_fingerprint(SVC.fingerprintable_view(config))
             family = config["family"]
-            run_prefix = "lab_XAUUSD_breakout_reversal" if family == "gold_breakout_reversal" else "lab_XAUUSD_level_limit"
+            run_prefix = {
+                "gold_breakout_reversal": "lab_XAUUSD_breakout_reversal",
+                "gold_liquidity_comparison": "lab_XAUUSD_liquidity_comparison",
+                "gold_liquidity_trading_v3": "lab_XAUUSD_liquidity_trading_v3",
+                "level_limit_gold": "lab_XAUUSD_level_limit",
+            }[family]
             run_id = f"{run_prefix}_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
+            code_version = SVC.code_version()
+            if family == "gold_liquidity_trading_v3":
+                quant_root = SVC.BACKEND_ROOT / "app" / "quant"
+                for source_name in (
+                    "gold_liquidity_trading_v3.py",
+                    "gold_liquidity_comparison.py",
+                    "level_limit_gold.py",
+                ):
+                    source_path = quant_root / source_name
+                    code_version["files"][source_name] = SVC._sha256_file(source_path)[:12]
             run = {"run_id": run_id, "status": "running", "stage": "queued", "family": family,
                    "family_label": F.get_family(family)["label"], "engine": family,
                    "created_at": datetime.now(timezone.utc).isoformat(), "symbol": "XAUUSD", "dataset_id": GOLD_MT5_DATASET_ID,
                    "dataset_name": desc["name"], "row_count": int(config["history_bars"]), "config": config, "config_fingerprint": fp,
-                   "code_version": SVC.code_version(), "determinism_check": False,
+                   "code_version": code_version, "determinism_check": False,
                    "data_integrity": {"notes": ["Loaded at run start from connected MT5 terminal"]}}
             SVC.persist_run_pre(run); run.pop("config", None); _persist_status(run)
-            worker = _execute_gold_breakout_reversal if family == "gold_breakout_reversal" else _execute_level_limit_gold
+            worker = {
+                "gold_breakout_reversal": _execute_gold_breakout_reversal,
+                "gold_liquidity_comparison": _execute_gold_liquidity_comparison,
+                "gold_liquidity_trading_v3": _execute_gold_liquidity_trading_v3,
+                "level_limit_gold": _execute_level_limit_gold,
+            }[family]
             threading.Thread(target=worker, args=(run,), name=f"gold-research-{run_id}", daemon=True).start()
             return {"runs": [run], "rejected": [], "batch_group": None}
         prepared: list[dict] = []

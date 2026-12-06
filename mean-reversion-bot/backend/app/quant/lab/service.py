@@ -75,6 +75,8 @@ def fingerprintable_view(config: dict) -> dict:
     """Config minus display-only fields — the run identity for duplicate
     detection (a renamed experiment is still the same experiment)."""
     view = {k: v for k, v in config.items() if k != "name"}
+    if config.get("family") == "gold_liquidity_trading_v3":
+        view.pop("preregistration_locked_at", None)
     return view
 
 
@@ -98,6 +100,138 @@ def validate_config(config: dict, dataset: dict,
     # family-specific validation: Supply & Demand has its own engine and rules
     if config.get("family") == "supply_demand":
         return SD_v.validate_config(config, dataset, timeframe_sec)
+
+    if config.get("family") == "gold_liquidity_trading_v3":
+        if dataset.get("symbol") != "XAUUSD":
+            errors.append("Gold Liquidity Breakouts v3 is pinned to connected MT5 XAUUSD M1 history")
+        if int(timeframe_sec) != 60:
+            errors.append("Gold Liquidity Breakouts v3 requires completed M1 bars")
+        try:
+            history_bars = int(config.get("history_bars", 0) or 0)
+        except (TypeError, ValueError):
+            history_bars = 0
+        if not 10000 <= history_bars <= 500000:
+            errors.append("history_bars must be between 10,000 and 500,000")
+        for key, expected in (
+            ("pip_size_usd", 0.10),
+            ("point_usd", 0.01),
+            ("max_breakout_pips", 500),
+            ("stop_pips", 500),
+            ("continuation_expiry_bars", 4),
+            ("max_hold_bars", 96),
+            ("recovery_distance_pips", 1000),
+            ("recovery_expiry_hours", 24),
+            ("cooldown_minutes", 60),
+            ("equal_tolerance_pips", 5),
+            ("control_exclusion_pips", 5),
+            ("pyramid_start_pips", 500),
+            ("pyramid_interval_pips", 100),
+            ("bootstrap_block_weeks", 4),
+            ("purge_hours", 48),
+        ):
+            try:
+                if float(config.get(key)) != float(expected):
+                    errors.append(f"{key} is locked at {expected} for this preregistered study")
+            except (TypeError, ValueError):
+                errors.append(f"{key} must equal {expected}")
+        for key, expected in (
+            ("target_pips", [500, 1000, 1500]),
+            ("sweep_windows", [3, 5]),
+            ("recovery_targets_pips", [500, 1000]),
+            ("recovery_depths", [0, 1, 2, 3]),
+            ("recovery_variants", ["A", "B"]),
+        ):
+            if config.get(key) != expected:
+                errors.append(f"{key} is locked at {expected} for this preregistered study")
+        try:
+            bootstrap_replicates = int(config.get("bootstrap_replicates", 0))
+            if not 100 <= bootstrap_replicates <= 10000:
+                errors.append("bootstrap_replicates must be between 100 and 10,000")
+        except (TypeError, ValueError):
+            errors.append("bootstrap_replicates must be between 100 and 10,000")
+        try:
+            if float(config.get("development_fraction")) != 0.70:
+                errors.append("development_fraction is locked at 0.70")
+        except (TypeError, ValueError):
+            errors.append("development_fraction is locked at 0.70")
+        if not isinstance(config.get("pyramid_enabled"), bool):
+            errors.append("pyramid_enabled must be a boolean")
+        return {
+            "ready": not errors,
+            "errors": errors,
+            "warnings": [
+                "SPREAD, SLIPPAGE AND COMMISSION ARE IGNORED; all results are gross.",
+                "Bid-only M1 OHLC is not tick replay; stop-first resolves same-bar stop/target ambiguity.",
+                "Recovery and pyramiding add tail risk; this study is research-only, not a live execution model.",
+            ],
+            "blockers": [],
+            "summary": [
+                "Connected/persisted XAUUSD M1 bid history",
+                f"Requested history: {history_bars:,} bars",
+                "Causal M15 levels; fixed 500-pip risk; recovery depths 0–3",
+                "Pyramiding comparison: first add +500 pips, then every +100 pips",
+                "Gross results only; costs ignored",
+            ],
+        }
+
+    if config.get("family") == "gold_liquidity_comparison":
+        if dataset.get("symbol") != "XAUUSD":
+            errors.append("Gold Liquidity Comparison is pinned to connected MT5 XAUUSD M1 history")
+        if int(timeframe_sec) != 60:
+            errors.append("Gold Liquidity Comparison requires completed M1 bars")
+        try:
+            history_bars = int(config.get("history_bars", 0) or 0)
+        except (TypeError, ValueError):
+            history_bars = 0
+        if not 10000 <= history_bars <= 500000:
+            errors.append("history_bars must be between 10,000 and 500,000")
+        for key in ("max_breakout_pips", "reversal_pips", "horizon_hours", "swing_left_bars",
+                    "swing_right_bars", "equal_tolerance_pips",
+                    "control_exclusion_pips", "bootstrap_replicates",
+                    "bootstrap_block_weeks"):
+            try:
+                value = int(config.get(key, 0) or 0)
+                if value <= 0:
+                    errors.append(f"{key} must be a positive integer")
+                if key in {"swing_left_bars", "swing_right_bars"} and value > 20:
+                    errors.append(f"{key} must not exceed 20")
+                if key in {"equal_tolerance_pips", "control_exclusion_pips"} and value > 50:
+                    errors.append(f"{key} must not exceed 50")
+                if key == "bootstrap_replicates" and not 100 <= value <= 10000:
+                    errors.append("bootstrap_replicates must be between 100 and 10,000")
+                if key == "bootstrap_block_weeks" and value > 12:
+                    errors.append("bootstrap_block_weeks must not exceed 12")
+                if key == "horizon_hours" and value != 24:
+                    errors.append("horizon_hours is fixed at 24 for the primary comparison")
+            except (TypeError, ValueError):
+                errors.append(f"{key} must be a positive integer")
+        try:
+            pip_size = float(config.get("pip_size_usd", 0))
+            if not (0 < pip_size < float("inf")):
+                errors.append("pip_size_usd must be finite and positive")
+        except (TypeError, ValueError):
+            errors.append("pip_size_usd must be finite and positive")
+        try:
+            development_fraction = float(config.get("development_fraction", 0))
+            if not 0.5 <= development_fraction <= 0.85:
+                errors.append("development_fraction must be between 0.5 and 0.85")
+        except (TypeError, ValueError):
+            errors.append("development_fraction must be between 0.5 and 0.85")
+        return {
+            "ready": not errors,
+            "errors": errors,
+            "warnings": [
+                "Descriptive event study only; overlapping levels and M1 OHLC prevent trade-level profitability inference.",
+                "A full one-year result requires at least 365 calendar days in the selected cached/MT5 history.",
+            ],
+            "blockers": [],
+            "summary": [
+                "Connected/persisted XAUUSD M1 history",
+                f"Requested history: {history_bars:,} bars",
+                "Six causal level/control categories; weekly moving-block uncertainty",
+                "No execution or cost model",
+            ],
+        }
 
     if config.get("family") == "gold_breakout_reversal":
         if dataset.get("symbol") != "XAUUSD":

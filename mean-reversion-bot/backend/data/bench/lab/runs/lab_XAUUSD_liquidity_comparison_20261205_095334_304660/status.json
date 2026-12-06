@@ -1,0 +1,41 @@
+{
+ "run_id": "lab_XAUUSD_liquidity_comparison_20261205_095334_304660",
+ "status": "failed",
+ "stage": null,
+ "family": "gold_liquidity_comparison",
+ "family_label": "Gold Liquidity Levels vs Ordinary Breakouts",
+ "engine": "gold_liquidity_comparison",
+ "created_at": "2026-12-05T09:53:34.485077+00:00",
+ "symbol": "XAUUSD",
+ "dataset_id": "connected-mt5-xauusd-m1",
+ "dataset_name": "Stored XAUUSD M1 \u00b7 MT5 local cache",
+ "row_count": 400000,
+ "config_fingerprint": "0ff447bfeb2e681d543fd4f375e73c4f560b63800f130701071b9663ee6cd64d",
+ "code_version": {
+  "label": "lab-1.0.0",
+  "files": {
+   "__init__.py": "24621079c46e",
+   "_sd_blocks.py": "f4ed2cc55822",
+   "conditions.py": "425cd8699944",
+   "families.py": "9f498a4c58ce",
+   "indicators.py": "1fc6301c857b",
+   "mean_reversion_templates.py": "6175a4c62fe0",
+   "metadata.py": "5d1ad0974dbf",
+   "service.py": "a7e42ff34218",
+   "simulation.py": "c8aa3bb622dc",
+   "stats.py": "e18e473bea18",
+   "supply_demand.py": "0781d477e30a"
+  }
+ },
+ "determinism_check": false,
+ "data_integrity": {
+  "notes": [
+   "Loaded at run start from connected MT5 terminal"
+  ]
+ },
+ "config_sha256": "090cc9373c19cb50646d561295745129e5f39f104f1564c0c23aba4a6bc95557",
+ "error": "KeyError: 'oos_expectancy_R'",
+ "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\win\\Desktop\\mean-reversion-bot_2\\mean-reversion-bot\\backend\\app\\api\\routes\\research_lab.py\", line 502, in _execute_gold_liquidity_comparison\n    \"rationale\": \"This event study estimates historical reversal frequency, not executable strategy profitability. Liquidity information is only supported if the time-block uncertainty and untouched chronological results agree.\",\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\win\\Desktop\\mean-reversion-bot_2\\mean-reversion-bot\\backend\\app\\quant\\lab\\service.py\", line 540, in persist_run_results\n    (d / \"report.md\").write_text(write_report_md(results), encoding=\"utf-8\")\n                                 ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\win\\Desktop\\mean-reversion-bot_2\\mean-reversion-bot\\backend\\app\\quant\\lab\\service.py\", line 765, in write_report_md\n    f\"{_fmt(row['oos_expectancy_R'])} | {_fmt(row['oos_pf'], 3)} | {_fmt(row['oos_max_dd_R'])} | \"\n            ~~~^^^^^^^^^^^^^^^^^^^^\nKeyError: 'oos_expectancy_R'\n",
+ "execution_log_location": "data/bench/lab/runs/lab_XAUUSD_liquidity_comparison_20261205_095334_304660/execution.log",
+ "duration_s": 114.2
+}

@@ -225,6 +225,104 @@ GOLD_BREAKOUT_REVERSAL_SCHEMA = [
      "label": "Time allowed for reversal (hours)", "default": 24, "min": 1, "max": 168},
 ]
 
+GOLD_LIQUIDITY_COMPARISON_DEFAULT = {
+    "engine": "gold_liquidity_comparison",
+    "family": "gold_liquidity_comparison",
+    "name": "XAUUSD important liquidity levels vs ordinary breakouts",
+    "history_bars": 400000,
+    "pip_size_usd": 0.10,
+    "max_breakout_pips": 500,
+    "reversal_pips": 1000,
+    "horizon_hours": 24,
+    "swing_left_bars": 5,
+    "swing_right_bars": 5,
+    "equal_tolerance_pips": 5,
+    "control_exclusion_pips": 5,
+    "bootstrap_replicates": 1000,
+    "bootstrap_block_weeks": 4,
+    "seed": 20261205,
+    "development_fraction": 0.70,
+}
+
+GOLD_LIQUIDITY_COMPARISON_SCHEMA = [
+    {"name": "history_bars", "group": "Data", "type": "int",
+     "label": "MT5 M1 history bars", "default": 400000, "min": 10000, "max": 500000,
+     "help": "The stored local cache is reused when it contains enough bars; otherwise history is loaded and merged from MT5."},
+    {"name": "pip_size_usd", "group": "Event definition", "type": "float",
+     "label": "USD per pip", "default": 0.10, "min": 0.001,
+     "help": "At $0.10 per pip, the breakout cap is $50 and the reversal target is $100."},
+    {"name": "max_breakout_pips", "group": "Event definition", "type": "int",
+     "label": "Maximum initial breakout (pips)", "default": 500, "min": 1},
+    {"name": "reversal_pips", "group": "Event definition", "type": "int",
+     "label": "Reversal from running extreme (pips)", "default": 1000, "min": 1},
+    {"name": "swing_left_bars", "group": "Liquidity definitions", "type": "int",
+     "label": "M15 swing bars to left", "default": 5, "min": 1, "max": 20},
+    {"name": "swing_right_bars", "group": "Liquidity definitions", "type": "int",
+     "label": "M15 swing confirmation bars", "default": 5, "min": 1, "max": 20,
+     "help": "A pivot becomes available only after these completed right-side bars."},
+    {"name": "equal_tolerance_pips", "group": "Liquidity definitions", "type": "int",
+     "label": "Equal-high/low tolerance (pips)", "default": 5, "min": 1, "max": 50},
+    {"name": "control_exclusion_pips", "group": "Control definition", "type": "int",
+     "label": "Control confluence exclusion (pips)", "default": 5, "min": 1, "max": 50},
+    {"name": "bootstrap_replicates", "group": "Statistics", "type": "int",
+     "label": "Weekly block-bootstrap replicates", "default": 1000, "min": 100, "max": 10000},
+    {"name": "bootstrap_block_weeks", "group": "Statistics", "type": "int",
+     "label": "Moving-block length (weeks)", "default": 4, "min": 1, "max": 12},
+    {"name": "seed", "group": "Statistics", "type": "int",
+     "label": "Bootstrap seed", "default": 20261205},
+    {"name": "development_fraction", "group": "Validation", "type": "float",
+     "label": "Development fraction by time", "default": 0.70, "min": 0.50, "max": 0.85,
+     "help": "Final sample portion is chronological out-of-sample; a 48-hour purge is applied around the split."},
+]
+
+GOLD_LIQUIDITY_TRADING_V3_DEFAULT = {
+    "engine": "gold_liquidity_trading_v3",
+    "family": "gold_liquidity_trading_v3",
+    "name": "XAUUSD Liquidity Breakouts v3 — M15 gross fixed-risk and recovery",
+    "history_bars": 400000,
+    "pip_size_usd": 0.10,
+    "point_usd": 0.01,
+    "max_breakout_pips": 500,
+    "stop_pips": 500,
+    "target_pips": [500, 1000, 1500],
+    "sweep_windows": [3, 5],
+    "continuation_expiry_bars": 4,
+    "max_hold_bars": 96,
+    "recovery_distance_pips": 1000,
+    "recovery_expiry_hours": 24,
+    "recovery_targets_pips": [500, 1000],
+    "recovery_depths": [0, 1, 2, 3],
+    "recovery_variants": ["A", "B"],
+    "cooldown_minutes": 60,
+    "equal_tolerance_pips": 5,
+    "control_exclusion_pips": 5,
+    "pyramid_enabled": False,
+    "pyramid_start_pips": 500,
+    "pyramid_interval_pips": 100,
+    "bootstrap_replicates": 1000,
+    "bootstrap_block_weeks": 4,
+    "seed": 20261205,
+    "development_fraction": 0.70,
+    "purge_hours": 48,
+}
+
+GOLD_LIQUIDITY_TRADING_V3_SCHEMA = [
+    {"name": "history_bars", "group": "Data", "type": "int",
+     "label": "MT5 M1 history bars", "default": 400000, "min": 10000, "max": 500000,
+     "help": "Reuses the stored XAUUSD M1 cache when it has enough completed bars."},
+    {"name": "pip_size_usd", "group": "Fixed risk", "type": "float",
+     "label": "USD per XAUUSD pip", "default": 0.10, "min": 0.001,
+     "help": "500 pips = $50, the fixed 1R stop distance."},
+    {"name": "pyramid_enabled", "group": "Compounding", "type": "bool",
+     "label": "Include pyramiding stress comparison", "default": False,
+     "help": "Disabled by default. Enable only to run a separate on/off tail-risk comparison; it adds one equal-size 1R leg at +500 pips, then every +100 pips."},
+    {"name": "bootstrap_replicates", "group": "Statistics", "type": "int",
+     "label": "Weekly block-bootstrap replicates", "default": 1000, "min": 100, "max": 10000},
+    {"name": "development_fraction", "group": "Validation", "type": "float",
+     "label": "Development share", "default": 0.70, "min": 0.70, "max": 0.70,
+     "help": "Locked chronological 70/30 split; final 30% is not tuned."},
+]
+
 
 SUPPLY_DEMAND_SCHEMA = [
     # ── zones ──
@@ -492,6 +590,29 @@ def effective_variants(config: dict, timeframe_sec: int) -> dict:
 # ── registry ──────────────────────────────────────────────────────────────────
 
 LAB_FAMILIES: dict[str, dict] = {
+    "gold_liquidity_trading_v3": {
+        "key": "gold_liquidity_trading_v3", "engine": "lab",
+        "label": "XAUUSD Liquidity Breakouts v3 — M15 fixed-risk, recovery and trend",
+        "description":
+            "Pre-registered gross-only M15 XAUUSD breakout strategy study with causal liquidity levels, "
+            "trend and confirmation flags, fixed 500-pip risk, recovery chains, USD risk scaling, and separately opt-in 500/100-pip pyramiding.",
+        "params_schema": GOLD_LIQUIDITY_TRADING_V3_SCHEMA,
+        "default_config": GOLD_LIQUIDITY_TRADING_V3_DEFAULT,
+        "requires_volume": True, "timeframe_class": "intraday",
+        "max_timeframe_sec": 60,
+    },
+    "gold_liquidity_comparison": {
+        "key": "gold_liquidity_comparison", "engine": "lab",
+        "label": "Gold Liquidity Levels vs Ordinary Breakouts",
+        "description":
+            "Compare prior day/week/month, confirmed M15 swings, and equal highs/lows "
+            "against a confluence-filtered hourly breakout control. Causal XAUUSD M1 event "
+            "study with block-bootstrap uncertainty; research only.",
+        "params_schema": GOLD_LIQUIDITY_COMPARISON_SCHEMA,
+        "default_config": GOLD_LIQUIDITY_COMPARISON_DEFAULT,
+        "requires_volume": False, "timeframe_class": "intraday",
+        "max_timeframe_sec": 60,
+    },
     "gold_breakout_reversal": {
         "key": "gold_breakout_reversal", "engine": "lab",
         "label": "Gold Breakout / 1,000-Pip Reversal Event Study",

@@ -52,8 +52,9 @@ async def test_fetch_all_datasets_later(lab_db):
     """Everything uploaded can be listed back in one call, with the metadata
     the experiment builder needs (span, instrument spec, volume probe)."""
     datasets = await research_lab._lab_datasets(lab_db)
-    assert {d["symbol"] for d in datasets} == set(BASE_PX)
-    for ds in datasets:
+    uploaded = [d for d in datasets if d["dataset_id"] != research_lab.GOLD_MT5_DATASET_ID]
+    assert {d["symbol"] for d in uploaded} == set(BASE_PX)
+    for ds in uploaded:
         assert ds["row_count"] == N_BARS
         assert ds["timeframe_label"] == "H1"
         assert 100 < ds["span_days"] < 110
@@ -67,7 +68,8 @@ async def test_each_dataset_loads_only_its_own_candles(lab_db):
     symbol-scoped, chronological, and price-distinct."""
     datasets = await research_lab._lab_datasets(lab_db)
     loaded = {}
-    for desc in datasets:
+    uploaded = [d for d in datasets if d["dataset_id"] != research_lab.GOLD_MT5_DATASET_ID]
+    for desc in uploaded:
         ds = await lab_db.get(CsvDataset, desc["dataset_id"])
         records = await research_lab._load_records(lab_db, ds)
         assert len(records) == N_BARS
@@ -87,7 +89,8 @@ async def test_batch_validate_addresses_every_dataset(lab_db):
     """One batch call covers all uploaded datasets and returns one explicit
     verdict per dataset (incompatible datasets are reported, not skipped)."""
     datasets = await research_lab._lab_datasets(lab_db)
-    ids = [d["dataset_id"] for d in datasets]
+    ids = [d["dataset_id"] for d in datasets
+           if d["dataset_id"] != research_lab.GOLD_MT5_DATASET_ID]
     result = await research_lab.validate_batch({
         "dataset_ids": ids,
         "config": {"family": "supply_demand", "zone_tf_min": 60,
@@ -98,3 +101,10 @@ async def test_batch_validate_addresses_every_dataset(lab_db):
     for r in result["results"]:
         assert "ready" in r and "name" in r and "symbol" in r
         assert r["ready"], f"{r['symbol']} unexpectedly rejected: {r.get('errors')} {r.get('blockers')}"
+    cached_gold = await research_lab.validate_batch({
+        "dataset_ids": [research_lab.GOLD_MT5_DATASET_ID],
+        "config": {"family": "supply_demand", "zone_tf_min": 60,
+                   "entry_tf_min": 60, "sides": ["demand", "supply"]},
+    }, lab_db)
+    assert not cached_gold["results"][0]["ready"]
+    assert "cannot be batch validated" in cached_gold["results"][0]["blockers"][0]

@@ -1,0 +1,215 @@
+{
+  "category_probabilities": [
+    {
+      "category": "prior_day",
+      "label": "Previous day high/low",
+      "breakouts": 647,
+      "reversals": 88,
+      "hit_rate": 0.13601236476043277,
+      "ci_low": 0.11173702675213955,
+      "ci_high": 0.16458442816341184,
+      "is_control": false
+    },
+    {
+      "category": "prior_week",
+      "label": "Previous week high/low",
+      "breakouts": 99,
+      "reversals": 12,
+      "hit_rate": 0.12121212121212122,
+      "ci_low": 0.07071551497720938,
+      "ci_high": 0.20000661537720535,
+      "is_control": false
+    },
+    {
+      "category": "prior_month",
+      "label": "Previous month high/low",
+      "breakouts": 18,
+      "reversals": 0,
+      "hit_rate": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.17587922364665765,
+      "is_control": false
+    },
+    {
+      "category": "confirmed_swing",
+      "label": "Confirmed swing high/low",
+      "breakouts": 3122,
+      "reversals": 483,
+      "hit_rate": 0.1547085201793722,
+      "ci_low": 0.14244851356261679,
+      "ci_high": 0.16781720899472374,
+      "is_control": false
+    },
+    {
+      "category": "equal_high_low",
+      "label": "Equal highs/lows",
+      "breakouts": 744,
+      "reversals": 114,
+      "hit_rate": 0.1532258064516129,
+      "ci_low": 0.12912946557009897,
+      "ci_high": 0.1808847173642033,
+      "is_control": false
+    },
+    {
+      "category": "ordinary_control",
+      "label": "Ordinary hourly breakout (control)",
+      "breakouts": 9402,
+      "reversals": 1484,
+      "hit_rate": 0.1578387577111253,
+      "ci_low": 0.15060910587521578,
+      "ci_high": 0.16534789508334638,
+      "is_control": true
+    }
+  ],
+  "comparison_vs_control": [
+    {
+      "category": "prior_day",
+      "label": "Previous day high/low",
+      "risk_difference": -0.021826392950692525,
+      "ci_low": -0.06355894857887522,
+      "ci_high": 0.01936224345495386
+    },
+    {
+      "category": "prior_week",
+      "label": "Previous week high/low",
+      "risk_difference": -0.03662663649900408,
+      "ci_low": -0.11334396348855308,
+      "ci_high": 0.03894586601881331
+    },
+    {
+      "category": "prior_month",
+      "label": "Previous month high/low",
+      "risk_difference": -0.1578387577111253,
+      "ci_low": -0.19914306799404738,
+      "ci_high": -0.11720925629878833
+    },
+    {
+      "category": "confirmed_swing",
+      "label": "Confirmed swing high/low",
+      "risk_difference": -0.003130237531753094,
+      "ci_low": -0.019549610579977724,
+      "ci_high": 0.013759398859226286
+    },
+    {
+      "category": "equal_high_low",
+      "label": "Equal highs/lows",
+      "risk_difference": -0.004612951259512388,
+      "ci_low": -0.03292934248570497,
+      "ci_high": 0.02260313186956383
+    }
+  ],
+  "horizon_probabilities": [
+    {
+      "horizon_hours": 1,
+      "prior_day": 0.015432098765432098,
+      "prior_week": 0.010101010101010102,
+      "prior_month": 0.0,
+      "confirmed_swing": 0.007355292612727854,
+      "equal_high_low": 0.008064516129032258,
+      "ordinary_control": 0.003720238095238095
+    },
+    {
+      "horizon_hours": 4,
+      "prior_day": 0.021638330757341576,
+      "prior_week": 0.010101010101010102,
+      "prior_month": 0.0,
+      "confirmed_swing": 0.01952,
+      "equal_high_low": 0.01881720430107527,
+      "ordinary_control": 0.016799574694311536
+    },
+    {
+      "horizon_hours": 12,
+      "prior_day": 0.04945904173106646,
+      "prior_week": 0.020202020202020204,
+      "prior_month": 0.0,
+      "confirmed_swing": 0.07110826393337603,
+      "equal_high_low": 0.06451612903225806,
+      "ordinary_control": 0.07211231652839821
+    },
+    {
+      "horizon_hours": 24,
+      "prior_day": 0.13601236476043277,
+      "prior_week": 0.12121212121212122,
+      "prior_month": 0.0,
+      "confirmed_swing": 0.1547085201793722,
+      "equal_high_low": 0.1532258064516129,
+      "ordinary_control": 0.1578387577111253
+    }
+  ],
+  "direction_comparison": [
+    {
+      "category": "prior_day",
+      "label": "Previous day high/low",
+      "upside": 0.08609271523178808,
+      "downside": 0.17971014492753623
+    },
+    {
+      "category": "prior_week",
+      "label": "Previous week high/low",
+      "upside": 0.09523809523809523,
+      "downside": 0.14035087719298245
+    },
+    {
+      "category": "prior_month",
+      "label": "Previous month high/low",
+      "upside": 0.0,
+      "downside": 0.0
+    },
+    {
+      "category": "confirmed_swing",
+      "label": "Confirmed swing high/low",
+      "upside": 0.1471947194719472,
+      "downside": 0.16179215930304916
+    },
+    {
+      "category": "equal_high_low",
+      "label": "Equal highs/lows",
+      "upside": 0.1623931623931624,
+      "downside": 0.1450381679389313
+    },
+    {
+      "category": "ordinary_control",
+      "label": "Ordinary hourly breakout (control)",
+      "upside": 0.16466036113499571,
+      "downside": 0.1511578947368421
+    }
+  ],
+  "development_vs_oos": [
+    {
+      "category": "prior_day",
+      "label": "Previous day high/low",
+      "development": 0.14157303370786517,
+      "out_of_sample": 0.12626262626262627
+    },
+    {
+      "category": "prior_week",
+      "label": "Previous week high/low",
+      "development": 0.14285714285714285,
+      "out_of_sample": 0.08333333333333333
+    },
+    {
+      "category": "prior_month",
+      "label": "Previous month high/low",
+      "development": 0.0,
+      "out_of_sample": 0.0
+    },
+    {
+      "category": "confirmed_swing",
+      "label": "Confirmed swing high/low",
+      "development": 0.15635029802842731,
+      "out_of_sample": 0.15250544662309368
+    },
+    {
+      "category": "equal_high_low",
+      "label": "Equal highs/lows",
+      "development": 0.15778688524590165,
+      "out_of_sample": 0.14342629482071714
+    },
+    {
+      "category": "ordinary_control",
+      "label": "Ordinary hourly breakout (control)",
+      "development": 0.1674899660389009,
+      "out_of_sample": 0.1381118881118881
+    }
+  ]
+}

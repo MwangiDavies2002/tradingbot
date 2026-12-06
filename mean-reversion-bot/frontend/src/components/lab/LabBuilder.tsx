@@ -13,7 +13,11 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Beaker, Play, RefreshCw, FileText, XCircle, CheckCircle2, Loader2, Info, Trash2, Save, FlaskConical, AlertTriangle } from 'lucide-react'
+import { Beaker, Play, RefreshCw, FileText, Copy, Download, XCircle, CheckCircle2, Loader2, Info, Trash2, Save, FlaskConical, AlertTriangle } from 'lucide-react'
+import {
+  Bar, BarChart, CartesianGrid, Cell, ErrorBar, Legend, Line, LineChart,
+  ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from 'recharts'
 import { api } from '../../api/client'
 import MiniMarkdown from '../MiniMarkdown'
 
@@ -105,6 +109,560 @@ export function PrettyValue({ v, depth = 0 }: { v: any; depth?: number }) {
           <span className="text-slate-500 font-mono text-[11px] min-w-[10rem] max-w-[14rem]">{k2.replace(/_/g, ' ')}</span>
           <span className="flex-1 min-w-[8rem]"><PrettyValue v={v2} depth={depth + 1} /></span>
         </div>
+      ))}
+    </div>
+  )
+}
+
+function LiquidityStudyResults({ result, run }: { result: any; run: RunInfo }) {
+  const categories = result.categories ?? {}
+  const rows = Object.values(categories) as any[]
+  const summary = result.summary ?? {}
+  const chartData = result.charts ?? {}
+  const comparisonChartData = (chartData.comparison_vs_control ?? []).map((row: any) => ({
+    ...row,
+    error: row.risk_difference != null && row.ci_low != null && row.ci_high != null
+      ? [Math.abs(row.risk_difference - row.ci_low), Math.abs(row.ci_high - row.risk_difference)]
+      : [0, 0],
+  }))
+  const dataset = result.dataset ?? {}
+  const meta = result.meta ?? {}
+  const bestKey = summary.best_observed_category
+  const bestCategory = bestKey ? categories[bestKey] : null
+  const control = categories.ordinary_control
+  const percent = (value: any) => value == null ? '—' : `${(Number(value) * 100).toFixed(1)}%`
+  const interval = (value: any) => Array.isArray(value) && value.length === 2
+    ? `${percent(value[0])}–${percent(value[1])}` : '—'
+  const chartFrame = 'h-64 min-w-0 rounded-lg bg-slate-950/40 p-3'
+  const axis = { tick: { fill: '#94a3b8', fontSize: 10 }, axisLine: { stroke: '#475569' }, tickLine: false }
+  const tooltipStyle = { background: '#0f172a', border: '1px solid #334155', borderRadius: 8, color: '#e2e8f0' }
+
+  return (
+    <div className="space-y-4">
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          ['Instrument', dataset.symbol ?? run.symbol ?? 'XAUUSD'],
+          ['Dataset coverage', `${dataset.first_ts ?? meta.data?.first_ts ?? '—'} → ${dataset.last_ts ?? meta.data?.last_ts ?? '—'}`],
+          ['M1 observations', Number(dataset.unique_bars ?? meta.data?.m1_bars ?? 0).toLocaleString()],
+          ['Completed', meta.completed_at ? new Date(meta.completed_at).toLocaleString() : '—'],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-lg border border-slate-700 bg-slate-900/70 p-3">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">{label}</div>
+            <div className="mt-1 break-words text-xs text-slate-200">{value}</div>
+          </div>
+        ))}
+      </section>
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          ['Qualifying breakouts', Number(summary.qualifying_breakouts ?? 0).toLocaleString()],
+          ['Observed reversals', Number(summary.reversals ?? 0).toLocaleString()],
+          ['Event reversal frequency', percent(summary.reversal_hit_rate)],
+          ['Wilson 95% CI', interval(summary.wilson_95_ci)],
+          ['Best significant category', bestCategory?.label ?? '—'],
+          ['Best minus control', summary.best_category_difference_vs_control == null
+            ? '—' : `${(Number(summary.best_category_difference_vs_control) * 100).toFixed(1)} pp`],
+          ['Ordinary-control frequency', percent(control?.reversal_hit_rate)],
+          ['Execution status', meta.status ?? run.status],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-lg border border-slate-700 bg-slate-900/70 p-3">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">{label}</div>
+            <div className="mt-1 text-sm font-semibold text-cyan-200">{value}</div>
+          </div>
+        ))}
+      </section>
+      <p className="text-xs text-amber-300/90">
+        Event reversal frequency is not a trading win rate; the experiment does not model entries, fills, costs, or returns.
+      </p>
+
+      <section className="overflow-x-auto rounded-lg border border-slate-700">
+        <table className="w-full min-w-[850px] text-xs">
+          <thead className="bg-slate-900 text-left text-slate-400">
+            <tr>
+              {['Category', 'Qualifying', 'Observed', 'Reversals', 'Hit rate', 'Wilson 95% CI', 'Difference vs control', 'Holm p'].map(x =>
+                <th key={x} className="px-3 py-2 font-medium">{x}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(row => (
+              <tr key={row.category} className="border-t border-slate-800">
+                <td className="px-3 py-2 text-slate-200">{row.label}</td>
+                <td className="px-3 py-2 text-slate-300">{Number(row.qualifying_breakouts ?? 0).toLocaleString()}</td>
+                <td className="px-3 py-2 text-slate-300">{Number(row.observed_breakouts ?? 0).toLocaleString()}</td>
+                <td className="px-3 py-2 text-slate-300">{Number(row.reversals ?? 0).toLocaleString()}</td>
+                <td className="px-3 py-2 text-cyan-200">{percent(row.reversal_hit_rate)}</td>
+                <td className="px-3 py-2 text-slate-300">{interval(row.wilson_95_ci)}</td>
+                <td className="px-3 py-2 text-slate-300">{row.difference_vs_control == null ? '—' : `${(row.difference_vs_control * 100).toFixed(1)} pp`}</td>
+                <td className="px-3 py-2 text-slate-300">{row.comparison_p_holm == null ? '—' : Number(row.comparison_p_holm).toFixed(4)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="grid gap-4 xl:grid-cols-2">
+        <div className={chartFrame}>
+          <h3 className="mb-2 text-xs font-semibold text-slate-300">Reversal probability by category</h3>
+          <ResponsiveContainer width="100%" height="88%">
+            <BarChart data={chartData.category_probabilities ?? []} margin={{ bottom: 42, left: 0, right: 12 }}>
+              <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+              <XAxis dataKey="label" {...axis} angle={-25} textAnchor="end" interval={0} height={55} />
+              <YAxis {...axis} tickFormatter={v => `${(v * 100).toFixed(0)}%`} domain={[0, 'auto']} />
+              <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => percent(v)} />
+              <Bar dataKey="hit_rate" name="Event reversal frequency" fill="#22d3ee">
+                {(chartData.category_probabilities ?? []).map((entry: any) =>
+                  <Cell key={entry.category} fill={entry.is_control ? '#fbbf24' : '#22d3ee'} />)}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className={chartFrame}>
+          <h3 className="mb-2 text-xs font-semibold text-slate-300">Wilson confidence interval by category</h3>
+          <ResponsiveContainer width="100%" height="88%">
+            <LineChart data={chartData.category_probabilities ?? []} margin={{ bottom: 42, left: 0, right: 12 }}>
+              <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+              <XAxis dataKey="label" {...axis} angle={-25} textAnchor="end" interval={0} height={55} />
+              <YAxis {...axis} tickFormatter={v => `${(v * 100).toFixed(0)}%`} domain={[0, 'auto']} />
+              <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => percent(v)} />
+              <Legend />
+              <Line dataKey="ci_low" name="95% CI lower" stroke="#f472b6" dot={false} />
+              <Line dataKey="hit_rate" name="Observed frequency" stroke="#22d3ee" />
+              <Line dataKey="ci_high" name="95% CI upper" stroke="#f472b6" dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+        <div className={chartFrame}>
+          <h3 className="mb-2 text-xs font-semibold text-slate-300">Important levels versus ordinary control</h3>
+          <ResponsiveContainer width="100%" height="88%">
+            <BarChart data={comparisonChartData} margin={{ bottom: 42, left: 0, right: 12 }}>
+              <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+              <XAxis dataKey="label" {...axis} angle={-25} textAnchor="end" interval={0} height={55} />
+              <YAxis {...axis} tickFormatter={v => `${(v * 100).toFixed(0)} pp`} />
+              <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => `${(Number(v) * 100).toFixed(2)} pp`} />
+              <Bar dataKey="risk_difference" name="Absolute difference vs control" fill="#a3e635">
+                <ErrorBar dataKey="error" direction="y" stroke="#e2e8f0" />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className={chartFrame}>
+          <h3 className="mb-2 text-xs font-semibold text-slate-300">Reversal probability by time horizon</h3>
+          <ResponsiveContainer width="100%" height="88%">
+            <LineChart data={chartData.horizon_probabilities ?? []}>
+              <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+              <XAxis dataKey="horizon_hours" {...axis} tickFormatter={v => `${v}h`} />
+              <YAxis {...axis} tickFormatter={v => `${(v * 100).toFixed(0)}%`} />
+              <Tooltip contentStyle={tooltipStyle} labelFormatter={v => `${v} hours`} formatter={(v: any) => percent(v)} />
+              <Legend />
+              {Object.keys(categories).map((key, index) =>
+                <Line key={key} dataKey={key} name={categories[key].label}
+                  stroke={['#22d3ee', '#f472b6', '#a3e635', '#c084fc', '#fb923c', '#fbbf24'][index]}
+                  dot={false} />)}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+        <div className={chartFrame}>
+          <h3 className="mb-2 text-xs font-semibold text-slate-300">Upside versus downside breakout</h3>
+          <ResponsiveContainer width="100%" height="88%">
+            <BarChart data={chartData.direction_comparison ?? []} margin={{ bottom: 42, left: 0, right: 12 }}>
+              <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+              <XAxis dataKey="label" {...axis} angle={-25} textAnchor="end" interval={0} height={55} />
+              <YAxis {...axis} tickFormatter={v => `${(v * 100).toFixed(0)}%`} />
+              <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => percent(v)} />
+              <Legend />
+              <Bar dataKey="upside" name="Upside breakout" fill="#22c55e" />
+              <Bar dataKey="downside" name="Downside breakout" fill="#ef4444" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className={chartFrame}>
+          <h3 className="mb-2 text-xs font-semibold text-slate-300">Development versus out-of-sample</h3>
+          <ResponsiveContainer width="100%" height="88%">
+            <BarChart data={chartData.development_vs_oos ?? []} margin={{ bottom: 42, left: 0, right: 12 }}>
+              <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+              <XAxis dataKey="label" {...axis} angle={-25} textAnchor="end" interval={0} height={55} />
+              <YAxis {...axis} tickFormatter={v => `${(v * 100).toFixed(0)}%`} />
+              <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => percent(v)} />
+              <Legend />
+              <Bar dataKey="development" name="Development" fill="#38bdf8" />
+              <Bar dataKey="out_of_sample" name="Out-of-sample" fill="#f97316" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+
+      {[
+        ['Complete category-level metrics and time horizons', categories],
+        ['Methodology and configuration', { definitions: result.definitions, config: result.config }],
+        ['Dataset provenance', { dataset, coverage: meta.data }],
+        ['Statistical analysis', { statistics: result.statistics, comparisons: result.comparisons_vs_control }],
+        ['Market regime and predictive-variable analysis', result.market_regimes],
+        ['Sensitivity analysis', result.sensitivity],
+        ['Out-of-sample validation', result.out_of_sample],
+        ['Limitations and conclusions', { limitations: result.limitations, verdict: result.verdict, summary }],
+      ].map(([title, value]: any) => (
+        <details key={title} className="rounded-lg border border-slate-700 px-3 py-2">
+          <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-slate-400">{title}</summary>
+          <div className="pt-3"><PrettyValue v={value} /></div>
+        </details>
+      ))}
+    </div>
+  )
+}
+
+function GoldLiquidityTradingV3Results({ result, run }: { result: any; run: RunInfo }) {
+  const meta = result.meta ?? {}
+  const dataset = result.dataset ?? {}
+  const counts = result.counts ?? {}
+  const charts = result.charts ?? {}
+  const scenarioRows = (result.by_level_type ?? []).filter((row: any) =>
+    row.mode === 'switch_3' && row.target_pips === 1000 && !row.pyramiding
+    && row.recovery_variant === 'none' && row.recovery_depth === 0)
+  const categoryRows = scenarioRows.sort((a: any, b: any) =>
+    ['previous_month', 'previous_week', 'previous_day', 'equal_high_low', 'confirmed_swing', 'ordinary_control']
+      .indexOf(a.group_value) - ['previous_month', 'previous_week', 'previous_day', 'equal_high_low', 'confirmed_swing', 'ordinary_control']
+      .indexOf(b.group_value))
+  const best = categoryRows.filter((row: any) => row.expectancy_r != null)
+    .sort((a: any, b: any) => Number(b.expectancy_r) - Number(a.expectancy_r))[0]
+  const scenarioId = categoryRows[0]?.scenario_id
+  const flagRows = (result.by_flag ?? []).filter((row: any) => row.scenario_id === scenarioId)
+  const directionRows = flagRows.filter((row: any) =>
+    row.group_value === 'breakout_direction=up' || row.group_value === 'breakout_direction=down')
+  const regimeRows = flagRows.filter((row: any) =>
+    /^(atr_regime|trend_alignment|session|relative_tick_volume_bin)=/.test(row.group_value))
+  const comparisonRows = (result.expectancy_comparisons_vs_control ?? []).filter((row: any) =>
+    row.scenario_id === scenarioId)
+  const levelChart = (charts.expectancy_by_level_type_reference ?? []).map((row: any) => ({
+    ...row,
+    ci_low: row.ci?.[0] ?? null,
+    ci_high: row.ci?.[1] ?? null,
+  }))
+  const comparisonChart = comparisonRows.map((row: any) => ({
+    ...row,
+    label: row.category_label,
+    difference_r: row.expectancy_difference_vs_control_r,
+    ci_low: row.difference_ci_r?.[0] ?? null,
+    ci_high: row.difference_ci_r?.[1] ?? null,
+  }))
+  const equityCurves = charts.equity_curves ?? []
+  const equityMap = new Map<string, Record<string, any>>()
+  for (const curve of equityCurves) {
+    for (const point of curve.points ?? []) {
+      const current = equityMap.get(point.time) ?? { time: point.time }
+      current[curve.label] = point.equity_r
+      equityMap.set(point.time, current)
+    }
+  }
+  const equityData = [...equityMap.values()].sort((a, b) => a.time.localeCompare(b.time))
+  const colors = ['#22d3ee', '#f472b6', '#a3e635', '#c084fc', '#fb923c', '#fbbf24']
+  const chartFrame = 'h-72 min-w-0 rounded-lg bg-slate-950/40 p-3'
+  const axis = { tick: { fill: '#94a3b8', fontSize: 10 }, axisLine: { stroke: '#475569' }, tickLine: false }
+  const tooltipStyle = { background: '#0f172a', border: '1px solid #334155', borderRadius: 8, color: '#e2e8f0' }
+  const pct = (value: any) => value == null ? '—' : `${(Number(value) * 100).toFixed(1)}%`
+  const interval = (value: any) => Array.isArray(value) && value.length === 2
+    ? `[${R(value[0], 3)}, ${R(value[1], 3)}]` : '—'
+  const labelFor = (value: string) => ({
+    previous_month: 'Previous month high/low',
+    previous_week: 'Previous week high/low',
+    previous_day: 'Previous day high/low',
+    equal_high_low: 'Equal highs/lows',
+    confirmed_swing: 'Confirmed M15 swing',
+    ordinary_control: 'M15 control',
+  } as Record<string, string>)[value] ?? value
+  const detailSections: [string, any][] = [
+    ['Preregistration, methodology and configuration', {
+      preregistration: result.preregistration, config: result.config, definitions: result.definitions,
+    }],
+    ['Dataset provenance and bar construction', { dataset, data: meta.data, counts }],
+    ['Statistical analysis', result.statistics],
+    ['Sensitivity and approved variants', {
+      target_and_recovery_depth_results: result.comparative_tables,
+    }],
+    ['Chronological out-of-sample validation', {
+      split: result.chronological_70_30,
+      best_development: result.summary?.best_development_scenario,
+      best_out_of_sample: result.summary?.best_out_of_sample_scenario,
+    }],
+    ['Limitations and conclusions', { limitations: result.limitations, verdict: result.verdict, summary: result.summary }],
+  ]
+
+  return (
+    <div className="space-y-4">
+      <div className="rounded-lg border border-red-800 bg-red-950/40 px-4 py-3 text-xs font-semibold tracking-wide text-red-200">
+        GROSS RESULTS — SPREAD, SLIPPAGE AND COMMISSION ARE IGNORED.
+      </div>
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          ['Instrument', dataset.symbol ?? run.symbol ?? 'XAUUSD'],
+          ['Experiment ID', meta.experiment_id ?? run.run_id],
+          ['M1 observations', Number(dataset.unique_bars ?? meta.data?.m1_bars ?? 0).toLocaleString()],
+          ['Dataset coverage', `${dataset.first_ts ?? meta.data?.first_ts ?? '—'} → ${dataset.last_ts ?? meta.data?.last_ts ?? '—'}`],
+          ['Qualifying events after dedup', Number(counts.deduplicated_event_count ?? 0).toLocaleString()],
+          ['Reference-scenario trade chains', categoryRows.reduce((sum: number, row: any) => sum + Number(row.filled_primary_trades ?? 0), 0).toLocaleString()],
+          ['Best reference category', best ? labelFor(best.group_value) : '—'],
+          ['Difference vs M15 control', best?.expectancy_difference_vs_control_r == null
+            ? '—' : `${R(best.expectancy_difference_vs_control_r, 3)} R`],
+          ['Status', meta.status ?? run.status],
+          ['Completed', meta.completed_at ? new Date(meta.completed_at).toLocaleString() : '—'],
+          ['Best OOS expectancy', R(result.summary?.best_out_of_sample_scenario?.expectancy_r, 3) + ' R'],
+          ['Verdict', result.verdict?.outcome ?? 'inconclusive'],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-lg border border-slate-700 bg-slate-900/70 p-3">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500">{label}</div>
+            <div className="mt-1 break-words text-sm font-semibold text-cyan-200">{value}</div>
+          </div>
+        ))}
+      </section>
+      <p className="text-xs text-amber-300/90">
+        Expectancy and win rate are computed per filled trade chain. They are not event-hit rate or evidence of net profitability.
+        The table below is the fixed switch-3, 2R target, depth-0, no-pyramiding reference configuration.
+      </p>
+
+      <section className="overflow-x-auto rounded-lg border border-slate-700">
+        <table className="w-full min-w-[980px] text-xs">
+          <thead className="bg-slate-900 text-left text-slate-400">
+            <tr>{['Liquidity category', 'Breakouts', 'Filled chains', 'Expectancy (R)', 'Median (R)', 'Chain win rate', '95% block CI', 'Difference vs control (R)']
+              .map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr>
+          </thead>
+          <tbody>
+            {categoryRows.map((row: any) => (
+              <tr key={row.group_id} className="border-t border-slate-800">
+                <td className="px-3 py-2 text-slate-200">{labelFor(row.group_value)}</td>
+                <td className="px-3 py-2 text-slate-300">{Number(row.event_opportunities ?? 0).toLocaleString()}</td>
+                <td className="px-3 py-2 text-slate-300">{Number(row.filled_primary_trades ?? 0).toLocaleString()}</td>
+                <td className={`px-3 py-2 ${row.expectancy_r > 0 ? 'text-emerald-300' : 'text-red-300'}`}>{R(row.expectancy_r, 3)}</td>
+                <td className="px-3 py-2 text-slate-300">{R(row.median_r, 3)}</td>
+                <td className="px-3 py-2 text-slate-300">{pct(row.win_rate)}</td>
+                <td className="px-3 py-2 text-slate-300">{interval(row.weekly_block_bootstrap_95_ci_expectancy_r)}</td>
+                <td className="px-3 py-2 text-slate-300">{row.expectancy_difference_vs_control_r == null ? '—' : R(row.expectancy_difference_vs_control_r, 3)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="grid gap-4 xl:grid-cols-2">
+        <div className={chartFrame}>
+          <h3 className="mb-2 text-xs font-semibold text-slate-300">Expectancy by liquidity category (R)</h3>
+          <ResponsiveContainer width="100%" height="88%">
+            <BarChart data={levelChart} margin={{ bottom: 42, left: 0, right: 12 }}>
+              <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+              <XAxis dataKey="label" {...axis} angle={-20} textAnchor="end" interval={0} height={55} />
+              <YAxis {...axis} />
+              <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => `${R(v, 3)} R`} />
+              <Bar dataKey="expectancy_r" name="Chain expectancy" fill="#22d3ee" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className={chartFrame}>
+          <h3 className="mb-2 text-xs font-semibold text-slate-300">Weekly block-bootstrap CI and development/OOS expectancy</h3>
+          <ResponsiveContainer width="100%" height="88%">
+            <LineChart data={levelChart} margin={{ bottom: 42, left: 0, right: 12 }}>
+              <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+              <XAxis dataKey="label" {...axis} angle={-20} textAnchor="end" interval={0} height={55} />
+              <YAxis {...axis} />
+              <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => `${R(v, 3)} R`} />
+              <Legend />
+              <Line dataKey="ci_low" name="95% CI lower" stroke="#f472b6" dot={false} />
+              <Line dataKey="expectancy_r" name="Full sample" stroke="#22d3ee" />
+              <Line dataKey="ci_high" name="95% CI upper" stroke="#f472b6" dot={false} />
+              <Line dataKey="development_expectancy_r" name="Development" stroke="#38bdf8" dot={false} />
+              <Line dataKey="out_of_sample_expectancy_r" name="Out-of-sample" stroke="#f97316" dot={false} />
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+        <div className={chartFrame}>
+          <h3 className="mb-2 text-xs font-semibold text-slate-300">Liquidity categories versus ordinary M15 control (R)</h3>
+          <ResponsiveContainer width="100%" height="88%">
+            <BarChart data={comparisonChart} margin={{ bottom: 42, left: 0, right: 12 }}>
+              <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+              <XAxis dataKey="label" {...axis} angle={-20} textAnchor="end" interval={0} height={55} />
+              <YAxis {...axis} />
+              <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => `${R(v, 3)} R`} />
+              <Bar dataKey="difference_r" name="Expectancy difference vs control" fill="#a3e635" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className={chartFrame}>
+          <h3 className="mb-2 text-xs font-semibold text-slate-300">Upside versus downside breakout expectancy</h3>
+          <ResponsiveContainer width="100%" height="88%">
+            <BarChart data={directionRows} margin={{ bottom: 42, left: 0, right: 12 }}>
+              <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+              <XAxis dataKey="group_value" {...axis} />
+              <YAxis {...axis} />
+              <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => `${R(v, 3)} R`} />
+              <Bar dataKey="expectancy_r" name="Chain expectancy" fill="#22c55e" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className={chartFrame}>
+          <h3 className="mb-2 text-xs font-semibold text-slate-300">Pyramiding on versus off (reference setup)</h3>
+          <ResponsiveContainer width="100%" height="88%">
+            <BarChart data={charts.pyramiding_reference ? [charts.pyramiding_reference] : []}>
+              <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+              <XAxis dataKey="mode" {...axis} />
+              <YAxis {...axis} />
+              <Tooltip contentStyle={tooltipStyle} formatter={(v: any) => `${R(v, 3)} R`} />
+              <Legend />
+              <Bar dataKey="expectancy_off_r" name="Pyramiding off" fill="#38bdf8" />
+              <Bar dataKey="expectancy_on_r" name="Pyramiding on" fill="#f97316" />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        <div className={`${chartFrame} xl:col-span-2`}>
+          <h3 className="mb-2 text-xs font-semibold text-slate-300">Cumulative equity (R): development-selected setups and baselines</h3>
+          <ResponsiveContainer width="100%" height="88%">
+            <LineChart data={equityData}>
+              <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+              <XAxis dataKey="time" {...axis} minTickGap={45} />
+              <YAxis {...axis} />
+              <Tooltip contentStyle={tooltipStyle} />
+              <Legend />
+              {equityCurves.map((curve: any, index: number) =>
+                <Line key={curve.scenario_id} dataKey={curve.label} name={curve.label}
+                  stroke={colors[index % colors.length]} dot={false} connectNulls />)}
+            </LineChart>
+          </ResponsiveContainer>
+        </div>
+      </section>
+
+      <details className="rounded-lg border border-slate-700 px-3 py-2">
+        <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-slate-400">
+          Market regimes and predictive flags
+        </summary>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[760px] text-xs">
+            <thead className="bg-slate-900 text-left text-slate-400">
+              <tr>{['Flag/value', 'Events', 'Filled chains', 'Expectancy (R)', 'Win rate', '95% block CI']
+                .map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr>
+            </thead>
+            <tbody>{regimeRows.map((row: any) => (
+              <tr key={row.group_id} className="border-t border-slate-800">
+                <td className="px-3 py-2 text-slate-200">{row.group_value}</td>
+                <td className="px-3 py-2 text-slate-300">{Number(row.event_opportunities ?? 0).toLocaleString()}</td>
+                <td className="px-3 py-2 text-slate-300">{Number(row.filled_primary_trades ?? 0).toLocaleString()}</td>
+                <td className="px-3 py-2 text-cyan-200">{R(row.expectancy_r, 3)}</td>
+                <td className="px-3 py-2 text-slate-300">{row.win_rate == null ? '—' : `${(Number(row.win_rate) * 100).toFixed(1)}%`}</td>
+                <td className="px-3 py-2 text-slate-300">{interval(row.weekly_block_bootstrap_95_ci_expectancy_r)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </details>
+
+      <details className="rounded-lg border border-slate-700 px-3 py-2">
+        <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-slate-400">
+          Expectancy comparisons versus M15 control
+        </summary>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[780px] text-xs">
+            <thead className="bg-slate-900 text-left text-slate-400">
+              <tr>{['Category', 'Difference (R)', '95% difference CI', 'Bootstrap p', 'Holm-adjusted p']
+                .map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr>
+            </thead>
+            <tbody>{comparisonRows.map((row: any) => (
+              <tr key={row.category_group_id} className="border-t border-slate-800">
+                <td className="px-3 py-2 text-slate-200">{row.category_label}</td>
+                <td className="px-3 py-2 text-cyan-200">{R(row.expectancy_difference_vs_control_r, 3)}</td>
+                <td className="px-3 py-2 text-slate-300">{interval(row.difference_ci_r)}</td>
+                <td className="px-3 py-2 text-slate-300">{R(row.bootstrap_p, 4)}</td>
+                <td className="px-3 py-2 text-slate-300">{R(row.holm_adjusted_p, 4)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </details>
+
+      <details className="rounded-lg border border-slate-700 px-3 py-2">
+        <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-slate-400">
+          Walk-forward quarter results
+        </summary>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[900px] text-xs">
+            <thead className="bg-slate-900 text-left text-slate-400">
+              <tr>{['Category', 'Quarter', 'Events', 'Filled chains', 'Expectancy (R)', 'OOS expectancy (R)']
+                .map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr>
+            </thead>
+            <tbody>{categoryRows.flatMap((row: any) => (row.quarterly ?? []).map((quarter: any) => (
+              <tr key={`${row.group_id}-${quarter.quarter}`} className="border-t border-slate-800">
+                <td className="px-3 py-2 text-slate-200">{labelFor(row.group_value)}</td>
+                <td className="px-3 py-2 text-slate-300">{quarter.quarter}</td>
+                <td className="px-3 py-2 text-slate-300">{quarter.event_count}</td>
+                <td className="px-3 py-2 text-slate-300">{quarter.trade_chains}</td>
+                <td className="px-3 py-2 text-cyan-200">{R(quarter.expectancy_r, 3)}</td>
+                <td className="px-3 py-2 text-slate-300">{R(quarter.out_of_sample?.expectancy_r, 3)}</td>
+              </tr>
+            )))}</tbody>
+          </table>
+        </div>
+      </details>
+
+      <details className="rounded-lg border border-slate-700 px-3 py-2">
+        <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-slate-400">
+          Recovery-depth risk table
+        </summary>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[1050px] text-xs">
+            <thead className="bg-slate-900 text-left text-slate-400">
+              <tr>{['Variant/depth', 'Target', 'Pyramid', 'Chains', 'Expectancy (R)', 'Worst chain (R)', '95th/99th loss (R)', 'Max drawdown (R)', 'Concurrent orders']
+                .map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr>
+            </thead>
+            <tbody>{(result.risk_table ?? []).filter((row: any) =>
+              row.mode === 'switch_3' && row.target_pips === 1000 && !row.pyramiding
+            ).map((row: any) => (
+              <tr key={row.scenario_id} className="border-t border-slate-800">
+                <td className="px-3 py-2 text-slate-200">{row.recovery_variant} depth {row.recovery_depth}</td>
+                <td className="px-3 py-2 text-slate-300">{row.target_pips}</td>
+                <td className="px-3 py-2 text-slate-300">{row.pyramiding ? 'on' : 'off'}</td>
+                <td className="px-3 py-2 text-slate-300">{row.trade_chains}</td>
+                <td className="px-3 py-2 text-cyan-200">{R(row.expectancy_r, 3)}</td>
+                <td className="px-3 py-2 text-red-300">{R(row.worst_chain_loss_r, 3)}</td>
+                <td className="px-3 py-2 text-slate-300">{R(row.chain_loss_p95_r, 3)} / {R(row.chain_loss_p99_r, 3)}</td>
+                <td className="px-3 py-2 text-slate-300">{R(row.max_drawdown_r, 3)}</td>
+                <td className="px-3 py-2 text-slate-300">{row.maximum_concurrent_recovery_orders}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </details>
+
+      <details className="rounded-lg border border-slate-700 px-3 py-2">
+        <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-slate-400">
+          Pyramiding on/off expectancy and tail-risk comparison
+        </summary>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full min-w-[980px] text-xs">
+            <thead className="bg-slate-900 text-left text-slate-400">
+              <tr>{['Mode', 'Recovery', 'Chains off/on', 'Expectancy off/on (R)', 'Change (R)', 'Worst chain loss off/on (R)', 'Max drawdown off/on (R)']
+                .map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr>
+            </thead>
+            <tbody>{(result.comparative_tables?.pyramiding_comparison ?? []).filter((row: any) =>
+              row.target_pips === 1000 && row.recovery_variant === 'none' && row.recovery_depth === 0
+            ).map((row: any) => (
+              <tr key={row.mode} className="border-t border-slate-800">
+                <td className="px-3 py-2 text-slate-200">{row.mode}</td>
+                <td className="px-3 py-2 text-slate-300">{row.recovery_variant} depth {row.recovery_depth}</td>
+                <td className="px-3 py-2 text-slate-300">{row.trade_chains_off} / {row.trade_chains_on}</td>
+                <td className="px-3 py-2 text-cyan-200">{R(row.expectancy_off_r, 3)} / {R(row.expectancy_on_r, 3)}</td>
+                <td className="px-3 py-2 text-slate-300">{R(row.expectancy_difference_on_minus_off_r, 3)}</td>
+                <td className="px-3 py-2 text-red-300">{R(row.worst_chain_loss_off_r, 3)} / {R(row.worst_chain_loss_on_r, 3)}</td>
+                <td className="px-3 py-2 text-slate-300">{R(row.max_drawdown_off_r, 3)} / {R(row.max_drawdown_on_r, 3)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      </details>
+
+      {[
+        ...detailSections,
+        ['All six category rows (all mode/target/recovery/pyramid scenarios)', result.by_level_type],
+        ['All flag-group results', result.by_flag],
+        ['All scenario risk statistics', result.risk_table],
+        ['Equity curve data and persisted chart datasets', charts],
+      ].map(([title, value]) => (
+        <details key={title} className="rounded-lg border border-slate-700 px-3 py-2">
+          <summary className="cursor-pointer select-none text-xs font-semibold uppercase tracking-wider text-slate-400">{title}</summary>
+          <div className="pt-3"><PrettyValue v={value} /></div>
+        </details>
       ))}
     </div>
   )
@@ -440,6 +998,10 @@ export default function LabBuilder() {
   const [runs, setRuns] = useState<RunInfo[]>([])
   const [selected, setSelected] = useState<RunInfo | null>(null)
   const [report, setReport] = useState<string | null>(null)
+  const [reportRunId, setReportRunId] = useState<string | null>(null)
+  const [reportLoading, setReportLoading] = useState(false)
+  const [reportActionMessage, setReportActionMessage] = useState<string | null>(null)
+  const [reportActionError, setReportActionError] = useState<string | null>(null)
   const [showReport, setShowReport] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -481,7 +1043,12 @@ export default function LabBuilder() {
           try {
             const data = await api.get('/api/research-lab/indicators') as any
             setIndicatorDocs(data.indicators || [])
-            setRawSeries(data.raw_series || ['open', 'high', 'low', 'close'])
+            const raw = data.raw_series
+            setRawSeries(Array.isArray(raw)
+              ? raw
+              : raw && typeof raw === 'object'
+                ? Object.keys(raw)
+                : ['open', 'high', 'low', 'close'])
           } catch { /* indicator reference is optional */ }
         })(),
         (async () => {
@@ -521,7 +1088,15 @@ export default function LabBuilder() {
         clearInterval(pollRef.current); pollRef.current = null
         const done = fresh.find(r => r.status === 'done')
         if (done) {
-          setSelected(done)
+          try {
+            const full = await api.get(`/api/research-lab/runs/${done.run_id}?full=true`) as any
+            setSelected(full)
+          } catch (err) {
+            setSelected(done)
+            setError(err instanceof Error
+              ? `Run completed, but its results could not be loaded: ${err.message}`
+              : 'Run completed, but its results could not be loaded.')
+          }
           setNotice(`Run ${done.run_id} finished in ${done.duration_s ?? '?'}s.`)
         } else { setNotice(null) }
       }
@@ -606,21 +1181,66 @@ export default function LabBuilder() {
   }
 
   const selectRun = async (r: RunInfo) => {
-    setSelected(r); setReport(null); setShowReport(false)
+    setSelected(r); setReport(null); setReportRunId(null); setShowReport(false)
+    setReportActionMessage(null); setReportActionError(null)
     try {
       const full = await api.get(`/api/research-lab/runs/${r.run_id}?full=true`) as any
       setSelected(full)
     } catch { /* keep the light status row */ }
   }
 
-  const toggleReport = async () => {
-    setShowReport(v => !v)
-    if (!report && selected) {
-      try {
-        const data = await api.get(`/api/research-lab/runs/${selected.run_id}/report`) as any
-        setReport(data.report_md)
-      } catch { setReport(null) }
+  const loadRunReport = async (runId: string): Promise<string | null> => {
+    if (reportRunId === runId && report !== null) return report
+    setReportLoading(true)
+    setReportActionError(null)
+    try {
+      const data = await api.get(`/api/research-lab/runs/${runId}/report`) as any
+      if (typeof data.report_md !== 'string') throw new Error('The run did not return a Markdown report.')
+      setReport(data.report_md)
+      setReportRunId(runId)
+      return data.report_md
+    } catch (err) {
+      setReportActionError(`Unable to load report for ${runId}: ${err instanceof Error ? err.message : 'Unknown error'}`)
+      return null
+    } finally {
+      setReportLoading(false)
     }
+  }
+
+  const toggleReport = async () => {
+    const shouldShow = !showReport
+    setShowReport(shouldShow)
+    if (shouldShow && selected) await loadRunReport(selected.run_id)
+  }
+
+  const copyRunReport = async () => {
+    if (!selected) return
+    setReportActionMessage(null); setReportActionError(null)
+    const markdown = await loadRunReport(selected.run_id)
+    if (markdown === null) return
+    try {
+      await navigator.clipboard.writeText(markdown)
+      setReportActionMessage(`Report for ${selected.run_id} copied to clipboard.`)
+    } catch (err) {
+      setReportActionError(`Could not copy the report to the clipboard: ${err instanceof Error ? err.message : 'Clipboard access was denied'}. Use Download report instead.`)
+    }
+  }
+
+  const downloadRunReport = async () => {
+    if (!selected) return
+    setReportActionMessage(null); setReportActionError(null)
+    const markdown = await loadRunReport(selected.run_id)
+    if (markdown === null) return
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${selected.run_id}-report.md`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 0)
+    setReportActionMessage(`Report for ${selected.run_id} downloaded.`)
   }
 
   const loadTemplate = () => {
@@ -1042,12 +1662,16 @@ export default function LabBuilder() {
       {selected && (() => {
         const res = (selected as any).results
         const table = res?.comparison_table ?? selected.comparison_table ?? []
+        const isLiquidityStudy = selected.family === 'gold_liquidity_comparison'
+          || res?.meta?.family === 'gold_liquidity_comparison'
+        const isGoldLiquidityTradingV3 = selected.family === 'gold_liquidity_trading_v3'
+          || res?.meta?.family === 'gold_liquidity_trading_v3'
         return (
           <div className="bg-slate-800 border border-slate-700 rounded-xl p-5 space-y-4">
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div>
                 <h2 className="text-sm font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
-                  <FileText className="w-4 h-4" /> Run {selected.run_id}
+                  <FileText className="w-4 h-4" /> {res?.meta?.experiment_name ?? selected.family_label ?? 'Run'} · {selected.run_id}
                 </h2>
                 <p className="text-xs text-slate-400 mt-1">
                   dataset <b className="text-slate-200">{selected.dataset_name}</b> ({selected.symbol})
@@ -1062,16 +1686,44 @@ export default function LabBuilder() {
               </div>
               <div className="flex gap-2 flex-wrap">
                 <VerdictChip verdict={selected.verdict} />
-                <button onClick={toggleReport}
+                <button onClick={toggleReport} disabled={reportLoading}
                   className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-600 hover:border-cyan-500 text-slate-300 text-xs">
-                  <FileText className="w-3.5 h-3.5" /> {showReport ? 'Hide report' : 'View report'}
+                  <FileText className="w-3.5 h-3.5" /> {reportLoading ? 'Loading report…' : showReport ? 'Hide report' : 'View report'}
+                </button>
+                <button onClick={copyRunReport} disabled={reportLoading}
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-600 hover:border-cyan-500 text-slate-300 text-xs disabled:opacity-50">
+                  <Copy className="w-3.5 h-3.5" /> Copy report
+                </button>
+                <button onClick={downloadRunReport} disabled={reportLoading}
+                  className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-600 hover:border-cyan-500 text-slate-300 text-xs disabled:opacity-50">
+                  <Download className="w-3.5 h-3.5" /> Download report
                 </button>
                 <a href={`/api/research-lab/runs/${selected.run_id}?full=true`} target="_blank" rel="noreferrer"
                   className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-600 hover:border-cyan-500 text-slate-300 text-xs">
                   <Info className="w-3.5 h-3.5" /> Raw JSON
                 </a>
+                {(isLiquidityStudy || isGoldLiquidityTradingV3) && res?.event_records?.api && (
+                  <a href={`${res.event_records.api}?offset=0&limit=1000`} target="_blank" rel="noreferrer"
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-600 hover:border-cyan-500 text-slate-300 text-xs">
+                    <Info className="w-3.5 h-3.5" /> Trade legs ({Number(res.event_records.count).toLocaleString()})
+                  </a>
+                )}
+                {isGoldLiquidityTradingV3 && res?.event_records?.api && (
+                  <a href={`${res.event_records.api}/file`}
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-600 hover:border-cyan-500 text-slate-300 text-xs">
+                    <Download className="w-3.5 h-3.5" /> Download trade legs (.gz)
+                  </a>
+                )}
+                {isGoldLiquidityTradingV3 && res?.signal_records?.api && (
+                  <a href={`${res.signal_records.api}?offset=0&limit=1000`} target="_blank" rel="noreferrer"
+                    className="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-600 hover:border-cyan-500 text-slate-300 text-xs">
+                    <Info className="w-3.5 h-3.5" /> Breakout events ({Number(res.signal_records.count).toLocaleString()})
+                  </a>
+                )}
               </div>
             </div>
+            {reportActionMessage && <p role="status" className="text-xs text-emerald-300">{reportActionMessage}</p>}
+            {reportActionError && <p role="alert" className="text-xs text-red-300">{reportActionError}</p>}
 
             {selected.status === 'failed' && (
               <div className="bg-red-900/30 border border-red-700 text-red-300 rounded-lg px-4 py-3 text-sm whitespace-pre-wrap">
@@ -1088,7 +1740,15 @@ export default function LabBuilder() {
               <p className="text-xs text-slate-400 border-l-2 border-slate-600 pl-3">{selected.verdict.rationale}</p>
             )}
 
-            {table.length > 0 && (
+            {isLiquidityStudy && res?.categories && (
+              <LiquidityStudyResults result={res} run={selected} />
+            )}
+
+            {isGoldLiquidityTradingV3 && res?.by_level_type && (
+              <GoldLiquidityTradingV3Results result={res} run={selected} />
+            )}
+
+            {!isLiquidityStudy && !isGoldLiquidityTradingV3 && table.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
@@ -1137,13 +1797,13 @@ export default function LabBuilder() {
 
             {showReport && (
               <div className="bg-slate-900/70 border border-slate-700 rounded-lg p-5">
-                {report
+                {report && reportRunId === selected.run_id
                   ? <MiniMarkdown markdown={report} />
                   : <p className="text-slate-500 text-sm flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Loading report…</p>}
               </div>
             )}
 
-            {res?.answers && (
+            {!isLiquidityStudy && res?.answers && (
               <details className="border border-slate-700 rounded-lg px-3 py-2">
                 <summary className="text-xs font-semibold text-slate-400 uppercase tracking-wider cursor-pointer select-none">study answers (per-variant detail)</summary>
                 <div className="pt-3 space-y-3">
@@ -1157,7 +1817,7 @@ export default function LabBuilder() {
               </details>
             )}
 
-            {res?.methodology && (
+            {!isLiquidityStudy && res?.methodology && (
               <details className="border border-slate-700 rounded-lg px-3 py-2">
                 <summary className="text-xs font-semibold text-slate-400 uppercase tracking-wider cursor-pointer select-none">methodology + OOS exposure</summary>
                 <div className="pt-3"><PrettyValue v={res.methodology} /></div>

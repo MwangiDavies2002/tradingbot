@@ -18,7 +18,10 @@ Synthetic candles only — no MT5, no real data files, fully deterministic.
 """
 from __future__ import annotations
 
+import asyncio
 import datetime as dt
+import gzip
+import hashlib
 import json
 from zoneinfo import ZoneInfo
 
@@ -493,6 +496,7 @@ def test_family_registry_has_lab_and_legacy():
     fams = {f["key"]: f for f in F.family_list()}
     assert fams["drive_reversal"]["engine"] == "lab"
     assert fams["gold_breakout_reversal"]["engine"] == "lab"
+    assert fams["gold_liquidity_comparison"]["engine"] == "lab"
     assert fams["custom_condition"]["engine"] == "lab"
     assert fams["orb"]["engine"] == "legacy_script"
     assert fams["tsm"]["engine"] == "legacy_script"
@@ -508,26 +512,124 @@ def test_gold_breakout_reversal_defaults_validate_only_on_connected_xau_m1():
     assert not SVC.validate_config(config | {"history_bars": 600000}, dataset, 60)["ready"]
 
 
-def test_gold_history_reader_pages_mt5_ranges_and_shuts_down(monkeypatch):
+def test_gold_liquidity_comparison_defaults_validate_only_on_connected_xau_m1():
+    config = SVC.normalize_config({"family": "gold_liquidity_comparison"})
+    dataset = {"symbol": "XAUUSD", "timeframe_label": "M1", "row_count": 400000}
+    assert SVC.validate_config(config, dataset, 60)["ready"]
+    assert not SVC.validate_config(config, dataset, 300)["ready"]
+    assert not SVC.validate_config(config, dataset | {"symbol": "EURUSD"}, 60)["ready"]
+    assert not SVC.validate_config(config | {"bootstrap_replicates": 99}, dataset, 60)["ready"]
+
+
+def test_gold_liquidity_event_endpoint_paginates_and_checks_integrity(monkeypatch, tmp_path):
+    from app.api.routes import research_lab as route
+    from fastapi import HTTPException
+
+    monkeypatch.setattr(SVC, "RUNS_DIR", tmp_path / "runs")
+    run_dir = SVC.run_dir("event-run")
+    run_dir.mkdir(parents=True)
+    events = [{"event": index} for index in range(3)]
+    events_path = run_dir / "events.jsonl.gz"
+    with gzip.open(events_path, "wt", encoding="utf-8") as handle:
+        for event in events:
+            handle.write(json.dumps(event, separators=(",", ":")) + "\n")
+    payload_hash = hashlib.sha256(events_path.read_bytes()).hexdigest()
+    (run_dir / "status.json").write_text(json.dumps({
+        "events_sha256": payload_hash,
+        "event_records_n": len(events),
+    }), encoding="utf-8")
+
+    page = asyncio.run(route.get_run_events("event-run", offset=1, limit=1))
+
+    assert page == {
+        "run_id": "event-run", "total": 3, "offset": 1, "limit": 1,
+        "events": [{"event": 1}],
+    }
+    download = asyncio.run(route.download_run_events_file("event-run"))
+    assert download.filename == "event-run-events.jsonl.gz"
+    with pytest.raises(HTTPException):
+        asyncio.run(route.get_run_events("event-run", offset=-1, limit=1))
+    with pytest.raises(HTTPException):
+        asyncio.run(route.get_run_events("event-run", offset=0, limit=5001))
+    events_path.write_bytes(b"invalid gzip data")
+    with pytest.raises(HTTPException, match="integrity"):
+        asyncio.run(route.get_run_events("event-run", offset=0, limit=1))
+
+
+def test_gold_liquidity_event_endpoint_stops_after_requested_page(monkeypatch, tmp_path):
     from app.api.routes import research_lab as route
 
-    latest = 1_800_000_000
-    available = np.zeros(72000, dtype=[("time", "i8")])
-    available["time"] = latest - np.arange(71999, -1, -1, dtype="i8") * 60
+    monkeypatch.setattr(SVC, "RUNS_DIR", tmp_path / "runs")
+    run_dir = SVC.run_dir("paged-event-run")
+    run_dir.mkdir(parents=True)
+    events_path = run_dir / "events.jsonl.gz"
+    with gzip.open(events_path, "wt", encoding="utf-8") as handle:
+        for index in range(100):
+            handle.write(json.dumps({"event": index}) + "\n")
+    payload_hash = hashlib.sha256(events_path.read_bytes()).hexdigest()
+    (run_dir / "status.json").write_text(json.dumps({
+        "events_sha256": payload_hash,
+        "event_records_n": 100,
+    }), encoding="utf-8")
+
+    class LimitedReader:
+        def __init__(self):
+            self.read_count = 0
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def __iter__(self):
+            for index in range(100):
+                self.read_count += 1
+                if self.read_count > 3:
+                    raise AssertionError("Pagination read beyond the requested page")
+                yield json.dumps({"event": index})
+
+    reader = LimitedReader()
+    monkeypatch.setattr(route.gzip, "open", lambda *_args, **_kwargs: reader)
+
+    page = asyncio.run(route.get_run_events("paged-event-run", offset=1, limit=1))
+
+    assert page == {
+        "run_id": "paged-event-run", "total": 100, "offset": 1, "limit": 1,
+        "events": [{"event": 1}],
+    }
+    assert reader.read_count == 3
+
+
+def _gold_m1_rates(count, latest):
+    dtype = [
+        ("time", "i8"), ("open", "f8"), ("high", "f8"), ("low", "f8"),
+        ("close", "f8"), ("tick_volume", "i8"), ("spread", "i8"), ("real_volume", "f8"),
+    ]
+    rates = np.zeros(count, dtype=dtype)
+    rates["time"] = latest - np.arange(count - 1, -1, -1, dtype="i8") * 60
+    rates["open"] = rates["high"] = rates["low"] = rates["close"] = 2000.0
+    return rates
+
+
+def _install_fake_gold_mt5(monkeypatch, route, available):
+    from types import SimpleNamespace
 
     class FakeMT5:
         TIMEFRAME_M1 = 1
 
         def __init__(self):
             self.range_calls = 0
+            self.initialize_calls = 0
             self.closed = False
 
         def initialize(self):
+            self.initialize_calls += 1
             return True
 
         def symbol_info(self, symbol):
             assert symbol == "XAUUSD"
-            return object()
+            return SimpleNamespace(point=0.01)
 
         def copy_rates_from_pos(self, symbol, timeframe, start, count):
             assert (symbol, timeframe, start, count) == ("XAUUSD", 1, 1, 1)
@@ -540,11 +642,25 @@ def test_gold_history_reader_pages_mt5_ranges_and_shuts_down(monkeypatch):
             mask = (available["time"] >= start_ts) & (available["time"] <= end_ts)
             return available[mask]
 
+        def terminal_info(self):
+            return SimpleNamespace(maxbars=100000)
+
         def shutdown(self):
             self.closed = True
 
     fake_mt5 = FakeMT5()
     monkeypatch.setattr(route, "mt5", fake_mt5)
+    return fake_mt5
+
+
+def test_gold_history_reader_persists_paged_history_and_reuses_it_offline(monkeypatch, tmp_path):
+    from app.api.routes import research_lab as route
+
+    latest = 1_800_000_000
+    available = _gold_m1_rates(72000, latest)
+    cache_path = tmp_path / "gold-cache.npz"
+    monkeypatch.setattr(route, "GOLD_CACHE_PATH", cache_path)
+    fake_mt5 = _install_fake_gold_mt5(monkeypatch, route, available)
     _, rates = route._read_gold_m1_history(len(available))
 
     assert len(rates) == len(available)
@@ -552,6 +668,27 @@ def test_gold_history_reader_pages_mt5_ranges_and_shuts_down(monkeypatch):
     assert rates["time"][-1] == latest
     assert fake_mt5.range_calls == 2
     assert fake_mt5.closed
+    assert cache_path.is_file()
+    assert route.GOLD_DATA.read_cache_metadata(cache_path)["row_count"] == len(available)
+
+    fake_mt5.initialize = lambda: pytest.fail("A complete local cache should not reconnect to MT5")
+    _, cached_rates = route._read_gold_m1_history(len(available))
+    np.testing.assert_array_equal(cached_rates, available)
+
+
+def test_gold_history_reader_saves_partial_history_when_mt5_is_short(monkeypatch, tmp_path):
+    from app.api.routes import research_lab as route
+
+    available = _gold_m1_rates(5000, 1_800_000_000)
+    cache_path = tmp_path / "partial-gold-cache.npz"
+    monkeypatch.setattr(route, "GOLD_CACHE_PATH", cache_path)
+    fake_mt5 = _install_fake_gold_mt5(monkeypatch, route, available)
+
+    with pytest.raises(RuntimeError, match="only 5,000 unique bars.*saved locally"):
+        route._read_gold_m1_history(10000)
+
+    assert fake_mt5.closed
+    assert route.GOLD_DATA.read_cache_metadata(cache_path)["row_count"] == 5000
 
 
 def test_drive_reversal_variants_are_prespecified():

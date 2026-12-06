@@ -1,0 +1,49 @@
+{
+ "bootstrap_block_weeks": 4,
+ "bootstrap_replicates": 1000,
+ "continuation_expiry_bars": 4,
+ "control_exclusion_pips": 5,
+ "cooldown_minutes": 60,
+ "development_fraction": 0.7,
+ "engine": "lab",
+ "equal_tolerance_pips": 5,
+ "family": "gold_liquidity_trading_v3",
+ "history_bars": 400000,
+ "max_breakout_pips": 500,
+ "max_hold_bars": 96,
+ "name": "XAUUSD Liquidity Breakouts v3 \u2014 M15 gross fixed-risk and recovery",
+ "pip_size_usd": 0.1,
+ "point_usd": 0.01,
+ "preregistration_locked_at": "2026-12-05T12:31:47.513616+00:00",
+ "purge_hours": 48,
+ "pyramid_enabled": true,
+ "pyramid_interval_pips": 100,
+ "pyramid_start_pips": 500,
+ "recovery_depths": [
+  0,
+  1,
+  2,
+  3
+ ],
+ "recovery_distance_pips": 1000,
+ "recovery_expiry_hours": 24,
+ "recovery_targets_pips": [
+  500,
+  1000
+ ],
+ "recovery_variants": [
+  "A",
+  "B"
+ ],
+ "seed": 20261205,
+ "stop_pips": 500,
+ "sweep_windows": [
+  3,
+  5
+ ],
+ "target_pips": [
+  500,
+  1000,
+  1500
+ ]
+}
