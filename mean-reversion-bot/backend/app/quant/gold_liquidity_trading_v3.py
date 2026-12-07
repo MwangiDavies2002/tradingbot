@@ -989,6 +989,228 @@ def _drawdown_stats(returns: np.ndarray) -> tuple[float, int]:
     return float(np.max(drawdowns)), longest
 
 
+def _financial_performance(
+    chains: list[dict],
+    events: list[dict],
+    indices: np.ndarray,
+    development_mask: np.ndarray,
+    out_of_sample_mask: np.ndarray,
+    settings: dict,
+    cost_scenarios: list[dict],
+) -> dict:
+    """Translate chain R into dollar outcomes while keeping legs separately visible."""
+    filled = [
+        (int(index), chains[int(index)])
+        for index in indices
+        if chains[int(index)]["primary_filled"]
+    ]
+    filled.sort(key=lambda pair: int(
+        pair[1].get("chain_exit_time_ns", events[pair[0]]["signal_time_ns"])
+    ))
+
+    risk_levels = (10.0, 25.0, 50.0, 100.0)
+    capital_levels = (500.0, 1000.0, 2000.0, 5000.0)
+    stop_distance = float(settings["stop_pips"]) * float(settings["pip_size_usd"])
+    output = {
+        "accounting_unit": "one R is the selected dollar risk per 500-pip stop, per filled leg",
+        "contract_sizing": {
+            "risk_usd_per_leg": list(risk_levels),
+            "stop_distance_usd_per_unit": stop_distance,
+            "equivalent_gold_units": {
+                str(int(risk)): risk / stop_distance for risk in risk_levels
+            },
+            "broker_lot_size": None,
+            "margin_requirement": None,
+            "note": "Equivalent gold units are arithmetic sizing only; broker contract size, volume step and margin are not verified by this dataset.",
+        },
+        "capital_levels_usd": list(capital_levels),
+        "cost_scenarios": {},
+    }
+
+    for cost in cost_scenarios:
+        spread_price = cost.get("spread_price")
+        slippage_pips_per_fill = float(cost.get("slippage_pips_per_fill", 0.0))
+        cost_r_per_leg = (
+            (float(spread_price) + 2.0 * slippage_pips_per_fill * float(settings["pip_size_usd"]))
+            / stop_distance
+            if spread_price is not None else 0.0
+        )
+        scenario_result = {
+            "label": cost["label"],
+            "gross_only": cost["key"] == "gross",
+            "spread_price_per_round_trip": spread_price,
+            "slippage_pips_per_fill": slippage_pips_per_fill,
+            "commission_included": False,
+            "swap_included": False,
+            "commission_note": "Broker commission was unavailable and is excluded.",
+            "swap_note": "Historical financing rates were unavailable and are excluded.",
+            "risk_levels": {},
+        }
+
+        for risk_usd in risk_levels:
+            gross_chain_r = np.asarray(
+                [float(chain["chain_r"]) for _, chain in filled], dtype=float
+            )
+            leg_counts = np.asarray(
+                [int(chain["trade_count"]) for _, chain in filled], dtype=float
+            )
+            net_chain_r = gross_chain_r - cost_r_per_leg * leg_counts
+            exit_times = [
+                int(chain.get("chain_exit_time_ns", events[index]["signal_time_ns"]))
+                for index, chain in filled
+            ]
+            gross_usd = gross_chain_r * risk_usd
+            net_usd = net_chain_r * risk_usd
+            max_dd_r, losing_streak = _drawdown_stats(net_chain_r)
+            gross_profit = float(gross_usd[gross_usd > 0].sum())
+            gross_losses = float(-gross_usd[gross_usd < 0].sum())
+            net_profit = float(net_usd.sum())
+            net_wins = int((net_usd > 0).sum())
+            net_losses = int((net_usd < 0).sum())
+            net_breakeven = int((net_usd == 0).sum())
+            net_gains = float(net_usd[net_usd > 0].sum())
+            net_loss_amount = float(-net_usd[net_usd < 0].sum())
+            profit_factor = net_gains / net_loss_amount if net_loss_amount else None
+            total_legs = int(leg_counts.sum())
+
+            monthly: dict[str, float] = defaultdict(float)
+            for value, exit_ns in zip(net_usd, exit_times):
+                month = pd.Timestamp(exit_ns, tz="UTC").strftime("%Y-%m")
+                monthly[month] += float(value)
+            monthly_rows = []
+            equity = 0.0
+            for month, month_pnl in sorted(monthly.items()):
+                equity += month_pnl
+                monthly_rows.append({
+                    "month": month,
+                    "net_profit_usd": month_pnl,
+                    "cumulative_equity_usd": equity,
+                })
+
+            def split_summary(mask: np.ndarray) -> dict:
+                positions = [
+                    offset for offset, (index, _) in enumerate(filled)
+                    if mask[index]
+                ]
+                values = net_chain_r[positions]
+                return {
+                    "trades": len(positions),
+                    "net_profit_usd": float(values.sum() * risk_usd),
+                    "expectancy_r": float(values.mean()) if len(values) else None,
+                    "expectancy_usd": float(values.mean() * risk_usd) if len(values) else None,
+                    "win_rate": float((values > 0).mean()) if len(values) else None,
+                }
+
+            capital_analysis = []
+            for starting_capital in capital_levels:
+                balance = starting_capital
+                fixed_executed = 0
+                fixed_equity = [balance]
+                for result_r in net_chain_r:
+                    if balance < risk_usd:
+                        break
+                    balance += float(result_r) * risk_usd
+                    fixed_executed += 1
+                    fixed_equity.append(balance)
+                fixed_dd = _equity_drawdown(fixed_equity)
+
+                fractional_results = []
+                for fraction in (0.01, 0.02):
+                    fraction_balance = starting_capital
+                    fraction_equity = [fraction_balance]
+                    fraction_executed = 0
+                    for result_r in net_chain_r:
+                        if fraction_balance <= 0:
+                            break
+                        fraction_balance *= max(0.0, 1.0 + float(result_r) * fraction)
+                        fraction_executed += 1
+                        fraction_equity.append(fraction_balance)
+                    fractional_results.append({
+                        "risk_fraction_per_leg": fraction,
+                        "trades_executed": fraction_executed,
+                        "trades_not_executed": len(net_chain_r) - fraction_executed,
+                        "ending_equity_usd": fraction_balance,
+                        "net_profit_usd": fraction_balance - starting_capital,
+                        "return_pct": (fraction_balance / starting_capital - 1.0) * 100.0,
+                        "max_drawdown_usd": _equity_drawdown(fraction_equity),
+                    })
+                capital_analysis.append({
+                    "starting_capital_usd": starting_capital,
+                    "fixed_dollar": {
+                        "risk_per_leg_usd": risk_usd,
+                        "trades_executed": fixed_executed,
+                        "trades_not_executed": len(net_chain_r) - fixed_executed,
+                        "ending_equity_usd": balance,
+                        "net_profit_usd": balance - starting_capital,
+                        "return_pct": (balance / starting_capital - 1.0) * 100.0,
+                        "max_drawdown_usd": fixed_dd,
+                        "historical_risk_buffer_capital_usd": (
+                            max((abs(float(value) * risk_usd) for value in net_chain_r if value < 0), default=0.0)
+                            + max_dd_r * risk_usd + risk_usd
+                        ),
+                    },
+                    "fixed_fractional": fractional_results,
+                })
+
+            leg_results = np.asarray([
+                float(leg["r"]) - cost_r_per_leg
+                for _, chain in filled for leg in chain["legs"]
+            ], dtype=float)
+            leg_usd = leg_results * risk_usd
+            scenario_result["risk_levels"][str(int(risk_usd))] = {
+                "trades": len(filled),
+                "winning_trades": net_wins,
+                "losing_trades": net_losses,
+                "breakeven_trades": net_breakeven,
+                "win_rate": net_wins / len(filled) if filled else None,
+                "gross_profit_usd": gross_profit,
+                "gross_losses_usd": gross_losses,
+                "net_profit_usd": net_profit,
+                "modeled_costs_usd": float(total_legs * cost_r_per_leg * risk_usd),
+                "average_profit_per_trade_usd": net_profit / len(filled) if filled else None,
+                "expectancy_r": float(net_chain_r.mean()) if len(net_chain_r) else None,
+                "expectancy_usd": float(net_chain_r.mean() * risk_usd) if len(net_chain_r) else None,
+                "profit_factor": profit_factor,
+                "max_drawdown_r": max_dd_r,
+                "max_drawdown_usd": max_dd_r * risk_usd,
+                "maximum_losing_streak": losing_streak,
+                "largest_winning_trade_usd": float(net_usd.max()) if len(net_usd) else None,
+                "largest_losing_trade_usd": float(net_usd.min()) if len(net_usd) else None,
+                "average_holding_minutes": (
+                    float(np.mean([
+                        (int(chain["chain_exit_time_ns"]) - min(int(leg["entry_time_ns"]) for leg in chain["legs"]))
+                        / 60_000_000_000
+                        for _, chain in filled
+                    ])) if filled else None
+                ),
+                "average_monthly_net_profit_usd": (
+                    float(np.mean(list(monthly.values()))) if monthly else None
+                ),
+                "monthly_performance": monthly_rows,
+                "development": split_summary(development_mask),
+                "out_of_sample": split_summary(out_of_sample_mask),
+                "capital_analysis": capital_analysis,
+                "individual_legs": {
+                    "trade_legs": len(leg_results),
+                    "winning_legs": int((leg_usd > 0).sum()),
+                    "losing_legs": int((leg_usd < 0).sum()),
+                    "breakeven_legs": int((leg_usd == 0).sum()),
+                    "net_profit_usd": float(leg_usd.sum()),
+                },
+            }
+        scenario_result["cost_per_leg_r"] = cost_r_per_leg
+        output["cost_scenarios"][cost["key"]] = scenario_result
+    return output
+
+
+def _equity_drawdown(equity: list[float]) -> float:
+    if not equity:
+        return 0.0
+    values = np.asarray(equity, dtype=float)
+    peaks = np.maximum.accumulate(values)
+    return float(np.max(peaks - values))
+
+
 def _group_metrics(
     events: list[dict],
     chains: list[dict],
@@ -2009,6 +2231,7 @@ def run_study(
     *,
     signal_writer: Callable[[dict], None] | None = None,
     trade_writer: Callable[[dict], None] | None = None,
+    cost_assumptions: dict | None = None,
 ) -> dict:
     """Run all pre-registered v3 strategies; callbacks stream JSONL records."""
     settings = _default_config(config)
@@ -2021,6 +2244,29 @@ def run_study(
     if signal_writer:
         for event in events:
             signal_writer(event)
+    cost_scenarios = [{
+        "key": "gross",
+        "label": "Gross — no trading costs",
+        "spread_price": None,
+        "slippage_pips_per_fill": 0.0,
+    }]
+    if cost_assumptions:
+        median_spread = cost_assumptions.get("median_spread_price")
+        p90_spread = cost_assumptions.get("p90_spread_price")
+        if median_spread is not None:
+            cost_scenarios.append({
+                "key": "recorded_median_spread_assumed_1pip_slippage",
+                "label": "Recorded median spread + assumed 1 pip slippage per fill",
+                "spread_price": float(median_spread),
+                "slippage_pips_per_fill": 1.0,
+            })
+        if p90_spread is not None:
+            cost_scenarios.append({
+                "key": "recorded_p90_spread_assumed_2pip_slippage",
+                "label": "Recorded 90th-percentile spread + assumed 2 pips slippage per fill",
+                "spread_price": float(p90_spread),
+                "slippage_pips_per_fill": 2.0,
+            })
 
     m1_times = pd.to_datetime(m1["timestamp"], utc=True).astype("int64").to_numpy()
     m1_open = m1["open"].to_numpy(dtype=float)
@@ -2204,6 +2450,15 @@ def run_study(
                                 scenario=scenario, scenario_id=scenario_id,
                                 dimension="level_type", value=level_type,
                             )
+                            if (
+                                not pyramid_enabled
+                                and variant == "none"
+                                and int(depth) == 0
+                            ):
+                                row["dollar_performance"] = _financial_performance(
+                                    chains, events, indices, development_mask,
+                                    out_of_sample_mask, settings, cost_scenarios,
+                                )
                             if level_type == "ordinary_control":
                                 scenario["control_group_id"] = row["group_id"]
 
@@ -2302,7 +2557,7 @@ def run_study(
             "ambiguous_stop_first_bars": row["ambiguous_stop_first_bars"],
         })
 
-    return _assemble_results(
+    results = _assemble_results(
         settings=settings, events=events, context=context,
         counts=context["counts"], by_level=by_level, by_flag=by_flag,
         overall=overall_rows, risk_table=risk_table, comparisons=comparisons,
@@ -2310,6 +2565,20 @@ def run_study(
         out_of_sample_mask=out_of_sample_mask,
         bootstrap={"replicates": replicates, "block_weeks": block_weeks},
     )
+    results["financial_assumptions"] = {
+        "risk_levels_usd_per_filled_leg": [10, 25, 50, 100],
+        "starting_capital_usd": [500, 1000, 2000, 5000],
+        "risk_fraction_scenarios": [0.01, 0.02],
+        "cost_data": cost_assumptions or {
+            "availability": "No spread observations supplied; gross results only."
+        },
+        "excluded_costs": [
+            "Commission: broker schedule unavailable.",
+            "Swap/overnight financing: historical broker rates unavailable.",
+        ],
+        "margin": "Not calculated: historical broker contract size, leverage and margin rules are unverified.",
+    }
+    return results
 
 
 
