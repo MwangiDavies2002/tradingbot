@@ -300,7 +300,6 @@ def _execute_gold_breakout_reversal(run: dict) -> None:
         _persist_status(run)
         config = json.loads((SVC.run_dir(run["run_id"]) / "config.json").read_text(encoding="utf-8"))
         _, rates = _read_gold_m1_history(int(config["history_bars"]))
-
         raw = pd.DataFrame(rates)
         raw["timestamp"] = pd.to_datetime(raw["time"], unit="s", utc=True)
         raw["volume"] = raw["tick_volume"].astype(float)
@@ -605,7 +604,37 @@ def _execute_gold_liquidity_trading_v3(run: dict) -> None:
         _persist_status(run)
         log("Started; loading cached XAUUSD M1 history or updating it from MT5.")
         config = json.loads((run_dir / "config.json").read_text(encoding="utf-8"))
-        _, rates = _read_gold_m1_history(int(config["history_bars"]))
+        instrument_info, rates = _read_gold_m1_history(int(config["history_bars"]))
+        spread_price = np.asarray(rates["spread"], dtype=float) * float(instrument_info.point)
+        if not len(spread_price) or not np.isfinite(spread_price).all() or np.any(spread_price < 0):
+            raise RuntimeError(
+                "Historical MT5 spread observations are missing or invalid; "
+                "refusing to label cost-adjusted results."
+            )
+        cost_assumptions = {
+            "availability": "Observed in the MT5 M1 rate records for the same sample.",
+            "spread_source": "MT5 recorded spread points multiplied by the stored/current MT5 symbol point.",
+            "point_size_usd": float(instrument_info.point),
+            "median_spread_price": float(np.median(spread_price)),
+            "p90_spread_price": float(np.quantile(spread_price, 0.90)),
+            "broker_spec_snapshot": {
+                "trade_contract_size": getattr(instrument_info, "trade_contract_size", None),
+                "trade_tick_size": getattr(instrument_info, "trade_tick_size", None),
+                "trade_tick_value": getattr(instrument_info, "trade_tick_value", None),
+                "volume_min": getattr(instrument_info, "volume_min", None),
+                "volume_step": getattr(instrument_info, "volume_step", None),
+                "trade_calc_mode": getattr(instrument_info, "trade_calc_mode", None),
+                "status": (
+                    "current MT5 symbol snapshot; not verified for all historical periods"
+                    if getattr(instrument_info, "trade_contract_size", None) is not None
+                    else "unavailable from local cache metadata"
+                ),
+            },
+            "slippage": "Assumed: 1 pip per fill in median-spread case; 2 pips per fill in p90-spread case.",
+            "commission": "Unavailable; excluded.",
+            "swap": "Historical financing rates unavailable; excluded.",
+            "contract_and_margin": "Current broker contract/margin terms are not verified for the entire historical sample.",
+        }
 
         raw = pd.DataFrame(rates)
         raw["timestamp"] = pd.to_datetime(raw["time"], unit="s", utc=True)
@@ -653,6 +682,7 @@ def _execute_gold_liquidity_trading_v3(run: dict) -> None:
                     config=config,
                     signal_writer=write_signal,
                     trade_writer=write_trade,
+                    cost_assumptions=cost_assumptions,
                 )
 
         completed_at = datetime.now(timezone.utc).isoformat()

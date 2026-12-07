@@ -310,17 +310,108 @@ function LiquidityStudyResults({ result, run }: { result: any; run: RunInfo }) {
 }
 
 function GoldLiquidityTradingV3Results({ result, run }: { result: any; run: RunInfo }) {
+  const [dollarMode, setDollarMode] = useState('trend_pullback')
+  const [dollarTarget, setDollarTarget] = useState(1000)
+  const [dollarRisk, setDollarRisk] = useState(50)
+  const [dollarCostKey, setDollarCostKey] = useState('recorded_median_spread_assumed_1pip_slippage')
+  const [startingCapital, setStartingCapital] = useState(1000)
+  const [dollarScope, setDollarScope] = useState('prior_month_week_day_combined')
   const meta = result.meta ?? {}
   const dataset = result.dataset ?? {}
   const counts = result.counts ?? {}
   const charts = result.charts ?? {}
+  const scopeOptions: [string, string][] = [
+    ['prior_month_week_day_combined', 'Month + week + day'],
+    ['prior_month', 'Previous month only'],
+    ['prior_week', 'Previous week only'],
+    ['prior_day', 'Previous day only'],
+    ['session_asia', 'Asia session only'],
+    ['session_london', 'London session only'],
+    ['session_new_york', 'New York session only'],
+    ['sessions_combined', 'Asia + London + New York'],
+    ['prior_month_week_day_sessions_combined', 'Month + week + day + sessions'],
+    ['equal_high_low', 'Equal highs/lows only'],
+    ['prior_month_week_day_equal_combined', 'Month + week + day + equal highs/lows'],
+    ['all_source_categories', 'All source categories (includes controls)'],
+  ]
+  const scopeRequirements: Record<string, string[]> = {
+    prior_month_week_day_combined: ['prior_month', 'prior_week', 'prior_day'],
+    prior_month_week_day_equal_combined: [
+      'prior_month', 'prior_week', 'prior_day', 'equal_high_low',
+    ],
+    sessions_combined: ['session_asia', 'session_london', 'session_new_york'],
+    prior_month_week_day_sessions_combined: [
+      'prior_month', 'prior_week', 'prior_day',
+      'session_asia', 'session_london', 'session_new_york',
+    ],
+  }
+  const selectedLevelCategories = new Set(Array.isArray(result.config?.level_categories)
+    ? result.config.level_categories
+    : [
+      'prior_month', 'prior_week', 'prior_day', 'session_asia', 'session_london',
+      'session_new_york', 'equal_high_low', 'confirmed_swing', 'ordinary_control',
+    ])
+  const scopeWasSelected = (scope: string) => {
+    const required = scopeRequirements[scope]
+    return required
+      ? required.every(category => selectedLevelCategories.has(category))
+      : selectedLevelCategories.has(scope)
+  }
+  const availableScopeValues = new Set((result.by_level_type ?? [])
+    .filter((row: any) => row.mode === dollarMode && row.target_pips === dollarTarget
+      && !row.pyramiding && row.recovery_variant === 'none' && row.recovery_depth === 0)
+    .map((row: any) => row.group_value))
+  const scopeChoices = scopeOptions.filter(([value]) => value === 'all_source_categories'
+    ? (result.overall_scenarios ?? []).some((row: any) =>
+      row.mode === dollarMode && row.target_pips === dollarTarget && !row.pyramiding
+      && row.recovery_variant === 'none' && row.recovery_depth === 0)
+    : scopeWasSelected(value) && availableScopeValues.has(value))
+  const activeDollarScope = scopeChoices.some(([value]) => value === dollarScope)
+    ? dollarScope
+    : scopeChoices.some(([value]) => value === 'prior_month_week_day_combined')
+      ? 'prior_month_week_day_combined' : scopeChoices[0]?.[0] ?? 'all_source_categories'
+  const scopeGroup = activeDollarScope === 'all_source_categories' ? 'all' : activeDollarScope
+  const dollarRows = activeDollarScope === 'all_source_categories'
+    ? result.overall_scenarios ?? [] : result.by_level_type ?? []
+  const hasDollarPersistence = (result.overall_scenarios ?? [])
+    .some((row: any) => row.dollar_performance != null)
+  const dollarOverall = dollarRows.find((row: any) =>
+    row.mode === dollarMode && row.target_pips === dollarTarget && !row.pyramiding
+    && row.recovery_variant === 'none' && row.recovery_depth === 0
+    && row.group_value === scopeGroup)
+  const costScenarios = dollarOverall?.dollar_performance?.cost_scenarios ?? {}
+  const availableCostKeys = Object.keys(costScenarios)
+  const activeCostKey = availableCostKeys.includes(dollarCostKey)
+    ? dollarCostKey : availableCostKeys.includes('gross') ? 'gross' : ''
+  const dollarScenario = activeCostKey ? costScenarios[activeCostKey] : null
+  const dollarStats = dollarScenario?.risk_levels?.[String(dollarRisk)]
+  const dollarSizing = dollarOverall?.dollar_performance?.contract_sizing
+  const pnlLabel = dollarScenario?.gross_only ? 'Gross P&L' : 'Modeled net P&L'
+  const dollarRobustness = activeDollarScope === 'prior_month_week_day_combined'
+    && result.dollar_robustness?.scenario_id === dollarOverall?.scenario_id
+    ? result.dollar_robustness : null
+  const dollarCategoryRows = (result.by_level_type ?? []).filter((row: any) =>
+    row.mode === dollarMode && row.target_pips === dollarTarget && !row.pyramiding
+    && row.recovery_variant === 'none' && row.recovery_depth === 0
+    && scopeWasSelected(row.group_value)
+    && row.group_value !== 'ordinary_control' && row.group_value !== 'confirmed_swing')
+  const selectedCapital = dollarStats?.capital_analysis?.find(
+    (row: any) => row.starting_capital_usd === startingCapital,
+  )
+  const formatUsd = (value: any) => value == null || !Number.isFinite(Number(value))
+    ? '—' : `${Number(value) < 0 ? '−' : ''}$${Math.abs(Number(value)).toFixed(2)}`
   const scenarioRows = (result.by_level_type ?? []).filter((row: any) =>
     row.mode === 'switch_3' && row.target_pips === 1000 && !row.pyramiding
-    && row.recovery_variant === 'none' && row.recovery_depth === 0)
+    && row.recovery_variant === 'none' && row.recovery_depth === 0
+    && scopeWasSelected(row.group_value))
+  const categoryOrder = [
+    'prior_month', 'prior_week', 'prior_day', 'session_asia', 'session_london',
+    'session_new_york', 'sessions_combined', 'prior_month_week_day_sessions_combined',
+    'equal_high_low', 'confirmed_swing', 'ordinary_control',
+    'prior_month_week_day_combined', 'prior_month_week_day_equal_combined',
+  ]
   const categoryRows = scenarioRows.sort((a: any, b: any) =>
-    ['previous_month', 'previous_week', 'previous_day', 'equal_high_low', 'confirmed_swing', 'ordinary_control']
-      .indexOf(a.group_value) - ['previous_month', 'previous_week', 'previous_day', 'equal_high_low', 'confirmed_swing', 'ordinary_control']
-      .indexOf(b.group_value))
+    categoryOrder.indexOf(a.group_value) - categoryOrder.indexOf(b.group_value))
   const best = categoryRows.filter((row: any) => row.expectancy_r != null)
     .sort((a: any, b: any) => Number(b.expectancy_r) - Number(a.expectancy_r))[0]
   const scenarioId = categoryRows[0]?.scenario_id
@@ -361,12 +452,19 @@ function GoldLiquidityTradingV3Results({ result, run }: { result: any; run: RunI
   const interval = (value: any) => Array.isArray(value) && value.length === 2
     ? `[${R(value[0], 3)}, ${R(value[1], 3)}]` : '—'
   const labelFor = (value: string) => ({
-    previous_month: 'Previous month high/low',
-    previous_week: 'Previous week high/low',
-    previous_day: 'Previous day high/low',
+    prior_month: 'Previous month high/low',
+    prior_week: 'Previous week high/low',
+    prior_day: 'Previous day high/low',
+    session_asia: 'Asia session high/low',
+    session_london: 'London session high/low',
+    session_new_york: 'New York session high/low',
+    sessions_combined: 'Asia + London + New York sessions',
+    prior_month_week_day_sessions_combined: 'Previous month + week + day + sessions',
     equal_high_low: 'Equal highs/lows',
     confirmed_swing: 'Confirmed M15 swing',
     ordinary_control: 'M15 control',
+    prior_month_week_day_combined: 'Previous month + week + day',
+    prior_month_week_day_equal_combined: 'Previous month + week + day + equal highs/lows',
   } as Record<string, string>)[value] ?? value
   const detailSections: [string, any][] = [
     ['Preregistration, methodology and configuration', {
@@ -388,8 +486,273 @@ function GoldLiquidityTradingV3Results({ result, run }: { result: any; run: RunI
   return (
     <div className="space-y-4">
       <div className="rounded-lg border border-red-800 bg-red-950/40 px-4 py-3 text-xs font-semibold tracking-wide text-red-200">
-        GROSS RESULTS — SPREAD, SLIPPAGE AND COMMISSION ARE IGNORED.
+        HISTORICAL SIMULATION — cost-adjusted USD values are estimates, not verified live performance. Commission, swap and broker margin are unavailable.
       </div>
+      <section className="space-y-3 rounded-lg border border-slate-700 bg-slate-900/50 p-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-200">Trading strategy performance</h3>
+            <p className="mt-1 text-[11px] text-slate-400">
+              Dollar P&L is calculated from this persisted run’s trade chains. Risk is per filled leg; no pyramiding or recovery.
+            </p>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-6">
+            <label className="text-[10px] text-slate-400">Approach
+              <select value={dollarMode} onChange={event => setDollarMode(event.target.value)}
+                className="mt-1 block w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200">
+                {[
+                  ['trend_pullback', 'Trend pullback'],
+                  ['trend_breakout', 'Trend breakout'],
+                  ['always_reversal', 'Sweep reversal'],
+                  ['always_continuation', 'Breakout continuation'],
+                  ['switch_3', '3-bar switch'],
+                  ['switch_5', '5-bar switch'],
+                ].map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            <label className="text-[10px] text-slate-400">Level scope
+              <select value={activeDollarScope} onChange={event => setDollarScope(event.target.value)}
+                className="mt-1 block w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200">
+                {scopeChoices.map(([value, label]) =>
+                  <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
+            <label className="text-[10px] text-slate-400">Target
+              <select value={dollarTarget} onChange={event => setDollarTarget(Number(event.target.value))}
+                className="mt-1 block w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200">
+                {[500, 1000, 1500].map(value => <option key={value} value={value}>{value} pips</option>)}
+              </select>
+            </label>
+            <label className="text-[10px] text-slate-400">Risk / leg
+              <select value={dollarRisk} onChange={event => setDollarRisk(Number(event.target.value))}
+                className="mt-1 block w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200">
+                {[10, 25, 50, 100].map(value => <option key={value} value={value}>${value}</option>)}
+              </select>
+            </label>
+            <label className="text-[10px] text-slate-400">Starting capital
+              <select value={startingCapital} onChange={event => setStartingCapital(Number(event.target.value))}
+                className="mt-1 block w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200">
+                {[500, 1000, 2000, 5000].map(value => <option key={value} value={value}>${value}</option>)}
+              </select>
+            </label>
+            <label className="text-[10px] text-slate-400">Cost scenario
+              <select value={activeCostKey} onChange={event => setDollarCostKey(event.target.value)}
+                className="mt-1 block w-full rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200">
+                {availableCostKeys.map(key =>
+                  <option key={key} value={key}>{costScenarios[key].label}</option>)}
+              </select>
+            </label>
+          </div>
+        </div>
+        {!dollarStats ? (
+          <p className="rounded border border-amber-700/70 bg-amber-950/30 p-3 text-xs text-amber-200">
+            {hasDollarPersistence
+              ? 'This run has dollar results, but not for the selected level scope, approach, and target.'
+              : 'This preserved historical run predates dollar-based persistence. Its original results remain unchanged; rerun the experiment to generate this dashboard.'}
+          </p>
+        ) : (
+          <>
+            <p className="text-[11px] text-amber-300/90">
+              {dollarScenario.gross_only
+                ? 'Gross results only: no spread or slippage deduction is available in this run.'
+                : `${dollarScenario.label}. Commission and swap are excluded; broker margin is not verified. Do not treat this as complete net profitability.`}
+            </p>
+            <p className="text-[11px] text-slate-400">
+              Combined scopes count each deduplicated event once, using its primary level attribution. This run has no Asia, London, or New York session-level groups.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                [pnlLabel, formatUsd(dollarStats.net_profit_usd)],
+                ['Maximum drawdown', formatUsd(-dollarStats.max_drawdown_usd)],
+                ['Total trade chains', Number(dollarStats.trades).toLocaleString()],
+                ['Win rate', dollarStats.win_rate == null ? '—' : `${(dollarStats.win_rate * 100).toFixed(1)}%`],
+                ['Expectancy', `${formatUsd(dollarStats.expectancy_usd)} / ${R(dollarStats.expectancy_r, 3)} R`],
+                ['Profit factor', R(dollarStats.profit_factor, 3)],
+                ['Largest winner / loser', `${formatUsd(dollarStats.largest_winning_trade_usd)} / ${formatUsd(dollarStats.largest_losing_trade_usd)}`],
+                ['Average holding time', dollarStats.average_holding_minutes == null ? '—' : `${R(dollarStats.average_holding_minutes, 1)} min`],
+                ['Gross profit / losses', `${formatUsd(dollarStats.gross_profit_usd)} / ${formatUsd(-dollarStats.gross_losses_usd)}`],
+                ['Break-even / losing streak', `${dollarStats.breakeven_trades} / ${dollarStats.maximum_losing_streak}`],
+                ['Average monthly P&L / return', `${formatUsd(dollarStats.average_monthly_net_profit_usd)} / ${R(dollarStats.average_monthly_net_profit_usd / startingCapital * 100, 2)}%`],
+                ['Return on starting capital', selectedCapital ? `${R(selectedCapital.fixed_dollar.return_pct, 1)}%` : '—'],
+                ['Weekly block-bootstrap 95% CI', interval(dollarStats.weekly_block_bootstrap_95_ci_expectancy_r)],
+                ['OOS modeled P&L', formatUsd(dollarStats.out_of_sample?.net_profit_usd)],
+                ['OOS expectancy', `${formatUsd(dollarStats.out_of_sample?.expectancy_usd)} / ${R(dollarStats.out_of_sample?.expectancy_r, 3)} R`],
+                ['OOS trades / win rate', `${dollarStats.out_of_sample?.trades ?? '—'} / ${dollarStats.out_of_sample?.win_rate == null ? '—' : `${(dollarStats.out_of_sample.win_rate * 100).toFixed(1)}%`}`],
+                ['OOS max drawdown', formatUsd(-dollarStats.out_of_sample?.max_drawdown_usd)],
+              ].map(([label, value]) => (
+                <div key={label} className="rounded-lg border border-slate-700 bg-slate-950/60 p-3">
+                  <div className="text-[10px] uppercase tracking-wider text-slate-500">{label}</div>
+                  <div className="mt-1 text-sm font-semibold text-cyan-200">{value}</div>
+                </div>
+              ))}
+            </div>
+            <div className="grid gap-4 xl:grid-cols-2">
+              <div className={chartFrame}>
+                <h4 className="mb-2 text-xs font-semibold text-slate-300">Monthly cumulative P&L (USD)</h4>
+                <ResponsiveContainer width="100%" height="88%">
+                  <LineChart data={dollarStats.monthly_performance ?? []}>
+                    <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+                    <XAxis dataKey="month" {...axis} />
+                    <YAxis {...axis} tickFormatter={(value: number) => `$${value}`} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(value: any) => formatUsd(value)} />
+                    <Line dataKey="cumulative_equity_usd" name="Cumulative P&L" stroke="#22d3ee" dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+              <div className={chartFrame}>
+                <h4 className="mb-2 text-xs font-semibold text-slate-300">Monthly peak-to-trough drawdown (USD)</h4>
+                <ResponsiveContainer width="100%" height="88%">
+                  <LineChart data={dollarStats.monthly_performance ?? []}>
+                    <CartesianGrid stroke="#334155" strokeDasharray="3 3" />
+                    <XAxis dataKey="month" {...axis} />
+                    <YAxis {...axis} tickFormatter={(value: number) => `$${value}`} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(value: any) => formatUsd(value)} />
+                    <Line dataKey="drawdown_usd" name="Drawdown" stroke="#fb7185" dot={false} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+            <div className="overflow-x-auto rounded-lg border border-slate-700">
+              <table className="w-full min-w-[820px] text-xs">
+                <thead className="bg-slate-950 text-left text-slate-400">
+                  <tr>{['Month', pnlLabel, `Return on $${startingCapital}`, 'Cumulative P&L', 'Drawdown']
+                    .map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr>
+                </thead>
+                <tbody>{(dollarStats.monthly_performance ?? []).map((month: any) => (
+                  <tr key={month.month} className="border-t border-slate-800">
+                    <td className="px-3 py-2 text-slate-200">{month.month}</td>
+                    <td className="px-3 py-2 text-cyan-200">{formatUsd(month.net_profit_usd)}</td>
+                    <td className="px-3 py-2 text-slate-300">{R(month.net_profit_usd / startingCapital * 100, 2)}%</td>
+                    <td className="px-3 py-2 text-slate-300">{formatUsd(month.cumulative_equity_usd)}</td>
+                    <td className="px-3 py-2 text-red-300">{formatUsd(-month.drawdown_usd)}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+            <div className="overflow-x-auto rounded-lg border border-slate-700">
+              <table className="w-full min-w-[620px] text-xs">
+                <thead className="bg-slate-950 text-left text-slate-400">
+                  <tr>{['Quarter', pnlLabel, 'Cumulative P&L', 'Drawdown']
+                    .map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr>
+                </thead>
+                <tbody>{(dollarStats.quarterly_performance ?? []).map((quarter: any) => (
+                  <tr key={quarter.quarter} className="border-t border-slate-800">
+                    <td className="px-3 py-2 text-slate-200">{quarter.quarter}</td>
+                    <td className="px-3 py-2 text-cyan-200">{formatUsd(quarter.net_profit_usd)}</td>
+                    <td className="px-3 py-2 text-slate-300">{formatUsd(quarter.cumulative_equity_usd)}</td>
+                    <td className="px-3 py-2 text-red-300">{formatUsd(-quarter.drawdown_usd)}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+            <div className="overflow-x-auto rounded-lg border border-slate-700">
+              <table className="w-full min-w-[1050px] text-xs">
+                <thead className="bg-slate-950 text-left text-slate-400">
+                  <tr>{['Level category', 'Chains', 'Win rate', 'Gross profit', 'Gross losses', pnlLabel, 'Expectancy', 'Max DD', 'PF']
+                    .map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr>
+                </thead>
+                <tbody>{dollarCategoryRows.map((row: any) => {
+                  const metrics = row.dollar_performance?.cost_scenarios?.[activeCostKey]?.risk_levels?.[String(dollarRisk)]
+                  return (
+                    <tr key={row.group_id} className="border-t border-slate-800">
+                      <td className="px-3 py-2 text-slate-200">{labelFor(row.group_value)}</td>
+                      <td className="px-3 py-2 text-slate-300">{metrics?.trades ?? '—'}</td>
+                      <td className="px-3 py-2 text-slate-300">{metrics?.win_rate == null ? '—' : `${(metrics.win_rate * 100).toFixed(1)}%`}</td>
+                      <td className="px-3 py-2 text-slate-300">{formatUsd(metrics?.gross_profit_usd)}</td>
+                      <td className="px-3 py-2 text-slate-300">{formatUsd(-metrics?.gross_losses_usd)}</td>
+                      <td className="px-3 py-2 text-cyan-200">{formatUsd(metrics?.net_profit_usd)}</td>
+                      <td className="px-3 py-2 text-slate-300">{formatUsd(metrics?.expectancy_usd)} / {R(metrics?.expectancy_r, 3)} R</td>
+                      <td className="px-3 py-2 text-red-300">{formatUsd(-metrics?.max_drawdown_usd)}</td>
+                      <td className="px-3 py-2 text-slate-300">{R(metrics?.profit_factor, 3)}</td>
+                    </tr>
+                  )
+                })}</tbody>
+              </table>
+            </div>
+            {dollarRobustness && (
+              <div className="grid gap-4 xl:grid-cols-2">
+                <div className="overflow-x-auto rounded-lg border border-slate-700">
+                  <table className="w-full min-w-[560px] text-xs">
+                    <thead className="bg-slate-950 text-left text-slate-400">
+                      <tr>{['Actual trade direction', 'Trades', 'Win rate', pnlLabel, 'OOS P&L', 'Max DD']
+                        .map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr>
+                    </thead>
+                    <tbody>{Object.entries(dollarRobustness.trade_direction ?? {}).map(([direction, split]: [string, any]) => {
+                      const metrics = split.dollar_performance?.cost_scenarios?.[activeCostKey]?.risk_levels?.[String(dollarRisk)]
+                      return (
+                        <tr key={direction} className="border-t border-slate-800">
+                          <td className="px-3 py-2 text-slate-200">{direction}</td>
+                          <td className="px-3 py-2 text-slate-300">{metrics?.trades ?? '—'}</td>
+                          <td className="px-3 py-2 text-slate-300">{metrics?.win_rate == null ? '—' : `${(metrics.win_rate * 100).toFixed(1)}%`}</td>
+                          <td className="px-3 py-2 text-cyan-200">{formatUsd(metrics?.net_profit_usd)}</td>
+                          <td className="px-3 py-2 text-slate-300">{formatUsd(metrics?.out_of_sample?.net_profit_usd)}</td>
+                          <td className="px-3 py-2 text-red-300">{formatUsd(-metrics?.max_drawdown_usd)}</td>
+                        </tr>
+                      )
+                    })}</tbody>
+                  </table>
+                </div>
+                <div className="overflow-x-auto rounded-lg border border-slate-700">
+                  <table className="w-full min-w-[560px] text-xs">
+                    <thead className="bg-slate-950 text-left text-slate-400">
+                      <tr>{['ATR volatility regime', 'Events', 'Trades', pnlLabel, 'OOS P&L', 'Expectancy']
+                        .map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr>
+                    </thead>
+                    <tbody>{Object.entries(dollarRobustness.atr_regime ?? {}).map(([regime, split]: [string, any]) => {
+                      const metrics = split.dollar_performance?.cost_scenarios?.[activeCostKey]?.risk_levels?.[String(dollarRisk)]
+                      return (
+                        <tr key={regime} className="border-t border-slate-800">
+                          <td className="px-3 py-2 text-slate-200">{regime}</td>
+                          <td className="px-3 py-2 text-slate-300">{split.event_opportunities}</td>
+                          <td className="px-3 py-2 text-slate-300">{metrics?.trades ?? '—'}</td>
+                          <td className="px-3 py-2 text-cyan-200">{formatUsd(metrics?.net_profit_usd)}</td>
+                          <td className="px-3 py-2 text-slate-300">{formatUsd(metrics?.out_of_sample?.net_profit_usd)}</td>
+                          <td className="px-3 py-2 text-slate-300">{R(metrics?.expectancy_r, 3)} R</td>
+                        </tr>
+                      )
+                    })}</tbody>
+                  </table>
+                </div>
+              </div>
+            )}
+            {selectedCapital && (
+              <div className="rounded-lg border border-slate-700 bg-slate-950/50 p-3 text-xs text-slate-300">
+                <div className="font-semibold text-slate-200">Capital simulation — starting balance {formatUsd(startingCapital)}</div>
+                <div className="mt-1">
+                  Fixed ${dollarRisk} risk/leg: {formatUsd(selectedCapital.fixed_dollar.net_profit_usd)} {dollarScenario.gross_only ? 'gross' : 'modeled'}
+                  ({R(selectedCapital.fixed_dollar.return_pct, 1)}%); executed {selectedCapital.fixed_dollar.trades_executed} /
+                  {' '}{dollarStats.trades}. Historical-loss buffer estimate: {formatUsd(selectedCapital.fixed_dollar.historical_risk_buffer_capital_usd)}.
+                </div>
+                <div className="mt-1">
+                  Fixed fractional: {selectedCapital.fixed_fractional.map((item: any) =>
+                    `${(item.risk_fraction_per_leg * 100).toFixed(0)}% → ${formatUsd(item.net_profit_usd)} (${R(item.return_pct, 1)}%, ${item.trades_executed} trades)`
+                  ).join(' · ')}
+                </div>
+                <div className="mt-1">
+                  Individual legs: {dollarStats.individual_legs.trade_legs} ·
+                  {' '}{dollarStats.individual_legs.winning_legs} wins /
+                  {' '}{dollarStats.individual_legs.losing_legs} losses ·
+                  {' '}{formatUsd(dollarStats.individual_legs.net_profit_usd)} after the selected cost scenario.
+                </div>
+                <div className="mt-1">
+                  Size estimate: {R(dollarSizing?.equivalent_gold_units?.[String(dollarRisk)], 4)} gold units
+                  {dollarSizing?.equivalent_broker_lots?.[String(dollarRisk)] == null
+                    ? ' · broker lots unavailable'
+                    : ` · ${R(dollarSizing.equivalent_broker_lots[String(dollarRisk)], 4)} broker lots (current spec snapshot)`}
+                  {' '}· margin requirement unavailable.
+                </div>
+                <div className="mt-1">
+                  Development: {dollarStats.development.trades} chains, {formatUsd(dollarStats.development.net_profit_usd)} {dollarScenario.gross_only ? 'gross' : 'modeled'},
+                  {' '}expectancy {formatUsd(dollarStats.development.expectancy_usd)} ·
+                  {' '}OOS: {dollarStats.out_of_sample.trades} chains, {formatUsd(dollarStats.out_of_sample.net_profit_usd)} {dollarScenario.gross_only ? 'gross' : 'modeled'},
+                  {' '}expectancy {formatUsd(dollarStats.out_of_sample.expectancy_usd)}.
+                </div>
+                <p className="mt-1 text-amber-300/80">Capital figures are historical path simulations, not margin checks or future risk guarantees.</p>
+              </div>
+            )}
+          </>
+        )}
+      </section>
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {[
           ['Instrument', dataset.symbol ?? run.symbol ?? 'XAUUSD'],

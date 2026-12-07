@@ -1,0 +1,75 @@
+{
+ "bootstrap_block_weeks": 4,
+ "bootstrap_replicates": 1000,
+ "capital_scenarios_usd": [
+  500,
+  1000,
+  2000,
+  5000
+ ],
+ "continuation_expiry_bars": 4,
+ "control_exclusion_pips": 5,
+ "cooldown_minutes": 60,
+ "cost_model": {
+  "availability": "Recorded in the exact archived MT5 M1 sample; cache fingerprint verified.",
+  "broker_spec_snapshot": null,
+  "commission": "Unavailable from archived records; excluded.",
+  "contract_and_margin": "Contract size and historical margin are unavailable from the archived cache; margin is not calculated.",
+  "median_spread_price": 0.15,
+  "p90_spread_price": 0.15,
+  "point_size_usd": 0.01,
+  "slippage": "Assumed: 1 pip per fill for median spread and 2 pips per fill for P90 spread.",
+  "spread_source": "MT5 recorded spread points multiplied by the archived MT5 symbol point.",
+  "swap": "Historical financing rates unavailable; excluded."
+ },
+ "default_level_scope": "prior_month_week_day_combined",
+ "development_fraction": 0.7,
+ "engine": "lab",
+ "equal_tolerance_pips": 5,
+ "execution_type": "derived_financial_reconstruction_from_immutable_trade_records",
+ "family": "gold_liquidity_trading_v3",
+ "history_bars": 400000,
+ "max_breakout_pips": 500,
+ "max_hold_bars": 96,
+ "name": "XAUUSD Liquidity v3 ? USD reconstruction, no pyramiding",
+ "pip_size_usd": 0.1,
+ "point_usd": 0.01,
+ "preregistration_locked_at": "2026-12-05T12:41:40.188579+00:00",
+ "purge_hours": 48,
+ "pyramid_enabled": false,
+ "pyramid_interval_pips": 100,
+ "pyramid_start_pips": 500,
+ "recovery_depths": [
+  0
+ ],
+ "recovery_distance_pips": 1000,
+ "recovery_expiry_hours": 24,
+ "recovery_targets_pips": [
+  500,
+  1000
+ ],
+ "recovery_variants": [
+  "none"
+ ],
+ "risk_per_trade_usd": [
+  10,
+  25,
+  50,
+  100
+ ],
+ "seed": 20261205,
+ "selected_recovery_variants": [
+  "none"
+ ],
+ "source_run_id": "lab_XAUUSD_liquidity_trading_v3_20261205_124140_525d30",
+ "stop_pips": 500,
+ "sweep_windows": [
+  3,
+  5
+ ],
+ "target_pips": [
+  500,
+  1000,
+  1500
+ ]
+}

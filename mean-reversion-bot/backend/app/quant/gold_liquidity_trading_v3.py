@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import datetime, time as datetime_time
 from math import ceil
 from typing import Callable
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -25,18 +27,59 @@ LEVEL_PRIORITY = {
     "prior_month": 0,
     "prior_week": 1,
     "prior_day": 2,
-    "equal_high_low": 3,
-    "confirmed_swing": 4,
-    "ordinary_control": 5,
+    "session_asia": 3,
+    "session_london": 4,
+    "session_new_york": 5,
+    "equal_high_low": 6,
+    "confirmed_swing": 7,
+    "ordinary_control": 8,
 }
 LEVEL_LABELS = {
     "prior_day": "Previous day high/low",
     "prior_week": "Previous week high/low",
     "prior_month": "Previous month high/low",
+    "session_asia": "Asia session high/low",
+    "session_london": "London session high/low",
+    "session_new_york": "New York session high/low",
     "confirmed_swing": "Confirmed M15 swing high/low",
     "equal_high_low": "Equal highs/lows",
     "ordinary_control": "Previous completed M15 high/low (control)",
+    "prior_month_week_day_combined": "Previous month + week + day",
+    "prior_month_week_day_equal_combined": "Previous month + week + day + equal highs/lows",
+    "sessions_combined": "Asia + London + New York sessions",
+    "prior_month_week_day_sessions_combined": "Previous month + week + day + sessions",
 }
+SESSION_WINDOWS = {
+    "session_asia": {
+        "label": "Asia",
+        "timezone": "Asia/Tokyo",
+        "start": datetime_time(0, 0),
+        "end": datetime_time(9, 0),
+    },
+    "session_london": {
+        "label": "London",
+        "timezone": "Europe/London",
+        "start": datetime_time(8, 0),
+        "end": datetime_time(17, 0),
+    },
+    "session_new_york": {
+        "label": "New York",
+        "timezone": "America/New_York",
+        "start": datetime_time(8, 0),
+        "end": datetime_time(17, 0),
+    },
+}
+COMPOSITE_LEVEL_SCOPES = {
+    "prior_month_week_day_combined": {"prior_month", "prior_week", "prior_day"},
+    "prior_month_week_day_equal_combined": {
+        "prior_month", "prior_week", "prior_day", "equal_high_low",
+    },
+    "sessions_combined": set(SESSION_WINDOWS),
+    "prior_month_week_day_sessions_combined": {
+        "prior_month", "prior_week", "prior_day", *SESSION_WINDOWS,
+    },
+}
+ALL_LEVEL_CATEGORIES = tuple(LEVEL_PRIORITY)
 MODE_SPECS = (
     {"key": "always_reversal", "kind": "close", "direction": "reverse"},
     {"key": "always_continuation", "kind": "close", "direction": "with"},
@@ -98,8 +141,79 @@ def _prepare_bars(frame: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.D
     return m1, m5, m15
 
 
-def _make_levels(m15: pd.DataFrame, config: dict) -> tuple[list[dict], list[dict]]:
+def _make_session_levels(
+    m1: pd.DataFrame,
+    categories: set[str] | None = None,
+) -> list[dict]:
+    """Create completed local-session highs/lows, published at session close."""
+    levels: list[dict] = []
+    timestamps = pd.to_datetime(m1["timestamp"], utc=True)
+    sample_start = timestamps.min()
+    sample_end = timestamps.max() + pd.Timedelta(minutes=1)
+    frame = pd.DataFrame({
+        "timestamp": timestamps,
+        "high": m1["high"].to_numpy(dtype=float),
+        "low": m1["low"].to_numpy(dtype=float),
+    })
+
+    for category, window in SESSION_WINDOWS.items():
+        if categories is not None and category not in categories:
+            continue
+        timezone = ZoneInfo(window["timezone"])
+        local = timestamps.dt.tz_convert(timezone)
+        local_minute = local.dt.hour * 60 + local.dt.minute
+        start_minute = window["start"].hour * 60 + window["start"].minute
+        end_minute = window["end"].hour * 60 + window["end"].minute
+        in_session = (local_minute >= start_minute) & (local_minute < end_minute)
+        session_frame = frame.loc[in_session].copy()
+        session_frame["_local_date"] = local.loc[in_session].dt.date.to_numpy()
+
+        duration_minutes = end_minute - start_minute
+        for local_date, rows in session_frame.groupby("_local_date", sort=True):
+            start_local = pd.Timestamp(datetime.combine(local_date, window["start"]), tz=timezone)
+            end_local = pd.Timestamp(datetime.combine(local_date, window["end"]), tz=timezone)
+            start_utc = start_local.tz_convert("UTC")
+            end_utc = end_local.tz_convert("UTC")
+            if start_utc < sample_start or end_utc > sample_end:
+                continue
+            observed = rows["timestamp"]
+            if (
+                observed.min() > start_utc + pd.Timedelta(minutes=5)
+                or observed.max() < end_utc - pd.Timedelta(minutes=5)
+                or observed.nunique() < duration_minutes * 0.8
+            ):
+                continue
+
+            available_at = end_utc.isoformat()
+            available_ns = int(end_utc.value)
+            local_date_text = local_date.isoformat()
+            coverage = float(observed.nunique() / duration_minutes)
+            for side, field in (("high", "high"), ("low", "low")):
+                levels.append({
+                    "category": category,
+                    "level_type": f"{window['label'].lower().replace(' ', '_')}_{side}",
+                    "side": side,
+                    "price": float(rows[field].max() if side == "high" else rows[field].min()),
+                    "available_at": available_at,
+                    "available_ns": available_ns,
+                    "session_name": window["label"],
+                    "session_timezone": window["timezone"],
+                    "session_local_date": local_date_text,
+                    "session_start_at": start_utc.isoformat(),
+                    "session_end_at": available_at,
+                    "session_bar_coverage": coverage,
+                })
+    return levels
+
+
+def _make_levels(
+    m15: pd.DataFrame,
+    config: dict,
+    *,
+    m1: pd.DataFrame | None = None,
+) -> tuple[list[dict], list[dict]]:
     significant: list[dict] = []
+    categories = set(config.get("level_categories", ALL_LEVEL_CATEGORIES))
     period_map = {
         "prior_day": "prior_day",
         "prior_week": "prior_week",
@@ -108,7 +222,7 @@ def _make_levels(m15: pd.DataFrame, config: dict) -> tuple[list[dict], list[dict
     for level in prior_period_levels(m15[["timestamp", "high", "low"]]):
         category = next((value for prefix, value in period_map.items()
                          if level.kind.startswith(prefix)), None)
-        if category is None:
+        if category is None or category not in categories:
             continue
         side = "high" if level.kind.endswith("_high") else "low"
         stamp = pd.Timestamp(level.available_at)
@@ -118,32 +232,37 @@ def _make_levels(m15: pd.DataFrame, config: dict) -> tuple[list[dict], list[dict
             "available_ns": int(stamp.value),
         })
 
-    swing_rows, _ = _make_swing_levels(
-        m15.rename(columns={"end": "available_at"}),
-        5,
-        5,
-        float(config["equal_tolerance_pips"]) * PIP_USD,
-    )
-    significant.extend(swing_rows)
-    significant.extend(_make_equal_touch_levels(
-        m15, float(config["equal_tolerance_pips"]) * PIP_USD,
-    ))
+    if "confirmed_swing" in categories:
+        swing_rows, _ = _make_swing_levels(
+            m15.rename(columns={"end": "available_at"}),
+            5,
+            5,
+            float(config["equal_tolerance_pips"]) * PIP_USD,
+        )
+        significant.extend(swing_rows)
+    if "equal_high_low" in categories:
+        significant.extend(_make_equal_touch_levels(
+            m15, float(config["equal_tolerance_pips"]) * PIP_USD,
+        ))
+    if m1 is not None and categories.intersection(SESSION_WINDOWS):
+        significant.extend(_make_session_levels(m1, categories))
 
     ordinary: list[dict] = []
-    starts = pd.to_datetime(m15["timestamp"], utc=True).astype("int64").to_numpy()
-    for index in range(1, len(m15)):
-        previous = m15.iloc[index - 1]
-        available = int(starts[index])
-        for side, field in (("high", "high"), ("low", "low")):
-            stamp = pd.Timestamp(available, tz="UTC")
-            ordinary.append({
-                "category": "ordinary_control",
-                "level_type": f"previous_m15_{side}",
-                "side": side,
-                "price": float(previous[field]),
-                "available_at": stamp.isoformat(),
-                "available_ns": available,
-            })
+    if "ordinary_control" in categories:
+        starts = pd.to_datetime(m15["timestamp"], utc=True).astype("int64").to_numpy()
+        for index in range(1, len(m15)):
+            previous = m15.iloc[index - 1]
+            available = int(starts[index])
+            for side, field in (("high", "high"), ("low", "low")):
+                stamp = pd.Timestamp(available, tz="UTC")
+                ordinary.append({
+                    "category": "ordinary_control",
+                    "level_type": f"previous_m15_{side}",
+                    "side": side,
+                    "price": float(previous[field]),
+                    "available_at": stamp.isoformat(),
+                    "available_ns": available,
+                })
     return significant, ordinary
 
 
@@ -217,6 +336,23 @@ def _m5_swings(m5: pd.DataFrame, left: int = 2, right: int = 2) -> dict[str, lis
     return output
 
 
+def _session_regime_label(timestamp: pd.Timestamp) -> str:
+    active = []
+    stamp = pd.Timestamp(timestamp)
+    if stamp.tzinfo is None:
+        stamp = stamp.tz_localize("UTC")
+    else:
+        stamp = stamp.tz_convert("UTC")
+    for window in SESSION_WINDOWS.values():
+        local = stamp.tz_convert(ZoneInfo(window["timezone"]))
+        minute = local.hour * 60 + local.minute
+        start = window["start"].hour * 60 + window["start"].minute
+        end = window["end"].hour * 60 + window["end"].minute
+        if start <= minute < end:
+            active.append(window["label"].lower().replace(" ", "_"))
+    return "+".join(active) if active else "off_session"
+
+
 def _features(m1: pd.DataFrame, m5: pd.DataFrame, m15: pd.DataFrame,
               levels: list[dict], breakout_indices: dict[int, int],
               config: dict) -> list[dict]:
@@ -288,8 +424,7 @@ def _features(m1: pd.DataFrame, m5: pd.DataFrame, m15: pd.DataFrame,
             relative_volume_bin = "high"
         else:
             relative_volume_bin = "normal"
-        minute = pd.Timestamp(m15["end"].iloc[index]).hour * 60 + pd.Timestamp(m15["end"].iloc[index]).minute
-        session = "asia" if minute < 7 * 60 or minute >= 21 * 60 else "london" if minute < 13 * 60 else "new_york"
+        session = _session_regime_label(pd.Timestamp(m15["end"].iloc[index]))
         position = {}
         for category in ("prior_day", "prior_week", "prior_month"):
             side_prices = {}
@@ -356,7 +491,7 @@ def _structure_shift(index: int, direction: str, m15_end_ns: np.ndarray,
 
 def _build_events(m1: pd.DataFrame, m5: pd.DataFrame, m15: pd.DataFrame,
                   config: dict) -> tuple[list[dict], dict]:
-    significant, ordinary = _make_levels(m15, config)
+    significant, ordinary = _make_levels(m15, config, m1=m1)
     m15_starts = pd.to_datetime(m15["timestamp"], utc=True).astype("int64").to_numpy()
     m15_ends = pd.to_datetime(m15["end"], utc=True).astype("int64").to_numpy()
     highs = m15["high"].to_numpy(dtype=float)
@@ -496,7 +631,10 @@ def _build_events(m1: pd.DataFrame, m5: pd.DataFrame, m15: pd.DataFrame,
                 for row in priority
             ],
             "direction_conflict": direction_conflict,
-            "direction_conflict_rule": "priority-level direction; priority month > week > day > equal > swing > control",
+            "direction_conflict_rule": (
+                "Priority-level direction; month > week > day > Asia > London > New York "
+                "> equal > swing > control."
+            ),
             "level_events_before_dedup": len(rows),
             "initial_displacement_pips": ext,
             "cooldown_suppressed": False,
@@ -997,6 +1135,7 @@ def _financial_performance(
     out_of_sample_mask: np.ndarray,
     settings: dict,
     cost_scenarios: list[dict],
+    cost_assumptions: dict | None = None,
 ) -> dict:
     """Translate chain R into dollar outcomes while keeping legs separately visible."""
     filled = [
@@ -1004,13 +1143,25 @@ def _financial_performance(
         for index in indices
         if chains[int(index)]["primary_filled"]
     ]
-    filled.sort(key=lambda pair: int(
-        pair[1].get("chain_exit_time_ns", events[pair[0]]["signal_time_ns"])
-    ))
+
+    def chain_exit_time_ns(index: int, chain: dict) -> int:
+        exit_time = chain.get("chain_exit_time_ns")
+        if exit_time is not None:
+            return int(exit_time)
+        leg_exit_times = [
+            int(leg["exit_time_ns"])
+            for leg in chain["legs"]
+            if leg.get("exit_time_ns") is not None
+        ]
+        return max(leg_exit_times, default=int(events[index]["signal_time_ns"]))
+
+    filled.sort(key=lambda pair: chain_exit_time_ns(pair[0], pair[1]))
 
     risk_levels = (10.0, 25.0, 50.0, 100.0)
     capital_levels = (500.0, 1000.0, 2000.0, 5000.0)
     stop_distance = float(settings["stop_pips"]) * float(settings["pip_size_usd"])
+    broker_spec = (cost_assumptions or {}).get("broker_spec_snapshot")
+    contract_size = (broker_spec or {}).get("trade_contract_size")
     output = {
         "accounting_unit": "one R is the selected dollar risk per 500-pip stop, per filled leg",
         "contract_sizing": {
@@ -1019,9 +1170,16 @@ def _financial_performance(
             "equivalent_gold_units": {
                 str(int(risk)): risk / stop_distance for risk in risk_levels
             },
-            "broker_lot_size": None,
+            "equivalent_broker_lots": {
+                str(int(risk)): (
+                    risk / stop_distance / float(contract_size)
+                    if contract_size is not None and float(contract_size) > 0 else None
+                )
+                for risk in risk_levels
+            },
+            "broker_spec_snapshot": broker_spec,
             "margin_requirement": None,
-            "note": "Equivalent gold units are arithmetic sizing only; broker contract size, volume step and margin are not verified by this dataset.",
+            "note": "Broker lots use a current MT5 contract-size snapshot only when available; this is not proof of historical contract terms or executable volume. Margin is not calculated.",
         },
         "capital_levels_usd": list(capital_levels),
         "cost_scenarios": {},
@@ -1056,7 +1214,7 @@ def _financial_performance(
             )
             net_chain_r = gross_chain_r - cost_r_per_leg * leg_counts
             exit_times = [
-                int(chain.get("chain_exit_time_ns", events[index]["signal_time_ns"]))
+                chain_exit_time_ns(index, chain)
                 for index, chain in filled
             ]
             gross_usd = gross_chain_r * risk_usd
@@ -1077,14 +1235,51 @@ def _financial_performance(
             for value, exit_ns in zip(net_usd, exit_times):
                 month = pd.Timestamp(exit_ns, tz="UTC").strftime("%Y-%m")
                 monthly[month] += float(value)
+            selected_times = [
+                pd.Timestamp(events[int(index)]["signal_time"])
+                for index in indices
+            ]
+            if selected_times:
+                month_start = min(selected_times).tz_convert(None).to_period("M")
+                month_end = max(selected_times).tz_convert(None).to_period("M")
+                for month in pd.period_range(
+                    month_start,
+                    month_end,
+                    freq="M",
+                ):
+                    monthly.setdefault(str(month), 0.0)
+            quarterly: dict[str, float] = defaultdict(float)
+            for value, exit_ns in zip(net_usd, exit_times):
+                quarter = pd.Timestamp(exit_ns, tz="UTC").tz_convert(None).to_period("Q")
+                quarterly[str(quarter)] += float(value)
+            if selected_times:
+                quarter_start = min(selected_times).tz_convert(None).to_period("Q")
+                quarter_end = max(selected_times).tz_convert(None).to_period("Q")
+                for quarter in pd.period_range(quarter_start, quarter_end, freq="Q"):
+                    quarterly.setdefault(str(quarter), 0.0)
             monthly_rows = []
             equity = 0.0
+            equity_peak = 0.0
             for month, month_pnl in sorted(monthly.items()):
                 equity += month_pnl
+                equity_peak = max(equity_peak, equity)
                 monthly_rows.append({
                     "month": month,
                     "net_profit_usd": month_pnl,
                     "cumulative_equity_usd": equity,
+                    "drawdown_usd": equity_peak - equity,
+                })
+            quarterly_rows = []
+            quarter_equity = 0.0
+            quarter_peak = 0.0
+            for quarter, quarter_pnl in sorted(quarterly.items()):
+                quarter_equity += quarter_pnl
+                quarter_peak = max(quarter_peak, quarter_equity)
+                quarterly_rows.append({
+                    "quarter": quarter,
+                    "net_profit_usd": quarter_pnl,
+                    "cumulative_equity_usd": quarter_equity,
+                    "drawdown_usd": quarter_peak - quarter_equity,
                 })
 
             def split_summary(mask: np.ndarray) -> dict:
@@ -1093,12 +1288,19 @@ def _financial_performance(
                     if mask[index]
                 ]
                 values = net_chain_r[positions]
+                split_gains = float(values[values > 0].sum())
+                split_losses = float(-values[values < 0].sum())
+                split_max_dd_r, split_losing_streak = _drawdown_stats(values)
                 return {
                     "trades": len(positions),
                     "net_profit_usd": float(values.sum() * risk_usd),
                     "expectancy_r": float(values.mean()) if len(values) else None,
                     "expectancy_usd": float(values.mean() * risk_usd) if len(values) else None,
                     "win_rate": float((values > 0).mean()) if len(values) else None,
+                    "profit_factor": split_gains / split_losses if split_losses else None,
+                    "max_drawdown_r": split_max_dd_r,
+                    "max_drawdown_usd": split_max_dd_r * risk_usd,
+                    "maximum_losing_streak": split_losing_streak,
                 }
 
             capital_analysis = []
@@ -1178,15 +1380,16 @@ def _financial_performance(
                 "largest_losing_trade_usd": float(net_usd.min()) if len(net_usd) else None,
                 "average_holding_minutes": (
                     float(np.mean([
-                        (int(chain["chain_exit_time_ns"]) - min(int(leg["entry_time_ns"]) for leg in chain["legs"]))
+                        (chain_exit_time_ns(index, chain) - min(int(leg["entry_time_ns"]) for leg in chain["legs"]))
                         / 60_000_000_000
-                        for _, chain in filled
+                        for index, chain in filled
                     ])) if filled else None
                 ),
                 "average_monthly_net_profit_usd": (
                     float(np.mean(list(monthly.values()))) if monthly else None
                 ),
                 "monthly_performance": monthly_rows,
+                "quarterly_performance": quarterly_rows,
                 "development": split_summary(development_mask),
                 "out_of_sample": split_summary(out_of_sample_mask),
                 "capital_analysis": capital_analysis,
@@ -1467,6 +1670,7 @@ def _default_config(config: dict | None) -> dict:
         "family": "gold_liquidity_trading_v3",
         "name": "XAUUSD Liquidity Breakouts v3 — M15 gross fixed-risk and recovery",
         "history_bars": 400000,
+        "level_categories": list(ALL_LEVEL_CATEGORIES),
         "pip_size_usd": PIP_USD,
         "point_usd": 0.01,
         "max_breakout_pips": 500,
@@ -1893,16 +2097,36 @@ def _assemble_results(
             "signal_time": "Completed M15 breakout bar end; orders become eligible on the next M1 bar.",
             "entry_barrier_order": "If stop and target both touch in one M1 bar, stop is recorded first; for intrabar entries, a same-bar target is not credited because OHLC cannot establish it occurred after the fill.",
             "bid_only": "All OHLC and fills use cached M1 bid bars; no ask-side replay.",
-            "level_grouping": "One primary category per deduplicated bar uses month > week > day > equal > swing > control; every other broken level type remains in the event flags.",
+            "level_grouping": (
+                "One primary category per deduplicated bar uses month > week > day > "
+                "Asia > London > New York > equal > swing > control; composite scopes "
+                "include each accepted event once."
+            ),
             "flags": "Sweep-close flags are tested at 3 and 5 bars; structure-shift is a post-breakout M5 close through the last pre-event 2/2 confirmed counter-swing; wick ratio is directional rejection wick divided by M15 range.",
             "atr_regime": "Low/mid/high terciles of M15 ATR(14), with each quarter's cut points estimated only from earlier calendar quarters.",
-            "session_utc": "Asia 21:00–07:00, London 07:00–13:00, New York 13:00–21:00 UTC.",
+            "session_windows": {
+                category: {
+                    "timezone": window["timezone"],
+                    "start_local": window["start"].strftime("%H:%M"),
+                    "end_local": window["end"].strftime("%H:%M"),
+                    "dst": "IANA timezone rules",
+                }
+                for category, window in SESSION_WINDOWS.items()
+            },
+            "session_level_quality": (
+                "Levels require M1 coverage from within five minutes of both session "
+                "boundaries and at least 80% of expected one-minute bars."
+            ),
+            "session_feature": (
+                "The session flag uses the same local windows and joins simultaneously "
+                "active windows with '+'."
+            ),
             "pyramiding": "Equal-size add-on legs begin at +500 pips favorable excursion, then each +100 pips while the primary remains open; each add has its own 500-pip stop, scenario target and 24-hour maximum hold, and does not trigger recovery.",
             "recovery": "Recovery depth counts filled recovery trades; unfilled limit orders expire after 24 hours and are included in simultaneous-order counts while pending.",
             "cooldown": "After an accepted signal, further deduplicated signals in the same direction inside 60 minutes are retained but not traded.",
         },
         "limitations": [
-            "SPREAD, SLIPPAGE AND COMMISSION ARE IGNORED; all results are gross and cannot establish net profitability.",
+            "The primary R backtest is gross. Dollar scenarios model recorded spread and assumed slippage only; unavailable commission and financing are excluded, so modeled net results are not complete net profitability.",
             "Data is bid-only M1 OHLC, not tick replay; intrabar ordering is unresolved, so stop-first is applied when stop and target both touch in one M1 bar.",
             "The trade entry at M15 close uses the next available M1 bar; a four-bar stop-entry/pullback expiry is fixed by preregistration.",
             "For intrabar fills, a stop remains active on the fill bar but a same-bar favorable target is not credited; this avoids assuming target order before an intrabar fill.",
@@ -1946,7 +2170,7 @@ def build_report(results: dict) -> str:
     lines = [
         "# XAUUSD Liquidity-Level Breakout Strategy Study v3",
         "",
-        "> **GROSS RESULTS ONLY: SPREAD, SLIPPAGE AND COMMISSION ARE IGNORED.**",
+        "> **Historical simulation only. USD cost scenarios model recorded spread and assumed slippage; commission and swap are unavailable and excluded.**",
         "",
         "## Statistical terms (plain-language definitions)",
         "",
@@ -1974,7 +2198,7 @@ def build_report(results: dict) -> str:
         f"- Development-selected setup evaluated on the chronological holdout: `{best_oos['scenario_id'] if best_oos else 'none'}`; holdout expectancy {_fmt(best_oos['expectancy_r'] if best_oos else None)} R, positive in {best_oos['profitable_quarters'] if best_oos else 0} OOS quarter(s).",
         f"- Calendar-quarter walk-forward covers {qcount} observed quarters; every quarter's ATR terciles use prior-quarter data only.",
         f"- Worst chain observed across scenarios: {_fmt(worst)} R; recovery and pyramid variants can materially increase tail exposure.",
-        "- These are gross bid-bar simulations, not net results or a validated live-trading strategy.",
+        "- Core R statistics use gross bid-bar outcomes. Modeled USD results deduct only the specified spread/slippage assumptions and are not complete net results or verified live performance.",
         "",
         "## Preregistration (locked before simulation)",
         "",
@@ -2126,6 +2350,46 @@ def build_report(results: dict) -> str:
         "## Equity curves",
         "",
         "Persisted curve points for the best three development-selected configurations and both always-reversal/always-continuation baselines are in `charts.json` under `equity_curves`; the Experiments Lab renders those points directly.",
+    ])
+    financial_rows = [
+        row for row in results["by_level_type"]
+        if row["mode"] == "trend_pullback"
+        and row["target_pips"] == 1000
+        and not row["pyramiding"]
+        and row["recovery_variant"] == "none"
+        and row["recovery_depth"] == 0
+        and row.get("dollar_performance")
+    ]
+    if financial_rows:
+        lines.extend([
+            "",
+            "## Dollar performance — trend pullback, 1,000-pip target, no pyramiding/recovery",
+            "",
+            "Dollar values are historical simulations, not live results. Risk is fixed per filled leg; modeled cost scenarios subtract recorded spread and assumed slippage. Commission and swap are excluded and broker margin is unverified.",
+            "",
+            "| Level category | Risk/leg | Chains | Gross P&L | Median-spread modeled P&L | P90-spread modeled P&L | Median-case max DD |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ])
+        for row in financial_rows:
+            performance = row["dollar_performance"]["cost_scenarios"]
+            median_key = "recorded_median_spread_assumed_1pip_slippage"
+            p90_key = "recorded_p90_spread_assumed_2pip_slippage"
+            for risk_usd in (10, 25, 50, 100):
+                gross = performance["gross"]["risk_levels"][str(risk_usd)]
+                median = performance.get(median_key, {}).get("risk_levels", {}).get(str(risk_usd))
+                p90 = performance.get(p90_key, {}).get("risk_levels", {}).get(str(risk_usd))
+                median_pnl = "—" if median is None else f"${median['net_profit_usd']:.2f}"
+                p90_pnl = "—" if p90 is None else f"${p90['net_profit_usd']:.2f}"
+                median_drawdown = "—" if median is None else f"${median['max_drawdown_usd']:.2f}"
+                lines.append(
+                    f"| {LEVEL_LABELS[row['group_value']]} | ${risk_usd} | {gross['trades']} "
+                    f"| ${gross['net_profit_usd']:.2f} | {median_pnl} | {p90_pnl} | {median_drawdown} |"
+                )
+        lines.extend([
+            "",
+            "The gross column is not net profitability. Cost-adjusted columns remain incomplete because broker commission, financing, contract size, and margin terms are not verified. Capital and fixed-fractional projections are stored with each category's dollar performance in `results.json`.",
+        ])
+    lines.extend([
         "",
         "## Recovery and compounding interpretation",
         "",
@@ -2433,6 +2697,16 @@ def run_study(
                             scenario=scenario, scenario_id=scenario_id,
                             dimension="all", value="all",
                         )
+                        if (
+                            not pyramid_enabled
+                            and variant == "none"
+                            and int(depth) == 0
+                        ):
+                            overall["dollar_performance"] = _financial_performance(
+                                chains, events, all_indices, development_mask,
+                                out_of_sample_mask, settings, cost_scenarios,
+                                cost_assumptions,
+                            )
 
                         level_type_values = np.asarray(
                             [event["primary_level_type"] for event in events], dtype=object,
@@ -2458,9 +2732,39 @@ def run_study(
                                 row["dollar_performance"] = _financial_performance(
                                     chains, events, indices, development_mask,
                                     out_of_sample_mask, settings, cost_scenarios,
+                                    cost_assumptions,
                                 )
                             if level_type == "ordinary_control":
                                 scenario["control_group_id"] = row["group_id"]
+
+                        selected_categories = set(settings["level_categories"])
+                        for scope, categories in COMPOSITE_LEVEL_SCOPES.items():
+                            if not categories.issubset(selected_categories):
+                                continue
+                            indices = np.flatnonzero(np.isin(
+                                level_type_values, tuple(categories),
+                            ))
+                            row = _append_group(
+                                by_level, bootstrap_payloads, weekly_groups,
+                                events=events, chains=chains, indices=indices,
+                                event_week_indices=event_week_indices,
+                                week_count=len(all_week_starts),
+                                quarter_labels=quarter_labels,
+                                development_mask=development_mask,
+                                out_of_sample_mask=out_of_sample_mask,
+                                scenario=scenario, scenario_id=scenario_id,
+                                dimension="level_type", value=scope,
+                            )
+                            if (
+                                not pyramid_enabled
+                                and variant == "none"
+                                and int(depth) == 0
+                            ):
+                                row["dollar_performance"] = _financial_performance(
+                                    chains, events, indices, development_mask,
+                                    out_of_sample_mask, settings, cost_scenarios,
+                                    cost_assumptions,
+                                )
 
                         for flag_name in FLAG_NAMES:
                             flag_values = sorted({
@@ -2578,6 +2882,14 @@ def run_study(
         ],
         "margin": "Not calculated: historical broker contract size, leverage and margin rules are unverified.",
     }
+    results["meta"]["modeled_costs_available"] = bool(cost_assumptions)
+    if cost_assumptions:
+        results["meta"]["costs"] = {
+            "spread": cost_assumptions["spread_source"],
+            "slippage": cost_assumptions["slippage"],
+            "commission": "unavailable and excluded",
+            "swap": "unavailable and excluded",
+        }
     return results
 
 

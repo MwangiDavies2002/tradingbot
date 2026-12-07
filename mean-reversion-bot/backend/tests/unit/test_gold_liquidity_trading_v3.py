@@ -57,6 +57,69 @@ def test_equal_level_is_published_at_second_completed_touch():
     assert levels[0]["available_at"] == m15["end"].iloc[1].isoformat()
 
 
+def test_asia_session_levels_publish_only_after_the_completed_session():
+    local_start = pd.Timestamp("2026-01-02 00:00", tz="Asia/Tokyo")
+    timestamps = pd.date_range(
+        local_start.tz_convert("UTC"), periods=540, freq="min",
+    )
+    m1 = pd.DataFrame({
+        "timestamp": timestamps,
+        "high": np.full(540, 2000.0),
+        "low": np.full(540, 2000.0),
+    })
+    m1.loc[20, "high"] = 2010.0
+    m1.loc[30, "low"] = 1990.0
+
+    levels = study._make_session_levels(m1, {"session_asia"})
+
+    assert len(levels) == 2
+    assert {row["level_type"] for row in levels} == {"asia_high", "asia_low"}
+    assert {row["session_timezone"] for row in levels} == {"Asia/Tokyo"}
+    assert {row["available_at"] for row in levels} == {"2026-01-02T00:00:00+00:00"}
+    search_times = pd.DatetimeIndex([
+        pd.Timestamp("2026-01-01T23:45:00Z"),
+        pd.Timestamp("2026-01-02T00:00:00Z"),
+    ]).asi8
+    search = study._RangeSearch(
+        np.asarray([2011.0, 2011.0]), np.asarray([1989.0, 1989.0]),
+    )
+    assert study._first_breakout(levels[0], search_times, search) == 1
+
+
+def test_london_and_new_york_session_levels_follow_their_own_dst_rules():
+    windows = [
+        ("2026-03-27", "Europe/London", "08:00", 540),
+        ("2026-03-30", "Europe/London", "08:00", 540),
+        ("2026-03-27", "America/New_York", "08:00", 540),
+        ("2026-03-30", "America/New_York", "08:00", 540),
+    ]
+    frames = []
+    for local_date, timezone, start_time, duration in windows:
+        local_start = pd.Timestamp(f"{local_date} {start_time}", tz=timezone)
+        frames.append(pd.DataFrame({
+            "timestamp": pd.date_range(
+                local_start.tz_convert("UTC"), periods=duration, freq="min",
+            ),
+            "high": np.full(duration, 2000.0),
+            "low": np.full(duration, 2000.0),
+        }))
+
+    levels = study._make_session_levels(
+        pd.concat(frames, ignore_index=True),
+        {"session_london", "session_new_york"},
+    )
+    closes = {
+        (row["session_timezone"], row["session_local_date"]): row["available_at"]
+        for row in levels
+        if row["side"] == "high"
+    }
+
+    assert closes[("Europe/London", "2026-03-27")] == "2026-03-27T17:00:00+00:00"
+    assert closes[("Europe/London", "2026-03-30")] == "2026-03-30T16:00:00+00:00"
+    assert closes[("America/New_York", "2026-03-27")] == "2026-03-27T21:00:00+00:00"
+    assert closes[("America/New_York", "2026-03-30")] == "2026-03-30T21:00:00+00:00"
+
+
 def test_no_breakout_levels_can_be_indexed_without_breakout_indices():
     m1, m5, m15 = study._prepare_bars(_m1_frame(10000))
 
@@ -70,8 +133,13 @@ def test_v3_family_defaults_validate_and_registration_timestamp_is_not_fingerpri
     config = service.normalize_config({"family": "gold_liquidity_trading_v3"})
     dataset = {"symbol": "XAUUSD"}
 
+    assert config["pyramid_enabled"] is False
+    assert "session_asia" in config["level_categories"]
     assert families.get_family("gold_liquidity_trading_v3")["default_config"]["pyramid_start_pips"] == 500
+    assert families.get_family("gold_liquidity_trading_v3")["default_config"]["pyramid_enabled"] is False
     assert service.validate_config(config, dataset, 60)["ready"]
+    assert service.validate_config(config | {"recovery_variants": []}, dataset, 60)["ready"]
+    assert not service.validate_config(config | {"level_categories": []}, dataset, 60)["ready"]
     assert not service.validate_config(config | {"pyramid_interval_pips": 200}, dataset, 60)["ready"]
     assert service.fingerprintable_view(config | {"preregistration_locked_at": "one"}) == \
         service.fingerprintable_view(config | {"preregistration_locked_at": "two"})
@@ -146,6 +214,59 @@ def test_pyramiding_adds_at_500_then_each_100_pips_before_primary_exit():
     )
 
     assert [leg["trigger_price"] for leg in legs] == [2050.0, 2060.0, 2070.0]
+
+
+def test_dollar_performance_scales_chain_r_and_deducts_assumed_costs_per_leg():
+    times = _times(2)
+    events = [
+        {"signal_time": pd.Timestamp(time, tz="UTC").isoformat(), "signal_time_ns": int(time)}
+        for time in times
+    ]
+    chains = [
+        {
+            "primary_filled": True,
+            "chain_r": 1.0,
+            "trade_count": 1,
+            "chain_exit_time_ns": int(times[0]),
+            "legs": [{"r": 1.0, "entry_time_ns": int(times[0])}],
+        },
+        {
+            "primary_filled": True,
+            "chain_r": -1.0,
+            "trade_count": 1,
+            "legs": [{
+                "r": -1.0,
+                "entry_time_ns": int(times[1]),
+                "exit_time_ns": int(times[1]),
+            }],
+        },
+    ]
+    result = study._financial_performance(
+        chains,
+        events,
+        np.asarray([0, 1]),
+        np.asarray([True, False]),
+        np.asarray([False, True]),
+        {"stop_pips": 500, "pip_size_usd": 0.1},
+        [
+            {"key": "gross", "label": "Gross", "spread_price": None, "slippage_pips_per_fill": 0},
+            {"key": "assumed", "label": "Assumed", "spread_price": 0.1, "slippage_pips_per_fill": 1},
+        ],
+    )
+
+    gross = result["cost_scenarios"]["gross"]["risk_levels"]["50"]
+    net = result["cost_scenarios"]["assumed"]["risk_levels"]["50"]
+    assert gross["gross_profit_usd"] == 50
+    assert gross["gross_losses_usd"] == 50
+    assert gross["net_profit_usd"] == 0
+    assert net["modeled_costs_usd"] == pytest.approx(0.6)
+    assert net["net_profit_usd"] == pytest.approx(-0.6)
+    assert net["expectancy_usd"] == pytest.approx(-0.3)
+    assert net["out_of_sample"]["net_profit_usd"] == pytest.approx(-50.3)
+    assert net["out_of_sample"]["max_drawdown_usd"] == pytest.approx(50.3)
+    assert net["individual_legs"]["trade_legs"] == 2
+    assert net["capital_analysis"][0]["fixed_dollar"]["trades_executed"] == 2
+    assert net["quarterly_performance"][0]["net_profit_usd"] == pytest.approx(-0.6)
 
 
 def test_study_emits_structured_results_and_streams_signals_and_trade_legs(monkeypatch):
@@ -228,13 +349,25 @@ def test_study_emits_structured_results_and_streams_signals_and_trade_legs(monke
     )
 
     assert result["meta"]["gross_only"] is True
+    assert result["financial_assumptions"]["risk_levels_usd_per_filled_leg"] == [10, 25, 50, 100]
     assert result["counts"]["deduplicated_event_count"] == 1
-    assert len(result["by_level_type"]) == 6 * len(study.MODE_SPECS)
+    assert len(result["by_level_type"]) == (
+        len(study.LEVEL_PRIORITY) + len(study.COMPOSITE_LEVEL_SCOPES)
+    ) * len(study.MODE_SPECS)
+    persisted_performance = next(
+        row["dollar_performance"]
+        for row in result["by_level_type"]
+        if row["mode"] == "always_reversal"
+        and row["target_pips"] == 500
+        and row["group_value"] == "prior_day"
+    )
+    assert list(persisted_performance["cost_scenarios"]) == ["gross"]
+    assert persisted_performance["cost_scenarios"]["gross"]["risk_levels"]["50"]["trades"] == 1
     assert signals[0]["event_id"] == "test-event"
     assert trade_legs
     assert trade_legs[0]["flags"]["trend_alignment"] == "with_trend"
     report = study.build_report(result)
-    assert "> **GROSS RESULTS ONLY: SPREAD, SLIPPAGE AND COMMISSION ARE IGNORED.**" in report
+    assert "USD cost scenarios model recorded spread and assumed slippage" in report
     assert "## Flag analysis and quarter stability" in report
 
 

@@ -139,10 +139,26 @@ def validate_config(config: dict, dataset: dict,
             ("sweep_windows", [3, 5]),
             ("recovery_targets_pips", [500, 1000]),
             ("recovery_depths", [0, 1, 2, 3]),
-            ("recovery_variants", ["A", "B"]),
         ):
             if config.get(key) != expected:
                 errors.append(f"{key} is locked at {expected} for this preregistered study")
+        allowed_level_categories = {
+            "prior_month", "prior_week", "prior_day", "session_asia",
+            "session_london", "session_new_york", "equal_high_low",
+            "confirmed_swing", "ordinary_control",
+        }
+        level_categories = config.get("level_categories")
+        if (
+            not isinstance(level_categories, list)
+            or not level_categories
+            or not all(isinstance(category, str) for category in level_categories)
+            or len(level_categories) != len(set(level_categories))
+            or not set(level_categories).issubset(allowed_level_categories)
+        ):
+            errors.append("level_categories must be a non-empty list of unique known level categories")
+        recovery_variants = config.get("recovery_variants")
+        if recovery_variants not in ([], ["A", "B"]):
+            errors.append("recovery_variants must be empty or include both preregistered variants A and B")
         try:
             bootstrap_replicates = int(config.get("bootstrap_replicates", 0))
             if not 100 <= bootstrap_replicates <= 10000:
@@ -160,7 +176,7 @@ def validate_config(config: dict, dataset: dict,
             "ready": not errors,
             "errors": errors,
             "warnings": [
-                "SPREAD, SLIPPAGE AND COMMISSION ARE IGNORED; all results are gross.",
+                "Dollar cost scenarios model recorded spread and assumed slippage; commission and swap are unavailable and excluded.",
                 "Bid-only M1 OHLC is not tick replay; stop-first resolves same-bar stop/target ambiguity.",
                 "Recovery and pyramiding add tail risk; this study is research-only, not a live execution model.",
             ],
