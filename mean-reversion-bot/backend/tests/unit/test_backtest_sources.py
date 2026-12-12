@@ -167,3 +167,53 @@ def test_detect_symbol_from_column_ignores_data_url_and_huge_fields():
         'symbol,timestamp,open,high,low,close\n'
         'GER40,1700000000,1,2,0.5,1.5\n'
         'GER40,1700000060,1,2,0.5,1.6\n') == 'GER40'
+
+
+def test_detect_symbol_from_filename_skips_extension_tokens():
+    """C6 regression: file extensions must never be returned as a symbol.
+    'PARQUET' once reached the candle store as a real symbol this way."""
+    from app.api.routes.csv_data import detect_symbol_from_filename
+    assert detect_symbol_from_filename('2021-11.parquet') is None
+    assert detect_symbol_from_filename('2021-11.csv') is None
+    # an extension token in the stem is never returned as a symbol
+    for name in ('csv', 'tsv', 'parquet', 'xlsx', 'xls', 'zip', 'gz',
+                 'json', 'txt'):
+        assert detect_symbol_from_filename(f'{name}.{name}') is None
+    # real names still detected
+    assert detect_symbol_from_filename('GER40_M5_20240101-20240301.csv') == 'GER40'
+    assert detect_symbol_from_filename('EURUSD_2021-11.parquet') == 'EURUSD'
+
+
+def _upload_csv_rows() -> str:
+    lines = ['timestamp,open,high,low,close,volume']
+    for i in range(25):
+        base = 1_700_000_000 + i * 60
+        lines.append(f'{base},1.0,1.1,0.9,1.05,100')
+    return '\n'.join(lines)
+
+
+@pytest.mark.asyncio
+async def test_upload_dataset_rejects_extension_token_symbol():
+    """C6 recurrence guard: the upload route must refuse data-file extension
+    names as symbols, whether typed by the operator or auto-detected."""
+    from types import SimpleNamespace
+    from fastapi import HTTPException
+    from app.api.routes.csv_data import DatasetUpload, upload_dataset
+
+    request = SimpleNamespace(state=SimpleNamespace(role='admin'))
+    body = DatasetUpload(name='bad-batch', symbol='PARQUET',
+                         filename='2021-11.parquet',
+                         csv_content=_upload_csv_rows())
+    with pytest.raises(HTTPException) as exc:
+        await upload_dataset(body, request, db=None)  # guard fires before any DB use
+    assert exc.value.status_code == 422
+    assert 'PARQUET' in exc.value.detail
+
+    body2 = DatasetUpload(name='bad-batch-2', symbol='',
+                          filename='2021-11.parquet',
+                          csv_content=_upload_csv_rows())
+    # no symbol given and a bare date filename → 422 for missing symbol,
+    # never a silent fallback to an extension token
+    with pytest.raises(HTTPException) as exc2:
+        await upload_dataset(body2, request, db=None)
+    assert exc2.value.status_code == 422

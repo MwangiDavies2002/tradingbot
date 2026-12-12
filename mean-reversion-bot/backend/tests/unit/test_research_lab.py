@@ -23,6 +23,7 @@ import datetime as dt
 import gzip
 import hashlib
 import json
+import sys
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -649,7 +650,9 @@ def _install_fake_gold_mt5(monkeypatch, route, available):
             self.closed = True
 
     fake_mt5 = FakeMT5()
-    monkeypatch.setattr(route, "mt5", fake_mt5)
+    # The route imports MetaTrader5 lazily (P2), so inject the fake through
+    # sys.modules instead of patching a module attribute.
+    monkeypatch.setitem(sys.modules, "MetaTrader5", fake_mt5)
     return fake_mt5
 
 

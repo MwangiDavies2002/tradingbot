@@ -113,6 +113,20 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 # ── Table Creation ────────────────────────────────────────────────────────────
 
+def _alembic_head_revision() -> str:
+    """Resolve the head revision from the migrations directory so the
+    production schema check cannot go stale when new migrations are added."""
+    from alembic.config import Config
+    from alembic.script import ScriptDirectory
+    from pathlib import Path
+
+    migrations_dir = Path(__file__).resolve().parent.parent.parent / "migrations"
+    config = Config()
+    config.set_main_option("script_location", str(migrations_dir))
+    script = ScriptDirectory.from_config(config)
+    return script.get_current_head()
+
+
 async def create_tables() -> None:
     """
     Create all tables defined in models.py.
@@ -122,9 +136,21 @@ async def create_tables() -> None:
     if settings.is_production:
         from sqlalchemy import text
         async with engine.connect() as conn:
-            revision = await conn.scalar(text("SELECT version_num FROM alembic_version"))
-            if revision != "0003_instrument_catalog":
-                raise RuntimeError("Run alembic upgrade head before starting production services")
+            try:
+                revision = await conn.scalar(text("SELECT version_num FROM alembic_version"))
+            except Exception as exc:
+                raise RuntimeError(
+                    "Production startup could not read the alembic_version table "
+                    f"({exc.__class__.__name__}). Run 'alembic upgrade head' against "
+                    "this database before starting production services."
+                ) from exc
+            head = _alembic_head_revision()
+            if revision != head:
+                raise RuntimeError(
+                    "Database schema is not at the migration head: "
+                    f"alembic_version={revision!r}, expected head={head!r}. "
+                    "Run 'alembic upgrade head' before starting production services."
+                )
         return
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

@@ -118,8 +118,6 @@ def test_template_variants():
         'family': 'mean_reversion',
         'template': 'vwap',
         'direction': 'both',
-        'deviation_type': 'points',
-        'deviation_value': 50.0,
     }
     result_vwap = F.effective_variants(config_vwap, 60)
     assert len(result_vwap['rows']) > 0, "VWAP should generate variants"
@@ -241,6 +239,7 @@ def test_simulation_with_synthetic_data():
         'band_multiplier': 2.0,
         'entry_confirmation': 'immediate',
         'exit_method': 'middle_band',
+        'stop': {'mode': 'none', 'r_distance_pts': 10.0},
     }
     
     # Get variants
@@ -252,8 +251,10 @@ def test_simulation_with_synthetic_data():
         computed, _ = SIM.compute_series(built['usage'], df)
         
         row = built['rows'][0]
-        result = SIM.simulate_variant(df, computed, row['entry_cond'], config)
-        
+        sim_params = dict(config)
+        sim_params['direction'] = row.get('direction') or config.get('direction', 'long')
+        result = SIM.simulate_variant(df, computed, row['entry_cond'], sim_params)
+
         print(f"  ✓ Bollinger Band simulation: {len(result['events'])} events, {len(result['trades'])} trades")
     
     # Test with Z-Score
@@ -265,14 +266,19 @@ def test_simulation_with_synthetic_data():
         'entry_thresholds': [2.0],
         'exit_threshold': 0.0,
         'exit_on_zero_cross': True,
+        'stop': {'mode': 'none', 'r_distance_pts': 10.0},
     }
     
     built = F.effective_variants(config, 60)
     
     if built['rows']:
+        df, _ = SIM.prepare_frame(records, 'Europe/Berlin')
+        computed, _ = SIM.compute_series(built['usage'], df)
         row = built['rows'][0]
-        result = SIM.simulate_variant(df, computed, row['entry_cond'], config)
-        
+        sim_params = dict(config)
+        sim_params['direction'] = row.get('direction') or config.get('direction', 'long')
+        result = SIM.simulate_variant(df, computed, row['entry_cond'], sim_params)
+
         print(f"  ✓ Z-Score simulation: {len(result['events'])} events, {len(result['trades'])} trades")
     
     # Test with RSI
@@ -284,14 +290,19 @@ def test_simulation_with_synthetic_data():
         'oversold_threshold': 30.0,
         'overbought_threshold': 70.0,
         'entry_confirmation': 'threshold_cross',
+        'stop': {'mode': 'none', 'r_distance_pts': 10.0},
     }
     
     built = F.effective_variants(config, 60)
     
     if built['rows']:
+        df, _ = SIM.prepare_frame(records, 'Europe/Berlin')
+        computed, _ = SIM.compute_series(built['usage'], df)
         row = built['rows'][0]
-        result = SIM.simulate_variant(df, computed, row['entry_cond'], config)
-        
+        sim_params = dict(config)
+        sim_params['direction'] = row.get('direction') or config.get('direction', 'long')
+        result = SIM.simulate_variant(df, computed, row['entry_cond'], sim_params)
+
         print(f"  ✓ RSI simulation: {len(result['events'])} events, {len(result['trades'])} trades")
 
 

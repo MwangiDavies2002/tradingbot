@@ -10,8 +10,13 @@ Shape:
   {"op": "within", "a": <operand>, "lo": <operand>, "hi": <operand>}
 
 operand:
-  {"series": "<indicator name>", "params": {...}}   → computed series
-  {"const": <number>}                               → constant
+  {"series": "<indicator name>", "params": {...}, "shift": <int>}   → computed series
+  {"const": <number>}                                               → constant
+
+  "shift" (optional, series operands only) lags the series by N completed
+  bars: {"series": "rsi", "params": {"n": 14}, "shift": 1} is RSI at the
+  previous completed bar. Unknown keys are rejected, never ignored — a typo
+  must fail loudly instead of silently compiling to a false condition.
 
 Semantics:
   * conditions are evaluated on COMPLETED bars only. Every comparison at bar
@@ -45,15 +50,32 @@ OP_LABELS = {
 def resolve_operand(operand, computed: dict[str, pd.Series]):
     """Return a float Series (over computed index) or a scalar float."""
     if isinstance(operand, dict) and "const" in operand:
+        if set(operand) - {"const"}:
+            raise ValueError(
+                f"unknown operand key(s) {sorted(set(operand) - {'const'})} — "
+                f"const operands allow only 'const': {operand!r}")
         v = float(operand["const"])
         if not np.isfinite(v):
             raise ValueError(f"non-finite constant: {v!r}")
         return v
     if isinstance(operand, dict) and "series" in operand:
+        unknown = set(operand) - {"series", "params", "shift"}
+        if unknown:
+            raise ValueError(
+                f"unknown operand key(s) {sorted(unknown)} in {operand!r} — "
+                "series operands allow only 'series', 'params' and 'shift'. "
+                "(Arithmetic operators like '+', '-', '*' are NOT supported "
+                "in the condition DSL.)")
         name = operand["series"]
         if name not in computed:
             raise ValueError(f"series '{name}' was not computed — add it to the experiment's indicator usage list")
-        return computed[name]
+        series = computed[name]
+        shift = operand.get("shift")
+        if shift is not None:
+            if not isinstance(shift, int) or isinstance(shift, bool) or shift < 1:
+                raise ValueError(f"operand 'shift' must be an integer ≥ 1, got {shift!r}")
+            series = series.shift(shift)
+        return series
     raise ValueError(f"invalid operand: {operand!r}")
 
 
@@ -176,7 +198,10 @@ def _operand_text(operand) -> str:
             params = operand.get("params") or {}
             known = I.PARAM_SPECS.get(name, {})
             keys = {k: v for k, v in params.items() if k in known}
-            return f"{name}({', '.join(f'{k}={v}' for k, v in keys.items())})" if keys else name
+            text = f"{name}({', '.join(f'{k}={v}' for k, v in keys.items())})" if keys else name
+            if operand.get("shift"):
+                text += f" [shift {operand['shift']}]"
+            return text
     return repr(operand)
 
 
@@ -245,25 +270,42 @@ def validate(cond, available_series: set[str], depth: int = 0) -> list[str]:
         if not isinstance(operand, dict):
             errors.append(f"{op}: slot '{slot}' is missing or not an operand")
             continue
-        if "const" not in operand and "series" not in operand:
+        if "const" in operand:
+            unknown = set(operand) - {"const"}
+            if unknown:
+                errors.append(f"{op}: operand '{slot}' has unknown key(s) "
+                              f"{sorted(unknown)} — const operands allow only 'const'")
+            continue
+        if "series" not in operand:
             errors.append(f"{op}: slot '{slot}' needs 'series' or 'const'")
-        elif "series" in operand:
-            name = operand["series"]
-            known_raw = name in I.RAW_SERIES
-            if name not in I.SERIES and not known_raw:
-                errors.append(f"{op}: unknown indicator '{name}'")
-            elif name not in available_series and not known_raw:
-                errors.append(f"{op}: indicator '{name}' is not in the experiment's "
-                              f"computed-series list — add it to the config's indicators")
-            params = operand.get("params") or {}
-            for pk, pv in params.items():
-                spec = I.PARAM_SPECS.get(name, {}).get(pk)
-                if spec is None:
-                    errors.append(f"{op}: indicator '{name}' has no parameter '{pk}'")
-                elif spec["type"] == "int" and not isinstance(pv, int):
-                    errors.append(f"{op}: parameter '{pk}' of '{name}' must be an integer")
-                elif spec["type"] == "float" and not isinstance(pv, (int, float)):
-                    errors.append(f"{op}: parameter '{pk}' of '{name}' must be numeric")
-                elif spec.get("min") is not None and isinstance(pv, (int, float)) and pv < spec["min"]:
-                    errors.append(f"{op}: parameter '{pk}' of '{name}' must be ≥ {spec['min']}")
+            continue
+        unknown = set(operand) - {"series", "params", "shift"}
+        if unknown:
+            errors.append(
+                f"{op}: operand '{slot}' has unknown key(s) {sorted(unknown)} — "
+                "series operands allow only 'series', 'params' and 'shift' "
+                "(arithmetic operators are not supported)")
+        shift = operand.get("shift")
+        if shift is not None and (not isinstance(shift, int)
+                                  or isinstance(shift, bool) or shift < 1):
+            errors.append(f"{op}: operand '{slot}' 'shift' must be an integer ≥ 1, "
+                          f"got {shift!r}")
+        name = operand["series"]
+        known_raw = name in I.RAW_SERIES
+        if name not in I.SERIES and not known_raw:
+            errors.append(f"{op}: unknown indicator '{name}'")
+        elif name not in available_series and not known_raw:
+            errors.append(f"{op}: indicator '{name}' is not in the experiment's "
+                          f"computed-series list — add it to the config's indicators")
+        params = operand.get("params") or {}
+        for pk, pv in params.items():
+            spec = I.PARAM_SPECS.get(name, {}).get(pk)
+            if spec is None:
+                errors.append(f"{op}: indicator '{name}' has no parameter '{pk}'")
+            elif spec["type"] == "int" and not isinstance(pv, int):
+                errors.append(f"{op}: parameter '{pk}' of '{name}' must be an integer")
+            elif spec["type"] == "float" and not isinstance(pv, (int, float)):
+                errors.append(f"{op}: parameter '{pk}' of '{name}' must be numeric")
+            elif spec.get("min") is not None and isinstance(pv, (int, float)) and pv < spec["min"]:
+                errors.append(f"{op}: parameter '{pk}' of '{name}' must be ≥ {spec['min']}")
     return errors

@@ -7,6 +7,7 @@ from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.session import get_db
+from app.api.json_safety import sanitize_finite
 from app.database.models import StrategyCombination, BacktestResult
 from app.core.engine.signal_engine import EngineConfig
 from app.quant.optimization.fingerprint import ConfigurationFingerprinter
@@ -123,7 +124,7 @@ async def get_leaderboard(db: AsyncSession = Depends(get_db)):
     res = await db.execute(stmt)
     results = res.scalars().all()
     
-    return [
+    return sanitize_finite([
         {
             "run_id": r.run_id,
             "symbol": r.symbol,
@@ -134,4 +135,4 @@ async def get_leaderboard(db: AsyncSession = Depends(get_db)):
             "max_drawdown": r.max_drawdown,
             "feedback": r.feedback_json
         } for r in results
-    ]
+    ])

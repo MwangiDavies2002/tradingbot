@@ -82,7 +82,8 @@ class ScanConfig(Record):
     slippage_atr: float = Field(default=.02, ge=0, le=.5)
     max_hold_bars: int = Field(default=12, ge=1, le=100)
     spread_model: Literal['fixed_quote', 'candle_proxy_v1'] = 'fixed_quote'
-    strategy_mode: Literal['manual', 'research_candidate'] = 'manual'
+    strategy_mode: Literal['manual', 'research_candidate', 'gold_liquidity_v3_forward'] = 'manual'
+    v3_candidates: list[Literal['A', 'B', 'C', 'D', 'E', 'F']] | None = None
     strategy: DemoConfig | None = None
     research_run_id: str | None = None
     candidate_snapshot: dict | None = None
@@ -94,7 +95,14 @@ class ScanConfig(Record):
         for asset in self.assets:
             if asset.calendar:
                 asset.calendar.check_grid(self.interval)
-        if self.strategy_mode == 'research_candidate':
+        if self.strategy_mode == 'gold_liquidity_v3_forward':
+            if len(self.assets) != 1 or self.assets[0].symbol != 'XAUUSD' or self.timeframe != 'M1':
+                raise ValueError('XAUUSD Liquidity v3 forward mode requires exactly XAUUSD on M1')
+            if not self.v3_candidates or len(set(self.v3_candidates)) != len(self.v3_candidates):
+                raise ValueError('Choose one or more unique frozen v3 candidates')
+            if self.strategy is not None or self.research_run_id is not None or self.candidate_snapshot is not None:
+                raise ValueError('XAUUSD Liquidity v3 forward mode cannot use generic scanner strategy settings')
+        elif self.strategy_mode == 'research_candidate':
             if len(self.assets) != 1:
                 raise ValueError('A validated research scan requires exactly one broker pair')
         elif self.research_run_id is not None or self.candidate_snapshot is not None:
@@ -274,6 +282,10 @@ class Scanner:
 
     def start(self, config, runner, role):
         with self.lock:
+            if config.strategy_mode == 'gold_liquidity_v3_forward':
+                # Never silently route a v3 request through the unrelated
+                # generic SignalEngine while its dedicated worker is absent.
+                raise ValueError('XAUUSD Liquidity v3 forward worker is not installed; scanner start is fail-closed')
             if self.worker and self.worker.is_alive():
                 raise ValueError('Stop the scanner before changing its selection')
             handle = self.acquire()

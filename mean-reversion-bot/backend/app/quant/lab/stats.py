@@ -36,7 +36,9 @@ def profit_factor(rs) -> float | None:
     gains = a[a > 0].sum()
     losses = -a[a < 0].sum()
     if losses <= 0:
-        return None if gains <= 0 else float("inf")
+        # Zero losses makes the ratio mathematically infinite; report None
+        # ("no losses observed") so results stay valid, strict JSON.
+        return None
     return float(gains / losses)
 
 

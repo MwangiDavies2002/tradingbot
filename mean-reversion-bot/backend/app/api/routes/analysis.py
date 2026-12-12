@@ -4,6 +4,8 @@ import threading
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field, ValidationError
 from app.api.routes.mt5 import local_only, get_runner
+from app.api.routes.backtest import parse_uploaded_data
+from app.api.json_safety import sanitize_finite
 from app.quant.jobs import AnalysisJobs
 from app.quant.schemas import AnalysisRequest
 
@@ -45,6 +47,38 @@ async def create(request: Request, store=Depends(jobs)):
 @router.get('/runs')
 def history(store=Depends(jobs)):
     return store.history()
+
+
+class ParseRequest(BaseModel):
+    # CSV text, or a base64 data URL holding an Excel/Parquet workbook —
+    # the same payload shape the Analyze page posts from the file input.
+    csv_data: str = Field(min_length=1, max_length=20 * 1024 * 1024)
+
+
+@router.post('/parse')
+def parse(body: ParseRequest):
+    """Preview uploaded candles for the import-mode analysis flow.
+
+    Parses with the exact same parser the backtest upload path uses, so the
+    bars the UI previews are the bars it will send in Asset.bars on /runs.
+    Returns Bar-shaped rows: timestamp (epoch seconds), open/high/low/close,
+    volume. Raises 422 on unparseable or OHLC-incomplete input — never a
+    fabricated success."""
+    try:
+        rows = parse_uploaded_data(body.csv_data)
+    except ValueError as exc:
+        raise HTTPException(422, f'Could not parse upload: {exc}') from exc
+    if not rows:
+        raise HTTPException(422, 'Upload contained no data rows')
+    bars = sanitize_finite([{
+        'timestamp': int(row['timestamp']),
+        'open': float(row['open']),
+        'high': float(row['high']),
+        'low': float(row['low']),
+        'close': float(row['close']),
+        'volume': float(row.get('volume') or 0),
+    } for row in rows])
+    return {'count': len(bars), 'bars': bars}
 
 
 @router.get('/runs/{run_id}')

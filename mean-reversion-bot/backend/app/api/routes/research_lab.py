@@ -37,7 +37,6 @@ from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
-import MetaTrader5 as mt5
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
@@ -213,6 +212,22 @@ def _execute_level_limit_gold(run: dict, release_lock: bool = True) -> None:
             with _global_lock: _running = False
 
 
+def _require_mt5():
+    """Import MetaTrader5 lazily: the package is Windows-only, so importing it at
+    module level would prevent the API from starting on other platforms.
+    Raises a controlled RuntimeError (surfaced as a 503 by the run executor)
+    when the package or its terminal is unavailable instead of faking data."""
+    try:
+        import MetaTrader5 as mt5
+    except ImportError as exc:
+        raise RuntimeError(
+            "MetaTrader5 is not available on this platform. "
+            "The gold M1 history source requires a local MT5 terminal (Windows); "
+            "no substitute data source was used."
+        ) from exc
+    return mt5
+
+
 def _read_gold_m1_history(history_bars: int):
     """Reuse the persistent cache, fetching and merging MT5 history only as needed."""
     cached = GOLD_DATA.load_cached_rates(GOLD_CACHE_PATH)
@@ -220,6 +235,7 @@ def _read_gold_m1_history(history_bars: int):
         rates, metadata = cached
         return SimpleNamespace(point=float(metadata["point"])), rates[-history_bars:]
 
+    mt5 = _require_mt5()
     if not mt5.initialize():
         cached_count = len(cached[0]) if cached else 0
         raise RuntimeError(

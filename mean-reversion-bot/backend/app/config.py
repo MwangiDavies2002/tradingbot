@@ -161,7 +161,9 @@ class Settings(BaseSettings):
     @field_validator("ENVIRONMENT")
     @classmethod
     def validate_environment(cls, v: str) -> str:
-        allowed = {"development", "staging", "production"}
+        # "testing" is a hermetic test-run environment: no dev auto-admin,
+        # no production-only startup checks (see tests/conftest.py).
+        allowed = {"development", "staging", "production", "testing"}
         if v not in allowed:
             raise ValueError(f"ENVIRONMENT must be one of {allowed}")
         return v

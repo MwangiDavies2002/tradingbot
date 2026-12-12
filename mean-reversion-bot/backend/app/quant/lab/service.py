@@ -422,7 +422,10 @@ def execute_experiment(config: dict, records: list, timeframe_sec: int,
     horizon_block = {}
     for row in built["rows"]:
         sim_params = dict(config)
-        sim_params["direction"] = config.get("direction", "long")
+        # per-variant direction wins over the family default (audit C1):
+        # a family configured "both" expands to one long and one short row,
+        # and each must be simulated in its own direction.
+        sim_params["direction"] = row.get("direction") or config.get("direction", "long")
         res = SIM.simulate_variant(df, computed, row["entry_cond"], sim_params)
         summary = SIM.summarize_trades(res["events"], res["trades"], sim_params,
                                        bootstrap=do_boot, seed=seed)

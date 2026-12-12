@@ -4,9 +4,11 @@ uvicorn[standard]==0.30.6
 pydantic==2.11.7
 pydantic-settings==2.5.2
 
-# Database (Supabase Postgres)
+# Database (Supabase Postgres, or local SQLite in development)
 sqlalchemy==2.0.35
 asyncpg==0.29.0
+# Async driver for the sqlite+aiosqlite DATABASE_URL used in local development
+aiosqlite>=0.20,<1
 supabase==2.25.1
 alembic==1.13.3
 

@@ -16,12 +16,13 @@ from __future__ import annotations
 
 import csv
 import io
+import math
 from datetime import datetime
 from typing import Optional
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.models import Trade, User
@@ -29,6 +30,19 @@ from app.database.session import get_db
 from app.api.security import get_current_user
 
 router = APIRouter()
+
+
+def _visible_trades(request: Request, current_user: User):
+    """Ownership/visibility rule for trade records.
+
+    Bot-generated trades are platform-level: the Deriv execution worker
+    journals them with user_id NULL (ExecutionStore.save never has a user
+    context, and assigning one would fabricate ownership). They are visible
+    only to admin-role consumers alongside that user's own trades; every
+    other role sees exclusively its own records."""
+    if getattr(request.state, "role", "") == "admin":
+        return or_(Trade.user_id == current_user.id, Trade.user_id.is_(None))
+    return Trade.user_id == current_user.id
 
 
 # ── GET /api/trades ───────────────────────────────────────────────────────────
@@ -45,12 +59,13 @@ async def list_trades(
     page_size:  int           = Query(50,    ge=1, le=200),
     db:         AsyncSession  = Depends(get_db),
     current_user: User        = Depends(get_current_user),
+    request:    Request       = None,
 ):
     """
     Paginated trade history with optional filters.
     Returns trades newest first.
     """
-    stmt = select(Trade).where(Trade.user_id == current_user.id).order_by(Trade.opened_at.desc())
+    stmt = select(Trade).where(_visible_trades(request, current_user)).order_by(Trade.opened_at.desc())
 
     if symbol:
         stmt = stmt.where(Trade.symbol == symbol)
@@ -92,12 +107,13 @@ async def trade_stats(
     date_to:   Optional[datetime] = Query(None),
     db:        AsyncSession       = Depends(get_db),
     current_user: User            = Depends(get_current_user),
+    request:   Request            = None,
 ):
     """
     Aggregated performance statistics.
     Returns win rate, avg R:R, profit factor, total P&L.
     """
-    stmt = select(Trade).where(Trade.user_id == current_user.id, Trade.status == "closed")
+    stmt = select(Trade).where(_visible_trades(request, current_user), Trade.status == "closed")
     if symbol:
         stmt = stmt.where(Trade.symbol == symbol)
     if date_from:
@@ -117,7 +133,9 @@ async def trade_stats(
     total_pnl    = sum(t.pnl or 0 for t in trades)
     gross_profit = sum(t.pnl for t in wins  if t.pnl)
     gross_loss   = abs(sum(t.pnl for t in losses if t.pnl))
-    profit_factor = gross_profit / gross_loss if gross_loss > 0 else float("inf")
+    # No losses means the profit factor is mathematically infinite; serialize
+    # it as an explicit null instead of Infinity, which is not valid JSON.
+    profit_factor = gross_profit / gross_loss if gross_loss > 0 else None
 
     avg_win  = gross_profit / len(wins)   if wins   else 0
     avg_loss = gross_loss   / len(losses) if losses else 0
@@ -137,7 +155,7 @@ async def trade_stats(
             "total_pnl":      round(total_pnl, 2),
             "gross_profit":   round(gross_profit, 2),
             "gross_loss":     round(gross_loss, 2),
-            "profit_factor":  round(profit_factor, 3),
+            "profit_factor":  round(profit_factor, 3) if profit_factor is not None else None,
             "avg_win":        round(avg_win, 2),
             "avg_loss":       round(avg_loss, 2),
             "avg_rr":         round(avg_rr, 3),
@@ -153,9 +171,10 @@ async def get_trade(
     trade_id: str,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
+    request: Request = None,
 ):
     """Single trade detail with full indicator snapshot and score breakdown."""
-    result = await db.execute(select(Trade).where(Trade.user_id == current_user.id, Trade.trade_id == trade_id))
+    result = await db.execute(select(Trade).where(_visible_trades(request, current_user), Trade.trade_id == trade_id))
     trade  = result.scalar_one_or_none()
     if not trade:
         from fastapi import HTTPException
@@ -172,9 +191,10 @@ async def export_trades_csv(
     date_to:   Optional[datetime] = Query(None),
     db:        AsyncSession       = Depends(get_db),
     current_user: User            = Depends(get_current_user),
+    request:   Request            = None,
 ):
     """Export all matching trades as a downloadable CSV file."""
-    stmt = select(Trade).where(Trade.user_id == current_user.id).order_by(Trade.opened_at.asc())
+    stmt = select(Trade).where(_visible_trades(request, current_user)).order_by(Trade.opened_at.asc())
     if symbol:
         stmt = stmt.where(Trade.symbol == symbol)
     if date_from:

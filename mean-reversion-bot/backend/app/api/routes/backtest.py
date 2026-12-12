@@ -17,6 +17,7 @@ from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.session import get_db
+from app.api.json_safety import sanitize_finite
 from app.database.models import BacktestResult, Candle as DbCandle, User
 from app.database.models import CsvDataset as DbCsvDataset
 from app.api.security import get_current_user
@@ -492,7 +493,7 @@ async def run_backtest(
             )
 
         await db.commit()
-        return results
+        return sanitize_finite(results)
     except ValueError as exc:
         await db.rollback()
         raise HTTPException(422, str(exc)) from exc
@@ -555,7 +556,7 @@ async def get_backtest_results(
             "sharpe_ratio": item.sharpe_ratio,
             "max_drawdown": item.max_drawdown,
             "total_trades": item.total_trades,
-            "equity_curve": item.equity_curve_json or [],
+            "equity_curve": sanitize_finite(item.equity_curve_json or []),
         }
         for item in items
     ]

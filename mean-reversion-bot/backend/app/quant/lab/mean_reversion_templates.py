@@ -36,7 +36,6 @@ BOLLINGER_BAND_DEFAULT = {
     "lookback_period": 20,
     "band_multiplier": 2.0,
     "entry_confirmation": "immediate",
-    "exit_method": "middle_band",
     "take_profit_R": 2.0,
     "stop": {"mode": "atr", "atr_mult": 1.0, "atr_n": 14,
              "buffer_atr": 0.25, "buffer_mode": "atr"},
@@ -70,18 +69,9 @@ BOLLINGER_BAND_SCHEMA = [
      "options": [
          {"value": "immediate", "label": "Immediate entry on band touch"},
          {"value": "close_inside", "label": "Wait for close back inside band"},
-         {"value": "candle_confirm", "label": "Wait for next candle confirmation"},
+         {"value": "candle_confirm", "label": "Wait for a same-direction candle"},
      ],
      "help": "Confirmation requirement for entry signals."},
-    {"name": "exit_method", "group": "Bollinger Settings", "type": "select",
-     "label": "Exit Method", "default": "middle_band",
-     "options": [
-         {"value": "middle_band", "label": "Exit at middle band"},
-         {"value": "opposite_band", "label": "Exit at opposite band"},
-         {"value": "fixed_R", "label": "Exit at fixed R multiple"},
-         {"value": "time_based", "label": "Exit after max holding period"},
-     ],
-     "help": "Method for exiting trades."},
     {"name": "take_profit_R", "group": "Exits & risk", "type": "float",
      "label": "Take Profit (R)", "default": 2.0, "min": 0.5, "max": 10.0,
      "help": "R multiple for take profit."},
@@ -124,99 +114,83 @@ BOLLINGER_BAND_SCHEMA = [
 
 def bollinger_band_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict]:
     """Build Bollinger Band reversion variants.
-    
-    Entry logic:
-    - Price closes outside upper band -> potential short
-    - Price closes outside lower band -> potential long
-    - Confirmation options: immediate, close back inside, next candle
-    
-    Exit logic:
-    - Middle band, opposite band, fixed R, or time-based
+
+    Entry logic (per completed bar):
+    - immediate:      close beyond the band (long < lower, short > upper)
+    - close_inside:   close crosses back inside the band (previous bar was
+                      outside, current bar is back inside)
+    - candle_confirm: beyond the band AND the candle closes in the trade's
+                      direction (close above/below the previous close)
+
+    Exits: the shared lab exits (stop, R targets, exit horizons) — there is
+    no separate band-based exit_method (the previous 'middle_band',
+    'opposite_band', 'fixed_R' and 'time_based' options were never wired
+    into the simulation and were removed rather than left as silent no-ops).
     """
     tf_min = max(1, int(timeframe_sec) // 60)
     n = int(config.get("lookback_period", 20))
     if n <= 0 or n % tf_min:
         raise ValueError(f"lookback_period ({n}) must be a positive multiple of the dataset timeframe ({tf_min} min)")
-    
+
     k = float(config.get("band_multiplier", 2.0))
     if k <= 0:
         raise ValueError(f"band_multiplier must be > 0, got {k}")
-    
+
     direction = config.get("direction", "both")
     if direction not in ("both", "long", "short"):
         raise ValueError(f"direction must be 'both', 'long', or 'short', got {direction!r}")
-    
+
     confirmation = config.get("entry_confirmation", "immediate")
     if confirmation not in ("immediate", "close_inside", "candle_confirm"):
         raise ValueError(f"unknown entry_confirmation '{confirmation}'")
-    
-    exit_method = config.get("exit_method", "middle_band")
-    if exit_method not in ("middle_band", "opposite_band", "fixed_R", "time_based"):
-        raise ValueError(f"unknown exit_method '{exit_method}'")
-    
+
     usage = {
         "bollinger_upper": {"n": n, "k": k},
         "bollinger_lower": {"n": n, "k": k},
         "bollinger_mid": {"n": n, "k": k},
     }
-    
-    if exit_method == "opposite_band":
-        usage["bollinger_bandwidth"] = {"n": n, "k": k}
-    
+
     # Build variants for long and short directions
     variants = []
-    
+
     for side in ("long", "short") if direction == "both" else [direction]:
         if side == "long":
             # Long: price closes below lower band
             entry_base = {"op": "lt", "left": {"series": "close"}, "right": {"series": "bollinger_lower", "params": {"n": n, "k": k}}}
-            exit_base = {"series": "bollinger_mid", "params": {"n": n, "k": k}}
-            opposite_band = {"series": "bollinger_upper", "params": {"n": n, "k": k}}
+            band = {"series": "bollinger_lower", "params": {"n": n, "k": k}}
+            cross_back = {"op": "crosses_above", "a": {"series": "close"}, "b": band}
         else:
             # Short: price closes above upper band
             entry_base = {"op": "gt", "left": {"series": "close"}, "right": {"series": "bollinger_upper", "params": {"n": n, "k": k}}}
-            exit_base = {"series": "bollinger_mid", "params": {"n": n, "k": k}}
-            opposite_band = {"series": "bollinger_lower", "params": {"n": n, "k": k}}
-        
+            band = {"series": "bollinger_upper", "params": {"n": n, "k": k}}
+            cross_back = {"op": "crosses_below", "a": {"series": "close"}, "b": band}
+
         # Apply confirmation
         if confirmation == "immediate":
             entry_cond = entry_base
         elif confirmation == "close_inside":
-            # For long: close below lower band, then close back above lower band
-            # For short: close above upper band, then close back below upper band
-            if side == "long":
-                entry_cond = {"op": "and", "children": [
-                    entry_base,
-                    {"op": "crosses_above", "a": {"series": "close"}, "b": {"series": "bollinger_lower", "params": {"n": n, "k": k}}}
-                ]}
-            else:
-                entry_cond = {"op": "and", "children": [
-                    entry_base,
-                    {"op": "crosses_below", "a": {"series": "close"}, "b": {"series": "bollinger_upper", "params": {"n": n, "k": k}}}
-                ]}
-        elif confirmation == "candle_confirm":
-            # Wait for next candle to confirm direction
-            if side == "long":
-                entry_cond = {"op": "and", "children": [
-                    entry_base,
-                    {"op": "gt", "left": {"series": "close"}, "right": {"series": "bollinger_mid", "params": {"n": n, "k": k}}}
-                ]}
-            else:
-                entry_cond = {"op": "and", "children": [
-                    entry_base,
-                    {"op": "lt", "left": {"series": "close"}, "right": {"series": "bollinger_mid", "params": {"n": n, "k": k}}}
-                ]}
-        
+            # Wait for the close back inside the band: the cross alone IS the
+            # signal (previous bar outside, current bar inside). ANDing it
+            # with the base condition was impossible by construction.
+            entry_cond = cross_back
+        else:  # candle_confirm
+            # Beyond the band AND the candle closes in the trade direction
+            # (close above the previous close for longs, below for shorts).
+            entry_cond = {"op": "and", "children": [
+                entry_base,
+                {"op": "gt" if side == "long" else "lt",
+                 "left": {"series": "close"},
+                 "right": {"series": "close", "shift": 1}},
+            ]}
+
         variants.append({
             "key": f"bb_{side}_{confirmation}",
             "label": f"Bollinger Band {side.capitalize()} ({confirmation})",
             "variant": f"bb_{side}",
             "entry_cond": entry_cond,
             "direction": side,
-            "exit_series": exit_base,
-            "opposite_band": opposite_band,
         })
-    
+
     return variants, usage
 
 
@@ -227,14 +201,8 @@ VWAP_DEFAULT = {
     "family": "mean_reversion",
     "template": "vwap",
     "direction": "both",
-    "deviation_type": "points",
-    "deviation_value": 50.0,
-    "deviation_atr_mult": 2.0,
-    "deviation_pct": 0.5,
     "anchor_min": 0,
     "use_anchored": False,
-    "entry_confirmation": "immediate",
-    "exit_method": "vwap_cross",
     "stop": {"mode": "atr", "atr_mult": 1.0, "atr_n": 14,
              "buffer_atr": 0.25, "buffer_mode": "atr"},
     "targets_R": [],
@@ -262,39 +230,6 @@ VWAP_SCHEMA = [
     {"name": "anchor_min", "group": "VWAP Settings", "type": "int",
      "label": "Anchor Minute", "default": 0, "min": 0, "max": 1440,
      "help": "Minute-of-day to anchor the VWAP (only used if use_anchored=true)."},
-    {"name": "deviation_type", "group": "VWAP Settings", "type": "select",
-     "label": "Deviation Type", "default": "points",
-     "options": [
-         {"value": "points", "label": "Fixed Points"},
-         {"value": "atr", "label": "ATR Multiples"},
-         {"value": "percentage", "label": "Percentage"},
-         {"value": "std_dev", "label": "Standard Deviations"},
-     ],
-     "help": "Type of deviation from VWAP to trigger entry."},
-    {"name": "deviation_value", "group": "VWAP Settings", "type": "float",
-     "label": "Deviation Value (Points)", "default": 50.0, "min": 0.1, "max": 500.0,
-     "help": "Deviation in points (used when deviation_type='points')."},
-    {"name": "deviation_atr_mult", "group": "VWAP Settings", "type": "float",
-     "label": "Deviation ATR Multiple", "default": 2.0, "min": 0.1, "max": 10.0,
-     "help": "ATR multiplier (used when deviation_type='atr')."},
-    {"name": "deviation_pct", "group": "VWAP Settings", "type": "float",
-     "label": "Deviation Percentage", "default": 0.5, "min": 0.1, "max": 5.0,
-     "help": "Percentage deviation (used when deviation_type='percentage')."},
-    {"name": "entry_confirmation", "group": "VWAP Settings", "type": "select",
-     "label": "Entry Confirmation", "default": "immediate",
-     "options": [
-         {"value": "immediate", "label": "Immediate entry on deviation"},
-         {"value": "candle_close", "label": "Wait for candle close beyond threshold"},
-     ],
-     "help": "Confirmation requirement for entry signals."},
-    {"name": "exit_method", "group": "VWAP Settings", "type": "select",
-     "label": "Exit Method", "default": "vwap_cross",
-     "options": [
-         {"value": "vwap_cross", "label": "Exit on VWAP cross"},
-         {"value": "partial_reversion", "label": "Exit at partial reversion"},
-         {"value": "full_reversion", "label": "Exit at VWAP"},
-     ],
-     "help": "Method for exiting trades."},
     {"name": "direction", "group": "Direction", "type": "select",
      "label": "Trade Direction", "default": "both",
      "options": [
@@ -334,92 +269,56 @@ VWAP_SCHEMA = [
 
 def vwap_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict]:
     """Build VWAP/AVWAP reversion variants.
-    
-    Entry logic:
-    - Price deviates from VWAP by specified threshold
-    - Can be based on points, ATR multiples, percentage, or standard deviations
-    
-    Exit logic:
-    - VWAP cross, partial reversion, or full reversion
+
+    Entry logic (per completed bar), using only DSL-expressible conditions:
+    - long:  close is below VWAP (price deviated below; revert back up)
+    - short: close is above VWAP
+
+    The former deviation-threshold options (points / ATR multiples /
+    percentage / std-dev) required arithmetic operands ('-', '*', '+') that
+    the condition DSL does not support — the built conditions were discarded
+    and a placeholder substituted. They were removed rather than left as
+    silent no-ops; configs still carrying them fail loudly below.
     """
+    for removed in ("deviation_type", "deviation_value", "deviation_atr_mult",
+                    "deviation_pct", "entry_confirmation", "exit_method"):
+        if removed in config:
+            raise ValueError(
+                f"vwap config key '{removed}' is no longer supported: deviation "
+                "thresholds and exit-method options were removed (audit C4) "
+                "because the condition DSL cannot express them. Entry is now "
+                "'close below/above VWAP'; exits use the shared lab exits "
+                "(stop, R targets, exit horizons). Remove the key and re-run.")
     use_anchored = config.get("use_anchored", False)
     anchor_min = int(config.get("anchor_min", 0))
-    deviation_type = config.get("deviation_type", "points")
     direction = config.get("direction", "both")
-    
+
     if direction not in ("both", "long", "short"):
         raise ValueError(f"direction must be 'both', 'long', or 'short', got {direction!r}")
-    
+
     if use_anchored:
         usage = {"anchored_vwap": {"anchor_min": anchor_min}}
     else:
         usage = {"session_vwap": {}}
-    
-    # Add ATR if needed
-    if deviation_type in ("atr", "std_dev"):
-        usage["atr"] = {"n": 14}
-    
-    # Build variants
-    variants = []
-    
-    # Get deviation parameters based on type
-    dev_params = {}
-    if deviation_type == "points":
-        dev_params["value"] = float(config.get("deviation_value", 50.0))
-    elif deviation_type == "atr":
-        dev_params["atr_mult"] = float(config.get("deviation_atr_mult", 2.0))
-    elif deviation_type == "percentage":
-        dev_params["pct"] = float(config.get("deviation_pct", 0.5))
-    elif deviation_type == "std_dev":
-        dev_params["std_mult"] = float(config.get("deviation_value", 2.0))  # Reuse deviation_value
-    
+
     vwap_series = "anchored_vwap" if use_anchored else "session_vwap"
-    
+    vwap_operand = {"series": vwap_series,
+                    "params": {"anchor_min": anchor_min} if use_anchored else {}}
+
+    variants = []
     for side in ("long", "short") if direction == "both" else [direction]:
-        if side == "long":
-            # Long: price is below VWAP by threshold
-            if deviation_type == "points":
-                entry_cond = {"op": "lt", "left": {"series": "close"},
-                             "right": {"op": "-", "left": {"series": vwap_series, "params": {"anchor_min": anchor_min} if use_anchored else {}},
-                                       "right": {"const": dev_params["value"]}}}
-            elif deviation_type == "atr":
-                entry_cond = {"op": "lt", "left": {"series": "close"},
-                             "right": {"op": "-", "left": {"series": vwap_series, "params": {"anchor_min": anchor_min} if use_anchored else {}},
-                                       "right": {"op": "*", "left": {"series": "atr", "params": {"n": 14}}, "right": {"const": dev_params["atr_mult"]}}}}
-            elif deviation_type == "percentage":
-                entry_cond = {"op": "lt", "left": {"series": "close"},
-                             "right": {"op": "*", "left": {"series": vwap_series, "params": {"anchor_min": anchor_min} if use_anchored else {}},
-                                       "right": {"op": "-", "left": {"const": 1.0}, "right": {"const": dev_params["pct"] / 100.0}}}}
-        else:
-            # Short: price is above VWAP by threshold
-            if deviation_type == "points":
-                entry_cond = {"op": "gt", "left": {"series": "close"},
-                             "right": {"op": "+", "left": {"series": vwap_series, "params": {"anchor_min": anchor_min} if use_anchored else {}},
-                                       "right": {"const": dev_params["value"]}}}
-            elif deviation_type == "atr":
-                entry_cond = {"op": "gt", "left": {"series": "close"},
-                             "right": {"op": "+", "left": {"series": vwap_series, "params": {"anchor_min": anchor_min} if use_anchored else {}},
-                                       "right": {"op": "*", "left": {"series": "atr", "params": {"n": 14}}, "right": {"const": dev_params["atr_mult"]}}}}
-            elif deviation_type == "percentage":
-                entry_cond = {"op": "gt", "left": {"series": "close"},
-                             "right": {"op": "*", "left": {"series": vwap_series, "params": {"anchor_min": anchor_min} if use_anchored else {}},
-                                       "right": {"op": "+", "left": {"const": 1.0}, "right": {"const": dev_params["pct"] / 100.0}}}}
-        
-        # Note: For now, we're simplifying the entry condition construction
-        # In practice, we'd need to handle the math operations more carefully
-        # This is a placeholder for the actual implementation
-        
+        # Long: price below VWAP; Short: price above VWAP
+        entry_cond = {"op": "lt" if side == "long" else "gt",
+                      "left": {"series": "close"}, "right": vwap_operand}
+
         variants.append({
-            "key": f"vwap_{side}_{deviation_type}",
-            "label": f"VWAP {side.capitalize()} ({deviation_type})",
+            "key": f"vwap_{side}_{'anchored' if use_anchored else 'session'}",
+            "label": f"VWAP {side.capitalize()} ({'AVWAP' if use_anchored else 'session VWAP'})",
             "variant": f"vwap_{side}",
-            "entry_cond": {"op": "gt", "left": {"series": "close"}, "right": {"series": vwap_series}},
+            "entry_cond": entry_cond,
             "direction": side,
-            "vwap_series": vwap_series,
-            "use_anchored": use_anchored,
-            "deviation_type": deviation_type,
         })
-    
+
     return variants, usage
 
 
@@ -723,6 +622,10 @@ def rsi_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict]:
                 entry_cond = {"op": "crosses_below", "a": {"series": "rsi", "params": {"n": period}},
                              "b": {"const": oversold}}
             else:  # candle_confirm
+                # Oversold AND RSI turned up vs the previous completed bar.
+                # ('shift' is the lagged-operand support added with C3; the
+                # old condition compared RSI < RSI with an ignored shift key,
+                # which is always False.)
                 entry_cond = {"op": "and", "children": [
                     {"op": "lt", "left": {"series": "rsi", "params": {"n": period}},
                      "right": {"const": oversold}},
@@ -742,6 +645,7 @@ def rsi_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict]:
                 entry_cond = {"op": "crosses_above", "a": {"series": "rsi", "params": {"n": period}},
                              "b": {"const": overbought}}
             else:  # candle_confirm
+                # Overbought AND RSI turned down vs the previous completed bar.
                 entry_cond = {"op": "and", "children": [
                     {"op": "gt", "left": {"series": "rsi", "params": {"n": period}},
                      "right": {"const": overbought}},
@@ -775,8 +679,9 @@ MEAN_REVERSION_TEMPLATES = {
         "key": "bollinger_band",
         "label": "Bollinger Band Reversion",
         "description": "Trade reversions when price closes outside Bollinger Bands. "
-                       "Configurable band period, standard deviation multiplier, entry confirmation, "
-                       "and exit methods (middle band, opposite band, fixed R, or time-based).",
+                       "Configurable band period, standard deviation multiplier and "
+                       "entry confirmation. Exits use the shared lab exits (stop, R "
+                       "targets, time horizons).",
         "default_config": BOLLINGER_BAND_DEFAULT,
         "params_schema": BOLLINGER_BAND_SCHEMA,
         "variants_fn": bollinger_band_variants,
@@ -785,9 +690,10 @@ MEAN_REVERSION_TEMPLATES = {
     "vwap": {
         "key": "vwap",
         "label": "VWAP / AVWAP Reversion",
-        "description": "Trade reversions when price deviates excessively from VWAP. "
-                       "Supports session VWAP and anchored VWAP. Deviation can be measured "
-                       "in points, ATR multiples, percentage, or standard deviations.",
+        "description": "Trade reversions from VWAP: long when price closes below "
+                       "VWAP, short when above (session VWAP or anchored VWAP). "
+                       "Exits use the shared lab exits (stop, R targets, time "
+                       "horizons).",
         "default_config": VWAP_DEFAULT,
         "params_schema": VWAP_SCHEMA,
         "variants_fn": vwap_variants,
@@ -849,6 +755,7 @@ def build_mean_reversion_variants(config: dict, timeframe_sec: int) -> dict:
             "variant": v.get("variant", v["key"]),
             "entry_cond": v["entry_cond"],
             "direction": v.get("direction", config.get("direction", "long")),
+            "multiplier": None,  # the lab engine's per-row multiplier slot
         })
     
     return {"rows": rows, "usage": variants_result[1]}

@@ -240,7 +240,9 @@ def simulate_variant(df: pd.DataFrame, computed: dict[str, pd.Series],
               "entry_px": round(entry_px, 6), "stop_dist": round(stop_dist, 6)}
         events.append(ev)
 
-        # exits per horizon
+        # exits per horizon — all horizons belong to ONE trade event, so the
+        # daily budget is consumed once per event, not once per horizon row
+        n_trades_before = len(trades)
         for h in (horizons + ["eod"] if include_eod else horizons):
             if h == "eod":
                 e_row = _session_eod_index(dates, mods, j, eod_min)
@@ -303,9 +305,10 @@ def simulate_variant(df: pd.DataFrame, computed: dict[str, pd.Series],
                 "gross_R": round(gross_R, 6),
                 "side": direction, "stop_dist": round(stop_dist, 6),
             })
-            per_day_taken[d] += 1
             busy_until_i = max(busy_until_i, exit_i)
         # end horizons
+        if len(trades) > n_trades_before:
+            per_day_taken[d] += 1        # one event = one daily-budget unit
 
     return {"events": events, "trades": trades}
 

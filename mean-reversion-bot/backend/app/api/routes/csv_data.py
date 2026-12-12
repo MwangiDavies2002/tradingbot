@@ -158,6 +158,17 @@ def _detect_symbol_from_column(csv_text: str) -> Optional[str]:
     return max(values, key=len)
 
 
+# Data-file extension tokens that must never be mistaken for a trading
+# symbol. 'PARQUET' reached the candle store as a real symbol this way
+# (audit issue C6), silently corrupting ~1.86M candle keys.
+_FILE_EXTENSION_TOKENS = frozenset(
+    {"csv", "tsv", "parquet", "xlsx", "xls", "zip", "gz", "json", "txt"})
+
+
+def _looks_like_file_extension(token: str) -> bool:
+    return token.lower() in _FILE_EXTENSION_TOKENS
+
+
 def detect_symbol_from_filename(filename: str) -> Optional[str]:
     """Guess the trading symbol from a export filename like
     'GER40_M5_20240101-20240301.csv' → GER40, 'EURUSD60.csv' → EURUSD60."""
@@ -166,7 +177,8 @@ def detect_symbol_from_filename(filename: str) -> Optional[str]:
     for token in re.split(r"[^A-Za-z0-9]+", stem):
         if not token or _FILENAME_TF_TOKEN.fullmatch(token) \
                 or _FILENAME_YEAR_TOKEN.fullmatch(token) \
-                or _FILENAME_DATE_TOKEN.fullmatch(token):
+                or _FILENAME_DATE_TOKEN.fullmatch(token) \
+                or _looks_like_file_extension(token):
             continue
         if re.fullmatch(r"[A-Za-z]{2,10}\d{0,3}", token):  # GER40, EURUSD, XAU100
             return token.upper()
@@ -234,6 +246,12 @@ async def upload_dataset(body: DatasetUpload, request: Request,
                  "Never leave mixed instruments unlabelled: they would share one "
                  "candle key and overwrite each other")
     symbol = symbol[:32]
+    if _looks_like_file_extension(symbol):
+        # C6 recurrence guard: refuse data-file extension names as symbols.
+        raise HTTPException(
+            422, f"'{symbol}' is a data-file extension, not a trading symbol — "
+                 "a batch upload once mislabelled ~1.86M candles as 'PARQUET'. "
+                 "Enter the real instrument symbol for each file")
 
     ts_rows = []
     for index, row in enumerate(parsed):
