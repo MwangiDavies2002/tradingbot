@@ -1,0 +1,39 @@
+{
+ "cost_rt_usd_oz": 0.4,
+ "grid_hold": [
+  10,
+  15,
+  20
+ ],
+ "grid_t": [
+  1.5,
+  2.0,
+  2.5
+ ],
+ "grid_w": [
+  120,
+  252
+ ],
+ "gvz_min_periods": 252,
+ "gvz_window": 504,
+ "resid_window": 5,
+ "risk_pct": 0.01,
+ "selected": "W120_T1.5_H10",
+ "splits": {
+  "holdout": [
+   "2025-11-20",
+   "2026-11-22"
+  ],
+  "train": [
+   "2023-07-18",
+   "2024-11-18"
+  ],
+  "validation": [
+   "2024-11-19",
+   "2025-11-19"
+  ]
+ },
+ "stop_atr": 3.0,
+ "swap_usd_oz_day": 0.02,
+ "z_window": 252
+}

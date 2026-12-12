@@ -1,0 +1,16 @@
+{
+ "band_multiplier": 2.0,
+ "direction": "both",
+ "engine": "lab",
+ "entry_confirmation": "immediate",
+ "exit_horizons_min": [
+  30,
+  60,
+  "eod"
+ ],
+ "family": "mean_reversion",
+ "headline_exit": 60,
+ "lookback_period": 20,
+ "name": "BB XAUUSD M1 2021-11 smoke",
+ "template": "bollinger_band"
+}

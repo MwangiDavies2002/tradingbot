@@ -1,0 +1,429 @@
+[
+ {
+  "month": "2021-11",
+  "ok": true,
+  "rows": 7825,
+  "dataset_id": "0053b002-a698-47cb-ba38-756b15786a94",
+  "seconds": 7.6
+ },
+ {
+  "month": "2021-12",
+  "ok": true,
+  "rows": 30294,
+  "dataset_id": "18d7266f-5c2c-4e40-9027-008b14a7e97d",
+  "seconds": 35.2
+ },
+ {
+  "month": "2022-01",
+  "ok": true,
+  "rows": 28799,
+  "dataset_id": "96556e1d-8198-4f71-aeee-1da9be2d4d17",
+  "seconds": 31.4
+ },
+ {
+  "month": "2022-02",
+  "ok": true,
+  "rows": 27448,
+  "dataset_id": "b77b7062-4cff-472c-8f25-02ae207eaedf",
+  "seconds": 34.8
+ },
+ {
+  "month": "2022-03",
+  "ok": true,
+  "rows": 31799,
+  "dataset_id": "28d6d5b8-e2ff-4ca5-927c-da9396d2fe22",
+  "seconds": 31.9
+ },
+ {
+  "month": "2022-04",
+  "ok": true,
+  "rows": 27477,
+  "dataset_id": "b702fe4b-10d3-491a-82d5-81801d47d457",
+  "seconds": 18.9
+ },
+ {
+  "month": "2022-05",
+  "ok": true,
+  "rows": 30327,
+  "dataset_id": "15fc71e4-f386-4c86-afd5-bac92ae9513a",
+  "seconds": 22.9
+ },
+ {
+  "month": "2022-06",
+  "ok": true,
+  "rows": 30209,
+  "dataset_id": "f54a8baf-d3c8-4035-85eb-5eae3dbcf197",
+  "seconds": 23.2
+ },
+ {
+  "month": "2022-07",
+  "ok": true,
+  "rows": 28827,
+  "dataset_id": "f1a4a85a-1a9d-49e7-8d54-06146500fbff",
+  "seconds": 32.1
+ },
+ {
+  "month": "2022-08",
+  "ok": true,
+  "rows": 31734,
+  "dataset_id": "32d33cc0-0ff4-4b8a-a0dd-7ead48be1849",
+  "seconds": 34.0
+ },
+ {
+  "month": "2022-09",
+  "ok": true,
+  "rows": 30089,
+  "dataset_id": "5059cbc4-98ac-4f7e-a23c-94248260052f",
+  "seconds": 32.5
+ },
+ {
+  "month": "2022-10",
+  "ok": true,
+  "rows": 29082,
+  "dataset_id": "42a08822-2ec7-49f0-a880-02a6582f15c1",
+  "seconds": 33.5
+ },
+ {
+  "month": "2022-11",
+  "ok": true,
+  "rows": 29935,
+  "dataset_id": "a81883c0-b387-4d28-9fe8-dd9d831a00d7",
+  "seconds": 33.8
+ },
+ {
+  "month": "2022-12",
+  "ok": true,
+  "rows": 28907,
+  "dataset_id": "c97fedcf-c325-4643-acdb-14d538687fad",
+  "seconds": 33.6
+ },
+ {
+  "month": "2023-01",
+  "ok": true,
+  "rows": 28794,
+  "dataset_id": "eb20752b-eafe-4c12-8be3-31c30bb45f73",
+  "seconds": 22.2
+ },
+ {
+  "month": "2023-02",
+  "ok": true,
+  "rows": 27443,
+  "dataset_id": "f2a2030f-ff07-48ef-b47d-70f19330ea69",
+  "seconds": 18.1
+ },
+ {
+  "month": "2023-03",
+  "ok": true,
+  "rows": 31673,
+  "dataset_id": "a65c26e4-48d9-4691-b208-ca7648e9ac52",
+  "seconds": 17.9
+ },
+ {
+  "month": "2023-04",
+  "ok": true,
+  "rows": 26328,
+  "dataset_id": "6af95a91-c4fd-420f-9653-e2061242e6fd",
+  "seconds": 13.3
+ },
+ {
+  "month": "2023-05",
+  "ok": true,
+  "rows": 31583,
+  "dataset_id": "137ec10e-4433-4a3e-aac5-59a4d540ed78",
+  "seconds": 13.0
+ },
+ {
+  "month": "2023-06",
+  "ok": true,
+  "rows": 30075,
+  "dataset_id": "f131ad3b-1d79-4b13-982f-14aefe898f51",
+  "seconds": 11.8
+ },
+ {
+  "month": "2023-07",
+  "ok": true,
+  "rows": 28919,
+  "dataset_id": "d6f4bf09-09bf-4c71-803f-36ebe15f3329",
+  "seconds": 11.3
+ },
+ {
+  "month": "2023-08",
+  "ok": true,
+  "rows": 31674,
+  "dataset_id": "d2ae1eb8-b052-45bd-bd46-f2d00b40e529",
+  "seconds": 12.4
+ },
+ {
+  "month": "2023-09",
+  "ok": true,
+  "rows": 28658,
+  "dataset_id": "f9cff971-3c07-4d8e-8896-d4d60fa7cc0c",
+  "seconds": 11.5
+ },
+ {
+  "month": "2023-10",
+  "ok": true,
+  "rows": 30464,
+  "dataset_id": "b8f633f7-8d13-486a-a190-5f62f592ab1d",
+  "seconds": 13.5
+ },
+ {
+  "month": "2023-11",
+  "ok": true,
+  "rows": 29824,
+  "dataset_id": "473f64d8-b18d-4c54-abed-caf423c1d273",
+  "seconds": 15.4
+ },
+ {
+  "month": "2023-12",
+  "ok": true,
+  "rows": 27534,
+  "dataset_id": "a92422be-c239-48e3-90cd-9aa4613d0e2e",
+  "seconds": 10.5
+ },
+ {
+  "month": "2024-01",
+  "ok": true,
+  "rows": 30268,
+  "dataset_id": "e9abc3b5-fb14-4ece-8474-9406c1a4c1b6",
+  "seconds": 11.9
+ },
+ {
+  "month": "2024-02",
+  "ok": true,
+  "rows": 28808,
+  "dataset_id": "87c423ef-2c95-4f7a-aa09-8c26a7e4911d",
+  "seconds": 11.6
+ },
+ {
+  "month": "2024-03",
+  "ok": true,
+  "rows": 27649,
+  "dataset_id": "44984b13-fb0a-4315-bfa1-7db6649d1061",
+  "seconds": 11.0
+ },
+ {
+  "month": "2024-04",
+  "ok": true,
+  "rows": 30359,
+  "dataset_id": "433a60fc-d724-4112-895e-d7f1ec749dcd",
+  "seconds": 12.4
+ },
+ {
+  "month": "2024-05",
+  "ok": true,
+  "rows": 31463,
+  "dataset_id": "aa1e5a6f-088a-4786-a876-cb67cdf903f9",
+  "seconds": 15.8
+ },
+ {
+  "month": "2024-06",
+  "ok": true,
+  "rows": 27567,
+  "dataset_id": "63c7fb3c-45ce-4b0a-a08f-7820a29bbbab",
+  "seconds": 14.4
+ },
+ {
+  "month": "2024-07",
+  "ok": true,
+  "rows": 31587,
+  "dataset_id": "53c14083-ba7d-418a-bf38-e457b8f8e236",
+  "seconds": 17.0
+ },
+ {
+  "month": "2024-08",
+  "ok": true,
+  "rows": 30240,
+  "dataset_id": "857e89af-a126-4edb-a618-b5610bf0f141",
+  "seconds": 15.5
+ },
+ {
+  "month": "2024-09",
+  "ok": true,
+  "rows": 28945,
+  "dataset_id": "1f7a59ee-d293-408e-8239-68579c4e8a1c",
+  "seconds": 14.8
+ },
+ {
+  "month": "2024-10",
+  "ok": true,
+  "rows": 31671,
+  "dataset_id": "004e9ced-48f4-499a-8a9b-190b3015e139",
+  "seconds": 16.0
+ },
+ {
+  "month": "2024-11",
+  "ok": true,
+  "rows": 28572,
+  "dataset_id": "361cbe5c-5f79-41f4-bf18-b092f5ad6cdd",
+  "seconds": 16.1
+ },
+ {
+  "month": "2024-12",
+  "ok": true,
+  "rows": 28763,
+  "dataset_id": "1100a80f-6165-4ed8-9129-60b3f4797b51",
+  "seconds": 18.1
+ },
+ {
+  "month": "2025-01",
+  "ok": true,
+  "rows": 30197,
+  "dataset_id": "2047a757-5cae-48e4-809c-9db0bcad5780",
+  "seconds": 18.9
+ },
+ {
+  "month": "2025-02",
+  "ok": true,
+  "rows": 27440,
+  "dataset_id": "286f1155-eb2c-4047-8404-6af1c3ecb961",
+  "seconds": 14.5
+ },
+ {
+  "month": "2025-03",
+  "ok": true,
+  "rows": 29073,
+  "dataset_id": "73ebd709-8c12-44fe-ab03-d4aa29f9a02a",
+  "seconds": 14.9
+ },
+ {
+  "month": "2025-04",
+  "ok": true,
+  "rows": 28950,
+  "dataset_id": "d0471b07-015e-4672-868b-1eee476fda76",
+  "seconds": 15.2
+ },
+ {
+  "month": "2025-05",
+  "ok": true,
+  "rows": 30087,
+  "dataset_id": "1f86063e-747e-40fa-abdb-f9bdf2a56874",
+  "seconds": 16.6
+ },
+ {
+  "month": "2025-06",
+  "ok": true,
+  "rows": 28949,
+  "dataset_id": "38777bcb-9a05-4c8b-a334-a576afa98ddf",
+  "seconds": 15.2
+ },
+ {
+  "month": "2025-07",
+  "ok": true,
+  "rows": 31499,
+  "dataset_id": "612d1cc6-93f8-45cf-b7f7-b27091f051c6",
+  "seconds": 16.4
+ },
+ {
+  "month": "2025-08",
+  "ok": true,
+  "rows": 28971,
+  "dataset_id": "b6a46a50-b056-41e5-88e1-0da6679f7d96",
+  "seconds": 15.3
+ },
+ {
+  "month": "2025-09",
+  "ok": true,
+  "rows": 30209,
+  "dataset_id": "2be03a5c-031e-46e1-98e7-0dcca3f09624",
+  "seconds": 17.6
+ },
+ {
+  "month": "2025-10",
+  "ok": true,
+  "rows": 31620,
+  "dataset_id": "6208dfba-ee50-4dc1-a328-c5cc9c51cd01",
+  "seconds": 20.2
+ },
+ {
+  "month": "2025-11",
+  "ok": true,
+  "rows": 27358,
+  "dataset_id": "746d75f4-997c-4c21-a39e-007007673a7c",
+  "seconds": 16.7
+ },
+ {
+  "month": "2025-12",
+  "ok": true,
+  "rows": 30062,
+  "dataset_id": "c5faf540-0ce0-431e-ad2b-91140cc7c86f",
+  "seconds": 19.7
+ },
+ {
+  "month": "2026-01",
+  "ok": true,
+  "rows": 28828,
+  "dataset_id": "81759af8-9641-4b62-b6a3-f8cb4114193a",
+  "seconds": 17.0
+ },
+ {
+  "month": "2026-02",
+  "ok": true,
+  "rows": 27430,
+  "dataset_id": "37181a4b-cfa1-4d44-8174-96399c102274",
+  "seconds": 17.2
+ },
+ {
+  "month": "2026-03",
+  "ok": true,
+  "rows": 30476,
+  "dataset_id": "efe0b8ee-79aa-4fc3-beb3-02d40824dfa7",
+  "seconds": 19.6
+ },
+ {
+  "month": "2026-04",
+  "ok": true,
+  "rows": 28977,
+  "dataset_id": "ff9f2479-d892-49ee-be10-189f275c9740",
+  "seconds": 18.6
+ },
+ {
+  "month": "2026-05",
+  "ok": true,
+  "rows": 28827,
+  "dataset_id": "bc661194-e32b-4007-b9d2-8db1f3c68cab",
+  "seconds": 20.3
+ },
+ {
+  "month": "2026-06",
+  "ok": true,
+  "rows": 30119,
+  "dataset_id": "d39c492e-288a-497a-9fc0-89e14efaf77e",
+  "seconds": 22.0
+ },
+ {
+  "month": "2026-07",
+  "ok": true,
+  "rows": 31379,
+  "dataset_id": "d1ad49d6-2e17-4655-9fa5-11a5067174bf",
+  "seconds": 16.2
+ },
+ {
+  "month": "2026-08",
+  "ok": true,
+  "rows": 29100,
+  "dataset_id": "d72bb9f6-a429-46eb-beb0-60a209c598ba",
+  "seconds": 17.8
+ },
+ {
+  "month": "2026-09",
+  "ok": true,
+  "rows": 30208,
+  "dataset_id": "d812ebc4-b9a2-4fb6-af3e-ca58969da025",
+  "seconds": 18.9
+ },
+ {
+  "month": "2026-10",
+  "ok": true,
+  "rows": 30240,
+  "dataset_id": "18b6ff12-4e21-4439-8049-1218190bd360",
+  "seconds": 17.5
+ },
+ {
+  "month": "2026-11",
+  "ok": true,
+  "rows": 20760,
+  "dataset_id": "5398871c-05ed-4be8-842e-924970d19908",
+  "seconds": 13.3
+ }
+]

@@ -1,0 +1,123 @@
+{
+ "run_id": "lab_XAUUSD_20261212_144653_3e459e",
+ "status": "done",
+ "stage": null,
+ "family": "mean_reversion",
+ "family_label": "Mean Reversion",
+ "engine": "lab",
+ "batch_group": "70d01a02",
+ "created_at": "2026-12-12T14:46:53.160234+00:00",
+ "symbol": "XAUUSD",
+ "dataset_id": "701d3265-1f61-4e7f-96ad-ec4faf8d44b4",
+ "dataset_name": "XAUUSD 2021-11..2022-04 M1",
+ "row_count": 1772372,
+ "config_fingerprint": "6418c2b640eed166c33aa5d569564d919d539afbf3b977b2786f3ee0857b3a7e",
+ "code_version": {
+  "label": "lab-1.0.0",
+  "files": {
+   "__init__.py": "24621079c46e",
+   "_sd_blocks.py": "f4ed2cc55822",
+   "conditions.py": "789c4a8ea78c",
+   "families.py": "d447497cd7ce",
+   "indicators.py": "1fc6301c857b",
+   "mean_reversion_templates.py": "54f4839af011",
+   "metadata.py": "5d1ad0974dbf",
+   "service.py": "ccf33e781e1b",
+   "simulation.py": "590db8adef48",
+   "stats.py": "3e410089798f",
+   "supply_demand.py": "0781d477e30a"
+  }
+ },
+ "determinism_check": true,
+ "data_integrity": {
+  "duplicate_timestamps": 0,
+  "inconsistent_ohlc_bars": 0,
+  "notes": []
+ },
+ "config_sha256": "2711bd7428a7eaabd52f95c213b2191b1d8c2a1c66831933e53fda3fd1e1d9f9",
+ "duration_s": 282.7,
+ "deterministic": true,
+ "result_sha256": "65155c1571a9afe1091346b2c6e0789eae32041810134fd46238f539a3a85421",
+ "comparison_table": [
+  {
+   "experiment": "RSI Long (P=14, OS=30.0, OB=70.0)",
+   "key": "rsi_long_p14_os30.0_ob70.0",
+   "variant": "rsi_long",
+   "multiplier": null,
+   "independent_events_all": 1290,
+   "independent_events_oos": 323,
+   "oos_expectancy_R": 0.11059093484931108,
+   "oos_pf": 1.0989471495448935,
+   "oos_max_dd_R": 139.1629707879016,
+   "oos_n": 969,
+   "oos_p": 0.5721983238590794,
+   "cost_sensitivity_R": -0.2976,
+   "evidence_quality": "mixed/insufficient across cohorts"
+  },
+  {
+   "experiment": "RSI Short (P=14, OS=30.0, OB=70.0)",
+   "key": "rsi_short_p14_os30.0_ob70.0",
+   "variant": "rsi_short",
+   "multiplier": null,
+   "independent_events_all": 1291,
+   "independent_events_oos": 323,
+   "oos_expectancy_R": -0.44524068924130944,
+   "oos_pf": 0.6182806702826845,
+   "oos_max_dd_R": 430.80604777660415,
+   "oos_n": 969,
+   "oos_p": 0.00024264153684369944,
+   "cost_sensitivity_R": -0.2898,
+   "evidence_quality": "consistent NEGATIVE across cohorts"
+  }
+ ],
+ "answers": {
+  "per_variant_oos": {
+   "rsi_long": {
+    "by_multiplier": {
+     "rsi_long_p14_os30.0_ob70.0": {
+      "multiplier": null,
+      "oos_expectancy_R": 0.11059093484931108,
+      "oos_n": 969,
+      "oos_pf": 1.0989471495448935
+     }
+    },
+    "oos_expectancy_R_best_multiplier": 0.11059093484931108,
+    "best_multiplier_key": "rsi_long_p14_os30.0_ob70.0",
+    "oos_n_by_multiplier": {
+     "rsi_long_p14_os30.0_ob70.0": 969
+    }
+   },
+   "rsi_short": {
+    "by_multiplier": {
+     "rsi_short_p14_os30.0_ob70.0": {
+      "multiplier": null,
+      "oos_expectancy_R": -0.44524068924130944,
+      "oos_n": 969,
+      "oos_pf": 0.6182806702826845
+     }
+    },
+    "oos_expectancy_R_best_multiplier": -0.44524068924130944,
+    "best_multiplier_key": "rsi_short_p14_os30.0_ob70.0",
+    "oos_n_by_multiplier": {
+     "rsi_short_p14_os30.0_ob70.0": 969
+    }
+   }
+  },
+  "n_hypotheses": 2,
+  "multiple_testing_note": "every variant \u00d7 multiplier \u00d7 horizon row is a separate hypothesis; Bonferroni correction is applied across the headline rows",
+  "headline_exit": 60,
+  "verdict": {
+   "outcome": "no_meaningful_evidence",
+   "rationale": "OOS expectancy +0.111 R (n=969) shows no evidence of an exploitable edge after 2-hypothesis correction.",
+   "best": "rsi_long_p14_os30.0_ob70.0"
+  }
+ },
+ "verdict": {
+  "outcome": "no_meaningful_evidence",
+  "rationale": "OOS expectancy +0.111 R (n=969) shows no evidence of an exploitable edge after 2-hypothesis correction.",
+  "best": "rsi_long_p14_os30.0_ob70.0"
+ },
+ "events_n": 2581,
+ "independent_event_dates": 1290,
+ "data_fingerprint": "b46cda38c26e40713b135edec2dcb34d0e90473efbc6a31622e1b8e0fd6061ca"
+}

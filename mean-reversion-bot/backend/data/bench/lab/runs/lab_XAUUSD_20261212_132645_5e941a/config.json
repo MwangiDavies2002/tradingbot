@@ -1,0 +1,48 @@
+{
+ "anchor_min": 0,
+ "bootstrap": {
+  "block": 10,
+  "enabled": true,
+  "n_boot": 2000,
+  "seed": 4321
+ },
+ "cost_scenarios": {
+  "optimistic": 2.5,
+  "pessimistic": 15.0,
+  "snapshot": 8.8,
+  "stressed": 12.0,
+  "zero": 0.0
+ },
+ "direction": "both",
+ "embargo_days": 1,
+ "engine": "lab",
+ "entry_after_min": 5,
+ "entry_until_min": 990,
+ "eod_min": 1050,
+ "exit_horizons_min": [
+  30,
+  60,
+  "eod"
+ ],
+ "family": "mean_reversion",
+ "headline_exit": 60,
+ "max_trades": 3000,
+ "max_trades_per_day": 1,
+ "name": "vwap XAUUSD M1 2021-11..2022-04",
+ "slippage_pts": 0.01,
+ "split_fractions": [
+  0.5,
+  0.25
+ ],
+ "stop": {
+  "atr_mult": 1.0,
+  "atr_n": 14,
+  "buffer_atr": 0.25,
+  "buffer_mode": "atr",
+  "mode": "atr"
+ },
+ "targets_R": [],
+ "template": "vwap",
+ "timezone": "Europe/Berlin",
+ "use_anchored": false
+}

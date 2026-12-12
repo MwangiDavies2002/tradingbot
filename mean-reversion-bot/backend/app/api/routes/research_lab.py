@@ -850,9 +850,9 @@ async def get_families():
 
 
 @router.get("/families/{key}/schema")
-async def get_family_schema(key: str):
+async def get_family_schema(key: str, template: str | None = None):
     try:
-        return F.family_schema(key)
+        return F.family_schema(key, template=template)
     except ValueError as e:
         raise HTTPException(404, str(e))
 

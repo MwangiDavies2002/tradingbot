@@ -63,8 +63,30 @@ def closed_m1_frame(rows: list[dict], now: float) -> pd.DataFrame:
     frame = frame[frame["timestamp"] <= cutoff].copy()
     if len(frame) < 10_000:
         raise ValueError("XAUUSD v3 forward scanner requires 10,000 closed M1 bars")
-    if (frame["timestamp"].diff().dropna() != pd.Timedelta(minutes=1)).any():
-        raise ValueError("XAUUSD M1 data gap; forward signals are stopped")
+    diffs = frame["timestamp"].diff().dropna() != pd.Timedelta(minutes=1)
+    if diffs.any():
+        # Gaps are tolerated ONLY when they flow into a scheduled reopen on
+        # the live feed (observed on the Deriv MT5 XAUUSD symbol): the daily
+        # maintenance reopen at ~23:05 UTC (after the ~21:58 break, or after
+        # a holiday half-day such as Thanksgiving), or the weekend reopen at
+        # Sun ~23:10 UTC (possibly after a Friday holiday early close).
+        # Anything else — a mid-session gap or a missing trading day — means
+        # missing data and stops forward signals (fail closed).
+        for idx in diffs[diffs].index:
+            prev_ts = frame.loc[idx - 1, "timestamp"]
+            cur_ts = frame.loc[idx, "timestamp"]
+            gap_len = cur_ts - prev_ts
+            into_daily_reopen = (
+                cur_ts.hour == 23 and cur_ts.minute <= 10
+                and gap_len <= pd.Timedelta(hours=8)
+            )
+            into_weekend_reopen = (
+                cur_ts.weekday() == 6 and cur_ts.hour >= 23
+                and prev_ts.weekday() in (3, 4, 5)
+                and gap_len <= pd.Timedelta(hours=64)
+            )
+            if not (into_daily_reopen or into_weekend_reopen):
+                raise ValueError("XAUUSD M1 data gap; forward signals are stopped")
     return frame.reset_index(drop=True)
 
 

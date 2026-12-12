@@ -1,0 +1,342 @@
+{
+ "bollinger_band": {
+  "run_id": "lab_XAUUSD_20261212_131543_ba31ec",
+  "span": [
+   "2021-11-23 00:00:00+00:00",
+   "2026-11-22 23:59:00+00:00"
+  ],
+  "bars": 1772372,
+  "rows": [
+   {
+    "key": "bb_long_immediate",
+    "trades": 3870,
+    "events": 1290,
+    "all": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null,
+     "max_dd_R": null
+    },
+    "oos": {
+     "n": 969,
+     "win_rate": 0.08875128998968008,
+     "profit_factor": 0.10329528415532979,
+     "expectancy_R": -5.8210937981357915,
+     "max_dd_R": 5612.578781992669
+    },
+    "headline_h60": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null
+    }
+   },
+   {
+    "key": "bb_short_immediate",
+    "trades": 3873,
+    "events": 1291,
+    "all": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null,
+     "max_dd_R": null
+    },
+    "oos": {
+     "n": 969,
+     "win_rate": 0.030959752321981424,
+     "profit_factor": 0.041991179298608385,
+     "expectancy_R": -6.7363434934722655,
+     "max_dd_R": 6556.029853051992
+    },
+    "headline_h60": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null
+    }
+   }
+  ]
+ },
+ "vwap": {
+  "run_id": "lab_XAUUSD_20261212_132645_5e941a",
+  "span": [
+   "2021-11-23 00:00:00+00:00",
+   "2026-11-22 23:59:00+00:00"
+  ],
+  "bars": 1772372,
+  "rows": [
+   {
+    "key": "vwap_long_session",
+    "trades": 3864,
+    "events": 1288,
+    "all": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null,
+     "max_dd_R": null
+    },
+    "oos": {
+     "n": 966,
+     "win_rate": 0.07660455486542443,
+     "profit_factor": 0.0901896718350118,
+     "expectancy_R": -4.749331207842846,
+     "max_dd_R": 4577.823667697558
+    },
+    "headline_h60": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null
+    }
+   },
+   {
+    "key": "vwap_short_session",
+    "trades": 3870,
+    "events": 1290,
+    "all": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null,
+     "max_dd_R": null
+    },
+    "oos": {
+     "n": 969,
+     "win_rate": 0.05263157894736842,
+     "profit_factor": 0.060209934569470935,
+     "expectancy_R": -5.070509569264435,
+     "max_dd_R": 4933.807363384202
+    },
+    "headline_h60": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null
+    }
+   }
+  ]
+ },
+ "zscore": {
+  "run_id": "lab_XAUUSD_20261212_133701_8a2ed8",
+  "span": [
+   "2021-11-23 00:00:00+00:00",
+   "2026-11-22 23:59:00+00:00"
+  ],
+  "bars": 1772372,
+  "rows": [
+   {
+    "key": "zscore_long_t1.5",
+    "trades": 3870,
+    "events": 1290,
+    "all": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null,
+     "max_dd_R": null
+    },
+    "oos": {
+     "n": 969,
+     "win_rate": 0.0846233230134159,
+     "profit_factor": 0.08788839317460458,
+     "expectancy_R": -5.961362284840384,
+     "max_dd_R": 5748.4989456094145
+    },
+    "headline_h60": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null
+    }
+   },
+   {
+    "key": "zscore_short_t1.5",
+    "trades": 3873,
+    "events": 1291,
+    "all": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null,
+     "max_dd_R": null
+    },
+    "oos": {
+     "n": 969,
+     "win_rate": 0.05056759545923633,
+     "profit_factor": 0.06183339629079232,
+     "expectancy_R": -5.9703819895065715,
+     "max_dd_R": 5792.4326789128
+    },
+    "headline_h60": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null
+    }
+   },
+   {
+    "key": "zscore_long_t2.0",
+    "trades": 3870,
+    "events": 1290,
+    "all": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null,
+     "max_dd_R": null
+    },
+    "oos": {
+     "n": 969,
+     "win_rate": 0.08875128998968008,
+     "profit_factor": 0.10329528415532979,
+     "expectancy_R": -5.8210937981357915,
+     "max_dd_R": 5612.578781992669
+    },
+    "headline_h60": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null
+    }
+   },
+   {
+    "key": "zscore_short_t2.0",
+    "trades": 3873,
+    "events": 1291,
+    "all": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null,
+     "max_dd_R": null
+    },
+    "oos": {
+     "n": 969,
+     "win_rate": 0.030959752321981424,
+     "profit_factor": 0.041991179298608385,
+     "expectancy_R": -6.7363434934722655,
+     "max_dd_R": 6556.029853051992
+    },
+    "headline_h60": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null
+    }
+   },
+   {
+    "key": "zscore_long_t2.5",
+    "trades": 3870,
+    "events": 1290,
+    "all": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null,
+     "max_dd_R": null
+    },
+    "oos": {
+     "n": 969,
+     "win_rate": 0.07430340557275542,
+     "profit_factor": 0.12546084655347256,
+     "expectancy_R": -5.832051867832508,
+     "max_dd_R": 5623.197151528777
+    },
+    "headline_h60": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null
+    }
+   },
+   {
+    "key": "zscore_short_t2.5",
+    "trades": 3870,
+    "events": 1290,
+    "all": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null,
+     "max_dd_R": null
+    },
+    "oos": {
+     "n": 969,
+     "win_rate": 0.04024767801857585,
+     "profit_factor": 0.054346251436857174,
+     "expectancy_R": -6.461211454497198,
+     "max_dd_R": 6253.5383562242105
+    },
+    "headline_h60": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null
+    }
+   }
+  ]
+ },
+ "rsi": {
+  "run_id": "lab_XAUUSD_20261212_135349_46d418",
+  "span": [
+   "2021-11-23 00:00:00+00:00",
+   "2026-11-22 23:59:00+00:00"
+  ],
+  "bars": 1772372,
+  "rows": [
+   {
+    "key": "rsi_long_p14_os30.0_ob70.0",
+    "trades": 3870,
+    "events": 1290,
+    "all": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null,
+     "max_dd_R": null
+    },
+    "oos": {
+     "n": 969,
+     "win_rate": 0.08875128998968008,
+     "profit_factor": 0.12247124718336966,
+     "expectancy_R": -5.391292119123994,
+     "max_dd_R": 5203.690210298216
+    },
+    "headline_h60": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null
+    }
+   },
+   {
+    "key": "rsi_short_p14_os30.0_ob70.0",
+    "trades": 3873,
+    "events": 1291,
+    "all": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null,
+     "max_dd_R": null
+    },
+    "oos": {
+     "n": 969,
+     "win_rate": 0.054695562435500514,
+     "profit_factor": 0.061644632228514074,
+     "expectancy_R": -5.8024375478555035,
+     "max_dd_R": 5602.833045964148
+    },
+    "headline_h60": {
+     "n": null,
+     "win_rate": null,
+     "profit_factor": null,
+     "expectancy_R": null
+    }
+   }
+  ]
+ }
+}

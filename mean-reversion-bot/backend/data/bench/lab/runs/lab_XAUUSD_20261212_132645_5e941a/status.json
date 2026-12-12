@@ -1,0 +1,123 @@
+{
+ "run_id": "lab_XAUUSD_20261212_132645_5e941a",
+ "status": "done",
+ "stage": null,
+ "family": "mean_reversion",
+ "family_label": "Mean Reversion",
+ "engine": "lab",
+ "batch_group": "48f31995",
+ "created_at": "2026-12-12T13:26:45.107249+00:00",
+ "symbol": "XAUUSD",
+ "dataset_id": "701d3265-1f61-4e7f-96ad-ec4faf8d44b4",
+ "dataset_name": "XAUUSD 2021-11..2022-04 M1",
+ "row_count": 1772372,
+ "config_fingerprint": "074c1091db44519f718e1aff842eb104c9f8fa73dbc53a53540605f50fda0b3f",
+ "code_version": {
+  "label": "lab-1.0.0",
+  "files": {
+   "__init__.py": "24621079c46e",
+   "_sd_blocks.py": "f4ed2cc55822",
+   "conditions.py": "789c4a8ea78c",
+   "families.py": "d447497cd7ce",
+   "indicators.py": "1fc6301c857b",
+   "mean_reversion_templates.py": "54f4839af011",
+   "metadata.py": "5d1ad0974dbf",
+   "service.py": "ccf33e781e1b",
+   "simulation.py": "590db8adef48",
+   "stats.py": "3e410089798f",
+   "supply_demand.py": "0781d477e30a"
+  }
+ },
+ "determinism_check": true,
+ "data_integrity": {
+  "duplicate_timestamps": 0,
+  "inconsistent_ohlc_bars": 0,
+  "notes": []
+ },
+ "config_sha256": "394eaa4b1ec1a6635740689a34522c5b429b5525032607a0072c01776601b1f5",
+ "duration_s": 520.7,
+ "deterministic": true,
+ "result_sha256": "2d8d220ea06f1ff7407d0cbdbeba63d8a10ab98756ebac8ce12b59f7f7d3d76f",
+ "comparison_table": [
+  {
+   "experiment": "VWAP Long (session VWAP)",
+   "key": "vwap_long_session",
+   "variant": "vwap_long",
+   "multiplier": null,
+   "independent_events_all": 1288,
+   "independent_events_oos": 322,
+   "oos_expectancy_R": -4.749331207842846,
+   "oos_pf": 0.0901896718350118,
+   "oos_max_dd_R": 4577.823667697558,
+   "oos_n": 966,
+   "oos_p": 5.722077505554548e-140,
+   "cost_sensitivity_R": -5.2215,
+   "evidence_quality": "consistent NEGATIVE across cohorts"
+  },
+  {
+   "experiment": "VWAP Short (session VWAP)",
+   "key": "vwap_short_session",
+   "variant": "vwap_short",
+   "multiplier": null,
+   "independent_events_all": 1290,
+   "independent_events_oos": 323,
+   "oos_expectancy_R": -5.070509569264435,
+   "oos_pf": 0.060209934569470935,
+   "oos_max_dd_R": 4933.807363384202,
+   "oos_n": 969,
+   "oos_p": 1.6953731734528031e-161,
+   "cost_sensitivity_R": -5.4089,
+   "evidence_quality": "consistent NEGATIVE across cohorts"
+  }
+ ],
+ "answers": {
+  "per_variant_oos": {
+   "vwap_long": {
+    "by_multiplier": {
+     "vwap_long_session": {
+      "multiplier": null,
+      "oos_expectancy_R": -4.749331207842846,
+      "oos_n": 966,
+      "oos_pf": 0.0901896718350118
+     }
+    },
+    "oos_expectancy_R_best_multiplier": -4.749331207842846,
+    "best_multiplier_key": "vwap_long_session",
+    "oos_n_by_multiplier": {
+     "vwap_long_session": 966
+    }
+   },
+   "vwap_short": {
+    "by_multiplier": {
+     "vwap_short_session": {
+      "multiplier": null,
+      "oos_expectancy_R": -5.070509569264435,
+      "oos_n": 969,
+      "oos_pf": 0.060209934569470935
+     }
+    },
+    "oos_expectancy_R_best_multiplier": -5.070509569264435,
+    "best_multiplier_key": "vwap_short_session",
+    "oos_n_by_multiplier": {
+     "vwap_short_session": 969
+    }
+   }
+  },
+  "n_hypotheses": 2,
+  "multiple_testing_note": "every variant \u00d7 multiplier \u00d7 horizon row is a separate hypothesis; Bonferroni correction is applied across the headline rows",
+  "headline_exit": 60,
+  "verdict": {
+   "outcome": "no_meaningful_evidence",
+   "rationale": "OOS expectancy -4.749 R (n=966) shows no evidence of an exploitable edge after 2-hypothesis correction.",
+   "best": "vwap_long_session"
+  }
+ },
+ "verdict": {
+  "outcome": "no_meaningful_evidence",
+  "rationale": "OOS expectancy -4.749 R (n=966) shows no evidence of an exploitable edge after 2-hypothesis correction.",
+  "best": "vwap_long_session"
+ },
+ "events_n": 2578,
+ "independent_event_dates": 1288,
+ "data_fingerprint": "b46cda38c26e40713b135edec2dcb34d0e90473efbc6a31622e1b8e0fd6061ca"
+}

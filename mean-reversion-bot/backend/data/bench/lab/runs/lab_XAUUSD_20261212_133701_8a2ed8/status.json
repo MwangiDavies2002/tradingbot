@@ -1,0 +1,211 @@
+{
+ "run_id": "lab_XAUUSD_20261212_133701_8a2ed8",
+ "status": "done",
+ "stage": null,
+ "family": "mean_reversion",
+ "family_label": "Mean Reversion",
+ "engine": "lab",
+ "batch_group": "ddf284bc",
+ "created_at": "2026-12-12T13:37:01.106271+00:00",
+ "symbol": "XAUUSD",
+ "dataset_id": "701d3265-1f61-4e7f-96ad-ec4faf8d44b4",
+ "dataset_name": "XAUUSD 2021-11..2022-04 M1",
+ "row_count": 1772372,
+ "config_fingerprint": "2e4db4f59cb560dd510fdccbb9ac3826ab8c47fab182cb5267a2e7311539a73e",
+ "code_version": {
+  "label": "lab-1.0.0",
+  "files": {
+   "__init__.py": "24621079c46e",
+   "_sd_blocks.py": "f4ed2cc55822",
+   "conditions.py": "789c4a8ea78c",
+   "families.py": "d447497cd7ce",
+   "indicators.py": "1fc6301c857b",
+   "mean_reversion_templates.py": "54f4839af011",
+   "metadata.py": "5d1ad0974dbf",
+   "service.py": "ccf33e781e1b",
+   "simulation.py": "590db8adef48",
+   "stats.py": "3e410089798f",
+   "supply_demand.py": "0781d477e30a"
+  }
+ },
+ "determinism_check": true,
+ "data_integrity": {
+  "duplicate_timestamps": 0,
+  "inconsistent_ohlc_bars": 0,
+  "notes": []
+ },
+ "config_sha256": "630fe85342a3a878d76c6a7bdeecf7c76537c480ae12a8c43f1e807238e8f312",
+ "duration_s": 970.8,
+ "deterministic": true,
+ "result_sha256": "49acb89e1e2b74ff025c144f674719047ca2177cff2f4e03a225f05445467871",
+ "comparison_table": [
+  {
+   "experiment": "Z-Score Long (\u00b11.5\u03c3)",
+   "key": "zscore_long_t1.5",
+   "variant": "zscore_long",
+   "multiplier": null,
+   "independent_events_all": 1290,
+   "independent_events_oos": 323,
+   "oos_expectancy_R": -5.961362284840384,
+   "oos_pf": 0.08788839317460458,
+   "oos_max_dd_R": 5748.4989456094145,
+   "oos_n": 969,
+   "oos_p": 8.106861068623192e-140,
+   "cost_sensitivity_R": -6.6292,
+   "evidence_quality": "consistent NEGATIVE across cohorts"
+  },
+  {
+   "experiment": "Z-Score Short (\u00b11.5\u03c3)",
+   "key": "zscore_short_t1.5",
+   "variant": "zscore_short",
+   "multiplier": null,
+   "independent_events_all": 1291,
+   "independent_events_oos": 323,
+   "oos_expectancy_R": -5.9703819895065715,
+   "oos_pf": 0.06183339629079232,
+   "oos_max_dd_R": 5792.4326789128,
+   "oos_n": 969,
+   "oos_p": 7.493570627794432e-150,
+   "cost_sensitivity_R": -6.4695,
+   "evidence_quality": "consistent NEGATIVE across cohorts"
+  },
+  {
+   "experiment": "Z-Score Long (\u00b12.0\u03c3)",
+   "key": "zscore_long_t2.0",
+   "variant": "zscore_long",
+   "multiplier": null,
+   "independent_events_all": 1290,
+   "independent_events_oos": 323,
+   "oos_expectancy_R": -5.8210937981357915,
+   "oos_pf": 0.10329528415532979,
+   "oos_max_dd_R": 5612.578781992669,
+   "oos_n": 969,
+   "oos_p": 1.5863160105982094e-114,
+   "cost_sensitivity_R": -6.809,
+   "evidence_quality": "consistent NEGATIVE across cohorts"
+  },
+  {
+   "experiment": "Z-Score Short (\u00b12.0\u03c3)",
+   "key": "zscore_short_t2.0",
+   "variant": "zscore_short",
+   "multiplier": null,
+   "independent_events_all": 1291,
+   "independent_events_oos": 323,
+   "oos_expectancy_R": -6.7363434934722655,
+   "oos_pf": 0.041991179298608385,
+   "oos_max_dd_R": 6556.029853051992,
+   "oos_n": 969,
+   "oos_p": 3.221064944270115e-163,
+   "cost_sensitivity_R": -7.0418,
+   "evidence_quality": "consistent NEGATIVE across cohorts"
+  },
+  {
+   "experiment": "Z-Score Long (\u00b12.5\u03c3)",
+   "key": "zscore_long_t2.5",
+   "variant": "zscore_long",
+   "multiplier": null,
+   "independent_events_all": 1290,
+   "independent_events_oos": 323,
+   "oos_expectancy_R": -5.832051867832508,
+   "oos_pf": 0.12546084655347256,
+   "oos_max_dd_R": 5623.197151528777,
+   "oos_n": 969,
+   "oos_p": 3.050540063369746e-80,
+   "cost_sensitivity_R": -6.8986,
+   "evidence_quality": "consistent NEGATIVE across cohorts"
+  },
+  {
+   "experiment": "Z-Score Short (\u00b12.5\u03c3)",
+   "key": "zscore_short_t2.5",
+   "variant": "zscore_short",
+   "multiplier": null,
+   "independent_events_all": 1290,
+   "independent_events_oos": 323,
+   "oos_expectancy_R": -6.461211454497198,
+   "oos_pf": 0.054346251436857174,
+   "oos_max_dd_R": 6253.5383562242105,
+   "oos_n": 969,
+   "oos_p": 2.8964704194387854e-152,
+   "cost_sensitivity_R": -6.8156,
+   "evidence_quality": "consistent NEGATIVE across cohorts"
+  }
+ ],
+ "answers": {
+  "per_variant_oos": {
+   "zscore_long": {
+    "by_multiplier": {
+     "zscore_long_t1.5": {
+      "multiplier": null,
+      "oos_expectancy_R": -5.961362284840384,
+      "oos_n": 969,
+      "oos_pf": 0.08788839317460458
+     },
+     "zscore_long_t2.0": {
+      "multiplier": null,
+      "oos_expectancy_R": -5.8210937981357915,
+      "oos_n": 969,
+      "oos_pf": 0.10329528415532979
+     },
+     "zscore_long_t2.5": {
+      "multiplier": null,
+      "oos_expectancy_R": -5.832051867832508,
+      "oos_n": 969,
+      "oos_pf": 0.12546084655347256
+     }
+    },
+    "oos_expectancy_R_best_multiplier": -5.8210937981357915,
+    "best_multiplier_key": "zscore_long_t2.0",
+    "oos_n_by_multiplier": {
+     "zscore_long_t1.5": 969,
+     "zscore_long_t2.0": 969,
+     "zscore_long_t2.5": 969
+    }
+   },
+   "zscore_short": {
+    "by_multiplier": {
+     "zscore_short_t1.5": {
+      "multiplier": null,
+      "oos_expectancy_R": -5.9703819895065715,
+      "oos_n": 969,
+      "oos_pf": 0.06183339629079232
+     },
+     "zscore_short_t2.0": {
+      "multiplier": null,
+      "oos_expectancy_R": -6.7363434934722655,
+      "oos_n": 969,
+      "oos_pf": 0.041991179298608385
+     },
+     "zscore_short_t2.5": {
+      "multiplier": null,
+      "oos_expectancy_R": -6.461211454497198,
+      "oos_n": 969,
+      "oos_pf": 0.054346251436857174
+     }
+    },
+    "oos_expectancy_R_best_multiplier": -5.9703819895065715,
+    "best_multiplier_key": "zscore_short_t1.5",
+    "oos_n_by_multiplier": {
+     "zscore_short_t1.5": 969,
+     "zscore_short_t2.0": 969,
+     "zscore_short_t2.5": 969
+    }
+   }
+  },
+  "n_hypotheses": 6,
+  "multiple_testing_note": "every variant \u00d7 multiplier \u00d7 horizon row is a separate hypothesis; Bonferroni correction is applied across the headline rows",
+  "headline_exit": 60,
+  "verdict": {
+   "outcome": "no_meaningful_evidence",
+   "rationale": "OOS expectancy -5.961 R (n=969) shows no evidence of an exploitable edge after 6-hypothesis correction.",
+   "best": "zscore_long_t1.5"
+  }
+ },
+ "verdict": {
+  "outcome": "no_meaningful_evidence",
+  "rationale": "OOS expectancy -5.961 R (n=969) shows no evidence of an exploitable edge after 6-hypothesis correction.",
+  "best": "zscore_long_t1.5"
+ },
+ "events_n": 7742,
+ "independent_event_dates": 1290,
+ "data_fingerprint": "b46cda38c26e40713b135edec2dcb34d0e90473efbc6a31622e1b8e0fd6061ca"
+}

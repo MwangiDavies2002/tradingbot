@@ -1,0 +1,3645 @@
+{
+ "answers": {
+  "headline_exit": 60,
+  "multiple_testing_note": "every variant \u00d7 multiplier \u00d7 horizon row is a separate hypothesis; Bonferroni correction is applied across the headline rows",
+  "n_hypotheses": 2,
+  "per_variant_oos": {
+   "bb_long": {
+    "best_multiplier_key": "bb_long_immediate",
+    "by_multiplier": {
+     "bb_long_immediate": {
+      "multiplier": null,
+      "oos_expectancy_R": -5.8210937981357915,
+      "oos_n": 969,
+      "oos_pf": 0.10329528415532979
+     }
+    },
+    "oos_expectancy_R_best_multiplier": -5.8210937981357915,
+    "oos_n_by_multiplier": {
+     "bb_long_immediate": 969
+    }
+   },
+   "bb_short": {
+    "best_multiplier_key": "bb_short_immediate",
+    "by_multiplier": {
+     "bb_short_immediate": {
+      "multiplier": null,
+      "oos_expectancy_R": -6.7363434934722655,
+      "oos_n": 969,
+      "oos_pf": 0.041991179298608385
+     }
+    },
+    "oos_expectancy_R_best_multiplier": -6.7363434934722655,
+    "oos_n_by_multiplier": {
+     "bb_short_immediate": 969
+    }
+   }
+  },
+  "verdict": {
+   "best": "bb_long_immediate",
+   "outcome": "no_meaningful_evidence",
+   "rationale": "OOS expectancy -5.821 R (n=969) shows no evidence of an exploitable edge after 2-hypothesis correction."
+  }
+ },
+ "comparison_table": [
+  {
+   "cost_sensitivity_R": -6.809,
+   "evidence_quality": "consistent NEGATIVE across cohorts",
+   "experiment": "Bollinger Band Long (immediate)",
+   "independent_events_all": 1290,
+   "independent_events_oos": 323,
+   "key": "bb_long_immediate",
+   "multiplier": null,
+   "oos_expectancy_R": -5.8210937981357915,
+   "oos_max_dd_R": 5612.578781992669,
+   "oos_n": 969,
+   "oos_p": 1.5863160105982094e-114,
+   "oos_pf": 0.10329528415532979,
+   "variant": "bb_long"
+  },
+  {
+   "cost_sensitivity_R": -7.0418,
+   "evidence_quality": "consistent NEGATIVE across cohorts",
+   "experiment": "Bollinger Band Short (immediate)",
+   "independent_events_all": 1291,
+   "independent_events_oos": 323,
+   "key": "bb_short_immediate",
+   "multiplier": null,
+   "oos_expectancy_R": -6.7363434934722655,
+   "oos_max_dd_R": 6556.029853051992,
+   "oos_n": 969,
+   "oos_p": 3.221064944270115e-163,
+   "oos_pf": 0.041991179298608385,
+   "variant": "bb_short"
+  }
+ ],
+ "config": {
+  "band_multiplier": 2.0,
+  "bootstrap": {
+   "block": 10,
+   "enabled": true,
+   "n_boot": 2000,
+   "seed": 4321
+  },
+  "cost_scenarios": {
+   "optimistic": 2.5,
+   "pessimistic": 15.0,
+   "snapshot": 8.8,
+   "stressed": 12.0,
+   "zero": 0.0
+  },
+  "direction": "both",
+  "embargo_days": 1,
+  "engine": "lab",
+  "entry_after_min": 5,
+  "entry_confirmation": "immediate",
+  "entry_until_min": 990,
+  "eod_min": 1050,
+  "exit_horizons_min": [
+   30,
+   60,
+   "eod"
+  ],
+  "family": "mean_reversion",
+  "headline_exit": 60,
+  "lookback_period": 20,
+  "max_trades": 3000,
+  "max_trades_per_day": 1,
+  "name": "bollinger_band XAUUSD M1 2021-11..2022-04",
+  "slippage_pts": 0.01,
+  "split_fractions": [
+   0.5,
+   0.25
+  ],
+  "stop": {
+   "atr_mult": 1.0,
+   "atr_n": 14,
+   "buffer_atr": 0.25,
+   "buffer_mode": "atr",
+   "mode": "atr"
+  },
+  "take_profit_R": 2.0,
+  "targets_R": [],
+  "template": "bollinger_band",
+  "timezone": "Europe/Berlin"
+ },
+ "config_fingerprint": "88e6f37b8cdcb01f91af65ef28b1b447deb307d02261ca019b38323b84b582ab",
+ "data_quality": {
+  "duplicates_removed": 0,
+  "instrument_spec": {
+   "asset_class": "metal",
+   "commission_model": null,
+   "contract_size": null,
+   "eod_close_min": 1439,
+   "notes": [
+    "price units are USD per troy oz; contract size is broker-specific and left unknown here"
+   ],
+   "point_value": 1.0,
+   "price_currency": "USD",
+   "price_precision": 2,
+   "session_tz": "UTC",
+   "spread_reference_pts": null,
+   "symbol": "XAUUSD",
+   "tick_size": 0.01,
+   "volume_max": null,
+   "volume_min": null,
+   "volume_step": null
+  },
+  "series_warnings": [],
+  "sessions": 1309,
+  "unique_bars": 1772372
+ },
+ "dataset": {
+  "dataset_id": "701d3265-1f61-4e7f-96ad-ec4faf8d44b4",
+  "duplicates_removed": 0,
+  "fingerprint": "b46cda38c26e40713b135edec2dcb34d0e90473efbc6a31622e1b8e0fd6061ca",
+  "name": "XAUUSD 2021-11..2022-04 M1",
+  "price_type": "unknown",
+  "provider": "unknown (unlabelled CSV)",
+  "source_filename": "2021-11_2022-04.parquet",
+  "span": [
+   "2021-11-23 00:00:00+00:00",
+   "2026-11-22 23:59:00+00:00"
+  ],
+  "span_days": 157.9,
+  "symbol": "XAUUSD",
+  "timeframe": 60,
+  "unique_bars": 1772372
+ },
+ "meta": {
+  "code_version": {
+   "files": {
+    "__init__.py": "24621079c46e",
+    "_sd_blocks.py": "f4ed2cc55822",
+    "conditions.py": "789c4a8ea78c",
+    "families.py": "d447497cd7ce",
+    "indicators.py": "1fc6301c857b",
+    "mean_reversion_templates.py": "54f4839af011",
+    "metadata.py": "5d1ad0974dbf",
+    "service.py": "ccf33e781e1b",
+    "simulation.py": "590db8adef48",
+    "stats.py": "3e410089798f",
+    "supply_demand.py": "0781d477e30a"
+   },
+   "label": "lab-1.0.0"
+  },
+  "created_at": "2026-12-12T13:21:36.154090+00:00",
+  "engine": "lab",
+  "engine_version": "lab-1.0.0",
+  "experiment_name": "bollinger_band XAUUSD M1 2021-11..2022-04",
+  "family": "mean_reversion",
+  "family_label": "Mean Reversion",
+  "random_state_note": "numpy Generator seeded from config.bootstrap.seed; everything else is deterministic",
+  "seed": 4321
+ },
+ "methodology": {
+  "cost_model": "half-spread + slippage per fill, entry AND exit; per-scenario spreads in dataset price units",
+  "cost_scenarios": {
+   "optimistic": 2.5,
+   "pessimistic": 15.0,
+   "snapshot": 8.8,
+   "stressed": 12.0,
+   "zero": 0.0
+  },
+  "embargo_days": 1,
+  "entry_timing": "signal bar completes \u2192 order at NEXT bar's open (same session)",
+  "multiple_testing": {
+   "method": "bonferroni on OOS p-values",
+   "n_hypotheses": 2
+  },
+  "oos_exposure": {
+   "note": "OOS results are exploratory: once a run completes its OOS cohorts have been viewed and can never be presented as an untouched confirmation sample for hypotheses selected after viewing them.",
+   "status": "inspected_by_runner"
+  },
+  "split_fractions": [
+   0.5,
+   0.25
+  ],
+  "splits": "chronological dev/val/OOS over unique event dates"
+ },
+ "rerun_verification": {
+  "deterministic": true,
+  "sha256_results_content": "0b50e2726cc2db80a24fd4e15bb74798834e6c76234d91aea1a6c1d119825ef5"
+ },
+ "variants": [
+  {
+   "cohort_summary": {
+    "cohorts": {
+     "optimistic": {
+      "dev": {
+       "best_R": 213.142857,
+       "bootstrap_ci": [
+        -11.835227712248203,
+        -10.32651396438745
+       ],
+       "cost_R_per_trade": 7.803862,
+       "expectancy_R": -11.067174686685924,
+       "gross_expectancy_R": 0.3677888573643411,
+       "max_dd_R": 21415.509502708122,
+       "median_R": -10.45842982558205,
+       "n": 1935,
+       "n_events_reported": 1935,
+       "p_value": 1.002346328269561e-308,
+       "profit_factor": 0.04332395929240694,
+       "sharpe_per_event": -45.5802339396947,
+       "sortino_per_event": -68.16215526774768,
+       "t_stat": -45.5802339396947,
+       "win_rate": 0.03359173126614987,
+       "win_rate_ci": [
+        0.0264427862546192,
+        0.04258888122298983
+       ],
+       "worst_R": -66.33405926732519
+      },
+      "oos": {
+       "best_R": 65.92585562661895,
+       "bootstrap_ci": [
+        -1.7208271499602634,
+        -0.768671901932516
+       ],
+       "cost_R_per_trade": 1.137746,
+       "expectancy_R": -1.305675745361516,
+       "gross_expectancy_R": 0.500491475748194,
+       "max_dd_R": 1256.4680519979047,
+       "median_R": -2.3263157894736843,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 3.6345661020846935e-13,
+       "profit_factor": 0.4463123909532307,
+       "sharpe_per_event": -7.370775334576983,
+       "sortino_per_event": -31.628305726171476,
+       "t_stat": -7.370775334576983,
+       "win_rate": 0.15376676986584106,
+       "win_rate_ci": [
+        0.1324252631798818,
+        0.1778426187300791
+       ],
+       "worst_R": -9.945242337973973
+      },
+      "val": {
+       "best_R": 202.65232987096775,
+       "bootstrap_ci": [
+        -6.200068593624944,
+        -4.291130136455986
+       ],
+       "cost_R_per_trade": 3.588426,
+       "expectancy_R": -5.277440347780206,
+       "gross_expectancy_R": 1.1145817908902693,
+       "max_dd_R": 5092.709943106901,
+       "median_R": -5.327771829048988,
+       "n": 966,
+       "n_events_reported": 966,
+       "p_value": 8.902551808588818e-43,
+       "profit_factor": 0.18246643026513826,
+       "sharpe_per_event": -14.409017846698134,
+       "sortino_per_event": -33.82108606365047,
+       "t_stat": -14.409017846698134,
+       "win_rate": 0.08178053830227744,
+       "win_rate_ci": [
+        0.06611139572878422,
+        0.10076274374961959
+       ],
+       "worst_R": -36.52848623271158
+      }
+     },
+     "pessimistic": {
+      "dev": {
+       "best_R": 123.85714271428571,
+       "bootstrap_ci": [
+        -71.93412286751952,
+        -64.15686512357395
+       ],
+       "cost_R_per_trade": 46.513493,
+       "expectancy_R": -67.78822401233208,
+       "gross_expectancy_R": 0.3677888573643411,
+       "max_dd_R": 131141.59997963277,
+       "median_R": -59.90196078431372,
+       "n": 1935,
+       "n_events_reported": 1935,
+       "p_value": 0.0,
+       "profit_factor": 0.0021312148116334594,
+       "sharpe_per_event": -70.54450263644061,
+       "sortino_per_event": -71.3601213693979,
+       "t_stat": -70.54450263644061,
+       "win_rate": 0.0031007751937984496,
+       "win_rate_ci": [
+        0.0014218641440311341,
+        0.006748715667294162
+       ],
+       "worst_R": -390.4117342044541
+      },
+      "oos": {
+       "best_R": 49.707128576117725,
+       "bootstrap_ci": [
+        -11.439229434880842,
+        -8.990064206428018
+       ],
+       "cost_R_per_trade": 6.781326,
+       "expectancy_R": -10.264838548485077,
+       "gross_expectancy_R": 0.500491475748194,
+       "max_dd_R": 9899.544897225614,
+       "median_R": -9.34080229410935,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 1.8087279591009627e-173,
+       "profit_factor": 0.045474149605461374,
+       "sharpe_per_event": -34.90747309137868,
+       "sortino_per_event": -42.42253321282539,
+       "t_stat": -34.90747309137868,
+       "win_rate": 0.047471620227038186,
+       "win_rate_ci": [
+        0.03577721435792781,
+        0.06273982354823567
+       ],
+       "worst_R": -54.31648409379725
+      },
+      "val": {
+       "best_R": 113.04659510394266,
+       "bootstrap_ci": [
+        -41.23959784334192,
+        -33.06206911574394
+       ],
+       "cost_R_per_trade": 21.388158,
+       "expectancy_R": -36.983899368963115,
+       "gross_expectancy_R": 1.1145817908902693,
+       "max_dd_R": 35691.32147637528,
+       "median_R": -30.25428832418893,
+       "n": 966,
+       "n_events_reported": 966,
+       "p_value": 1.3907303641605682e-201,
+       "profit_factor": 0.012984205628635295,
+       "sharpe_per_event": -39.16391112685721,
+       "sortino_per_event": -40.95119008426062,
+       "t_stat": -39.16391112685721,
+       "win_rate": 0.016563146997929608,
+       "win_rate_ci": [
+        0.0102205638156344,
+        0.026735434046777903
+       ],
+       "worst_R": -212.76105683147935
+      }
+     },
+     "snapshot": {
+      "dev": {
+       "best_R": 168.142857,
+       "bootstrap_ci": [
+        -42.120017167669324,
+        -37.480840649614386
+       ],
+       "cost_R_per_trade": 27.313516,
+       "expectancy_R": -39.65458354681158,
+       "gross_expectancy_R": 0.3677888573643411,
+       "max_dd_R": 76717.19796602917,
+       "median_R": -35.47238105660584,
+       "n": 1935,
+       "n_events_reported": 1935,
+       "p_value": 0.0,
+       "profit_factor": 0.006265443592539081,
+       "sharpe_per_event": -68.12053737173814,
+       "sortino_per_event": -71.00788864519512,
+       "t_stat": -68.12053737173812,
+       "win_rate": 0.007235142118863049,
+       "win_rate_ci": [
+        0.004314723355154981,
+        0.012108207326174887
+       ],
+       "worst_R": -229.66920743563819
+      },
+      "oos": {
+       "best_R": 57.75161719316633,
+       "bootstrap_ci": [
+        -6.566470118478541,
+        -4.963601394843304
+       ],
+       "cost_R_per_trade": 3.98211,
+       "expectancy_R": -5.8210937981357915,
+       "gross_expectancy_R": 0.500491475748194,
+       "max_dd_R": 5612.578781992669,
+       "median_R": -5.793478260869565,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 1.5863160105982094e-114,
+       "profit_factor": 0.10329528415532979,
+       "sharpe_per_event": -26.16031883858318,
+       "sortino_per_event": -40.981825929525776,
+       "t_stat": -26.160318838583184,
+       "win_rate": 0.08875128998968008,
+       "win_rate_ci": [
+        0.07243121487477006,
+        0.1083191605085963
+       ],
+       "worst_R": -32.30834818290891
+      },
+      "val": {
+       "best_R": 157.4910395483871,
+       "bootstrap_ci": [
+        -23.8398464949919,
+        -18.864022127785905
+       ],
+       "cost_R_per_trade": 12.559491,
+       "expectancy_R": -21.257495694456395,
+       "gross_expectancy_R": 1.1145817908902693,
+       "max_dd_R": 20514.410155874182,
+       "median_R": -17.686500016081094,
+       "n": 966,
+       "n_events_reported": 966,
+       "p_value": 5.391607591485724e-172,
+       "profit_factor": 0.03314966506413582,
+       "sharpe_per_event": -34.71278652529526,
+       "sortino_per_event": -39.95435899839623,
+       "t_stat": -34.71278652529526,
+       "win_rate": 0.022774327122153208,
+       "win_rate_ci": [
+        0.015087218640061838,
+        0.03424193556673061
+       ],
+       "worst_R": -125.34970181449054
+      }
+     },
+     "stressed": {
+      "dev": {
+       "best_R": 145.28571414285716,
+       "bootstrap_ci": [
+        -57.5251813670153,
+        -51.23859162064427
+       ],
+       "cost_R_per_trade": 37.223181,
+       "expectancy_R": -54.175172174177,
+       "gross_expectancy_R": 0.3677888573643411,
+       "max_dd_R": 104807.21190853466,
+       "median_R": -48.11083588419043,
+       "n": 1935,
+       "n_events_reported": 1935,
+       "p_value": 0.0,
+       "profit_factor": 0.0034927069769267135,
+       "sharpe_per_event": -69.80781665670696,
+       "sortino_per_event": -71.28568068573988,
+       "t_stat": -69.80781665670695,
+       "win_rate": 0.00516795865633075,
+       "win_rate_ci": [
+        0.0028095653604052174,
+        0.009487189885922365
+       ],
+       "worst_R": -312.6330922195432
+      },
+      "oos": {
+       "best_R": 53.59962306823802,
+       "bootstrap_ci": [
+        -9.086023938477956,
+        -7.047629394352586
+       ],
+       "cost_R_per_trade": 5.426867,
+       "expectancy_R": -8.114639475735423,
+       "gross_expectancy_R": 0.500491475748194,
+       "max_dd_R": 7825.206454370966,
+       "median_R": -7.601805665250006,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 1.0343314433954625e-150,
+       "profit_factor": 0.06468347597887215,
+       "sharpe_per_event": -31.533504401301506,
+       "sortino_per_event": -41.801782947861035,
+       "t_stat": -31.53350440130151,
+       "win_rate": 0.06191950464396285,
+       "win_rate_ci": [
+        0.04840617429328959,
+        0.07889253172989488
+       ],
+       "worst_R": -43.667386072399665
+      },
+      "val": {
+       "best_R": 134.5519714480287,
+       "bootstrap_ci": [
+        -32.8369638219747,
+        -26.17149391110635
+       ],
+       "cost_R_per_trade": 17.116222,
+       "expectancy_R": -29.37434920387922,
+       "gross_expectancy_R": 1.1145817908902693,
+       "max_dd_R": 28347.65470839082,
+       "median_R": -24.150377301074318,
+       "n": 966,
+       "n_events_reported": 966,
+       "p_value": 6.338585408526615e-192,
+       "profit_factor": 0.020014881106468103,
+       "sharpe_per_event": -37.70041683314232,
+       "sortino_per_event": -40.59163961220199,
+       "t_stat": -37.70041683314232,
+       "win_rate": 0.017598343685300208,
+       "win_rate_ci": [
+        0.011016168790447471,
+        0.028002021796028186
+       ],
+       "worst_R": -170.46523988777508
+      }
+     },
+     "zero": {
+      "dev": {
+       "best_R": 230.99999985714285,
+       "bootstrap_ci": [
+        -0.08379306242993001,
+        0.721199046324455
+       ],
+       "cost_R_per_trade": 0.061935,
+       "expectancy_R": 0.27703517844330716,
+       "gross_expectancy_R": 0.3677888573643411,
+       "max_dd_R": 162.84521771454786,
+       "median_R": -1.0727272727272728,
+       "n": 1935,
+       "n_events_reported": 1935,
+       "p_value": 0.14223119196216974,
+       "profit_factor": 1.299416365335362,
+       "sharpe_per_event": 1.4681312329242326,
+       "sortino_per_event": 143.62848641204207,
+       "t_stat": 1.4681312329242322,
+       "win_rate": 0.14935400516795866,
+       "win_rate_ci": [
+        0.1341678212712517,
+        0.1659296705664854
+       ],
+       "worst_R": -1.5185242798994063
+      },
+      "oos": {
+       "best_R": 69.16960103671919,
+       "bootstrap_ci": [
+        0.09614811238942715,
+        0.9643893105595409
+       ],
+       "cost_R_per_trade": 0.00903,
+       "expectancy_R": 0.4861568152631964,
+       "gross_expectancy_R": 0.500491475748194,
+       "max_dd_R": 119.58509512339549,
+       "median_R": -1.0105263157894737,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 0.004820255155060553,
+       "profit_factor": 1.587346371677683,
+       "sharpe_per_event": 2.8253330186920023,
+       "sortino_per_event": 213.89249514821344,
+       "t_stat": 2.8253330186920023,
+       "win_rate": 0.17956656346749225,
+       "win_rate_ci": [
+        0.15667957216296702,
+        0.20498414567024567
+       ],
+       "worst_R": -1.0709939868093172
+      },
+      "val": {
+       "best_R": 220.57347682437276,
+       "bootstrap_ci": [
+        0.40843477465279904,
+        1.9349966526472753
+       ],
+       "cost_R_per_trade": 0.02848,
+       "expectancy_R": 1.0638514564563766,
+       "gross_expectancy_R": 1.1145817908902693,
+       "max_dd_R": 85.94458833747218,
+       "median_R": -1.0319016842541093,
+       "n": 966,
+       "n_events_reported": 966,
+       "p_value": 0.0020085860037709203,
+       "profit_factor": 2.2573853531737447,
+       "sharpe_per_event": 3.0974169298665593,
+       "sortino_per_event": 392.61443769470947,
+       "t_stat": 3.097416929866559,
+       "win_rate": 0.18944099378881987,
+       "win_rate_ci": [
+        0.1659785050387215,
+        0.2153636777422714
+       ],
+       "worst_R": -1.2819721129580284
+      }
+     }
+    },
+    "concentration": {
+     "positive_gross_R_total": 5478.3427,
+     "top1_share": 0.0422,
+     "top3_share": 0.1102
+    },
+    "events_n": 1290,
+    "independent_event_dates": 1290,
+    "independent_event_dates_by_cohort": {
+     "dev": 645,
+     "oos": 323,
+     "val": 322
+    },
+    "overlapping_trade_pairs": 2138,
+    "split_dates_first_last": {
+     "dev": [
+      "2021-11-23",
+      "2024-05-23"
+     ],
+     "oos": [
+      "2025-08-22",
+      "2026-11-20"
+     ],
+     "val": [
+      "2024-05-24",
+      "2025-08-21"
+     ]
+    },
+    "split_sizes": {
+     "dev": 645,
+     "oos": 323,
+     "val": 322
+    },
+    "trades_n": 3870
+   },
+   "cost_sensitivity_R": -6.809,
+   "events_n": 1290,
+   "evidence_quality": "consistent NEGATIVE across cohorts",
+   "horizon_results": {
+    "30": {
+     "cohorts": {
+      "optimistic": {
+       "dev": {
+        "best_R": 15.997101173913045,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 7.803862,
+        "expectancy_R": -11.10270226343011,
+        "gross_expectancy_R": 0.3322612806201551,
+        "max_dd_R": 7161.242957897876,
+        "median_R": -10.163636363636362,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 7.406101415983645e-162,
+        "profit_factor": 0.007664757605226347,
+        "sharpe_per_event": -37.065079830126486,
+        "sortino_per_event": -38.85753994902859,
+        "t_stat": -37.065079830126486,
+        "win_rate": 0.034108527131782945,
+        "win_rate_ci": [
+         0.02263097751839964,
+         0.051102687657346296
+        ],
+        "worst_R": -66.33405926732519
+       },
+       "oos": {
+        "best_R": 13.019511707317072,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 1.137746,
+        "expectancy_R": -1.4223335647629611,
+        "gross_expectancy_R": 0.38383365634674926,
+        "max_dd_R": 450.6819961610338,
+        "median_R": -2.1545635268800254,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 5.2817863801044545e-16,
+        "profit_factor": 0.32153118928046664,
+        "sharpe_per_event": -8.543504323645083,
+        "sortino_per_event": -18.755910966090827,
+        "t_stat": -8.543504323645083,
+        "win_rate": 0.2260061919504644,
+        "win_rate_ci": [
+         0.18376949433417625,
+         0.2746835409513999
+        ],
+        "worst_R": -9.945242337973973
+       },
+       "val": {
+        "best_R": 17.21594701961186,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 3.588426,
+        "expectancy_R": -5.792157843639419,
+        "gross_expectancy_R": 0.5998642950310559,
+        "max_dd_R": 1859.77739280311,
+        "median_R": -4.853873408878519,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 1.7780954021155738e-52,
+        "profit_factor": 0.04601601339741525,
+        "sharpe_per_event": -18.48863187257029,
+        "sortino_per_event": -20.918629656272977,
+        "t_stat": -18.488631872570288,
+        "win_rate": 0.08385093167701864,
+        "win_rate_ci": [
+         0.058265627544251075,
+         0.11924848953551452
+        ],
+        "worst_R": -36.52848623271158
+       }
+      },
+      "pessimistic": {
+       "dev": {
+        "best_R": -3.2887397656603903,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 46.513493,
+        "expectancy_R": -67.82375158907625,
+        "gross_expectancy_R": 0.3322612806201551,
+        "max_dd_R": 43717.70629072466,
+        "median_R": -60.017681728880156,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 2.0057129858716217e-182,
+        "profit_factor": 0.0,
+        "sharpe_per_event": -41.14972421077804,
+        "sortino_per_event": -41.14972421077804,
+        "t_stat": -41.14972421077804,
+        "win_rate": 0.0,
+        "win_rate_ci": [
+         0.0,
+         0.005920489248512688
+        ],
+        "worst_R": -390.4117342044541
+       },
+       "oos": {
+        "best_R": 6.921950731707317,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 6.781326,
+        "expectancy_R": -10.381496367886523,
+        "gross_expectancy_R": 0.38383365634674926,
+        "max_dd_R": 3306.1396705709226,
+        "median_R": -8.99223651563696,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 1.0286293143457575e-72,
+        "profit_factor": 0.007127471339267625,
+        "sharpe_per_event": -23.738218058010155,
+        "sortino_per_event": -24.489029731628797,
+        "t_stat": -23.738218058010155,
+        "win_rate": 0.034055727554179564,
+        "win_rate_ci": [
+         0.019120687974023855,
+         0.05994351327432889
+        ],
+        "worst_R": -54.31648409379725
+       },
+       "val": {
+        "best_R": 2.152526448589626,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 21.388158,
+        "expectancy_R": -37.49861686482233,
+        "gross_expectancy_R": 0.5998642950310559,
+        "max_dd_R": 12039.429316429643,
+        "median_R": -29.878758174904668,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 2.5463224173388666e-73,
+        "profit_factor": 0.00017823786075295977,
+        "sharpe_per_event": -23.922085869244594,
+        "sortino_per_event": -23.95930058134795,
+        "t_stat": -23.922085869244597,
+        "win_rate": 0.003105590062111801,
+        "win_rate_ci": [
+         0.000548423414388593,
+         0.017378880561450906
+        ],
+        "worst_R": -212.76105683147935
+       }
+      },
+      "snapshot": {
+       "dev": {
+        "best_R": -0.4738841661231685,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 27.313516,
+        "expectancy_R": -39.69011112355577,
+        "gross_expectancy_R": 0.3322612806201551,
+        "max_dd_R": 25585.700477642557,
+        "median_R": -35.30958762365261,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 9.65861814461672e-181,
+        "profit_factor": 0.0,
+        "sharpe_per_event": -40.80884020262647,
+        "sortino_per_event": -40.80884020262647,
+        "t_stat": -40.80884020262647,
+        "win_rate": 0.0,
+        "win_rate_ci": [
+         0.0,
+         0.005920489248512688
+        ],
+        "worst_R": -229.66920743563819
+       },
+       "oos": {
+        "best_R": 9.946340975609756,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 3.98211,
+        "expectancy_R": -5.937751617537237,
+        "gross_expectancy_R": 0.38383365634674926,
+        "max_dd_R": 1889.8326640636171,
+        "median_R": -5.531375149055013,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 1.1617035800406717e-61,
+        "profit_factor": 0.037838485335372415,
+        "sharpe_per_event": -20.839111840652123,
+        "sortino_per_event": -23.923804796990623,
+        "t_stat": -20.839111840652123,
+        "win_rate": 0.10526315789473684,
+        "win_rate_ci": [
+         0.07630973071156849,
+         0.14349548961510908
+        ],
+        "worst_R": -32.30834818290891
+       },
+       "val": {
+        "best_R": 7.490777861288981,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 12.559491,
+        "expectancy_R": -21.772213190315608,
+        "gross_expectancy_R": 0.5998642950310559,
+        "max_dd_R": 6990.321962310886,
+        "median_R": -16.978115597560787,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 1.739274698244933e-71,
+        "profit_factor": 0.0014957875705398126,
+        "sharpe_per_event": -23.43297954985777,
+        "sortino_per_event": -23.61210463282161,
+        "t_stat": -23.432979549857766,
+        "win_rate": 0.012422360248447204,
+        "win_rate_ci": [
+         0.004841129474963611,
+         0.031500037551328894
+        ],
+        "worst_R": -125.34970181449054
+       }
+      },
+      "stressed": {
+       "dev": {
+        "best_R": -2.2371774690249984,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 37.223181,
+        "expectancy_R": -54.21069975092117,
+        "gross_expectancy_R": 0.3322612806201551,
+        "max_dd_R": 34944.15509084623,
+        "median_R": -48.084446463965904,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 6.9986083527659e-182,
+        "profit_factor": 0.0,
+        "sharpe_per_event": -41.03963244972306,
+        "sortino_per_event": -41.03963244972306,
+        "t_stat": -41.03963244972306,
+        "win_rate": 0.0,
+        "win_rate_ci": [
+         0.0,
+         0.005920489248512688
+        ],
+        "worst_R": -312.6330922195432
+       },
+       "oos": {
+        "best_R": 8.385365365853659,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 5.426867,
+        "expectancy_R": -8.231297295136867,
+        "gross_expectancy_R": 0.38383365634674926,
+        "max_dd_R": 2620.829828712548,
+        "median_R": -7.326315789473684,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 5.430973494808401e-69,
+        "profit_factor": 0.015692159034452147,
+        "sharpe_per_event": -22.752441550138673,
+        "sortino_per_event": -24.24817652396022,
+        "t_stat": -22.752441550138677,
+        "win_rate": 0.06191950464396285,
+        "win_rate_ci": [
+         0.04043746806876544,
+         0.09369930586241006
+        ],
+        "worst_R": -43.667386072399665
+       },
+       "val": {
+        "best_R": 4.735551325702218,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 17.116222,
+        "expectancy_R": -29.889066699738432,
+        "gross_expectancy_R": 0.5998642950310559,
+        "max_dd_R": 9596.312854759293,
+        "median_R": -23.895296659117946,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 9.842599211293474e-73,
+        "profit_factor": 0.0004918001801447329,
+        "sharpe_per_event": -23.76522255034437,
+        "sortino_per_event": -23.815928257966625,
+        "t_stat": -23.765222550344365,
+        "win_rate": 0.003105590062111801,
+        "win_rate_ci": [
+         0.000548423414388593,
+         0.017378880561450906
+        ],
+        "worst_R": -170.46523988777508
+       }
+      },
+      "zero": {
+       "dev": {
+        "best_R": 23.243477985507248,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.061935,
+        "expectancy_R": 0.24150760169912122,
+        "gross_expectancy_R": 0.3322612806201551,
+        "max_dd_R": 30.521292911157005,
+        "median_R": -1.0635641028085798,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 0.03753628675312393,
+        "profit_factor": 1.2998008208780376,
+        "sharpe_per_event": 2.0841916275614256,
+        "sortino_per_event": 50.818593168975625,
+        "t_stat": 2.0841916275614256,
+        "win_rate": 0.25426356589147286,
+        "win_rate_ci": [
+         0.2221815708032194,
+         0.28925532081194105
+        ],
+        "worst_R": -1.5185242798994063
+       },
+       "oos": {
+        "best_R": 14.239023902439024,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.00903,
+        "expectancy_R": 0.3694989958617515,
+        "gross_expectancy_R": 0.38383365634674926,
+        "max_dd_R": 20.143949632967193,
+        "median_R": -1.0091623042645488,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 0.014949726228725894,
+        "profit_factor": 1.5207230943489525,
+        "sharpe_per_event": 2.4467410969094345,
+        "sortino_per_event": 52.20171247857986,
+        "t_stat": 2.4467410969094345,
+        "win_rate": 0.28792569659442724,
+        "win_rate_ci": [
+         0.2412662259959373,
+         0.33957030414035605
+        ],
+        "worst_R": -1.0709939868093172
+       },
+       "val": {
+        "best_R": 23.390966841425488,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.02848,
+        "expectancy_R": 0.5491339605971632,
+        "gross_expectancy_R": 0.5998642950310559,
+        "max_dd_R": 21.86999513704702,
+        "median_R": -1.0233616747829601,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 0.002796581393587373,
+        "profit_factor": 1.7619667698171,
+        "sharpe_per_event": 3.0125521753044895,
+        "sortino_per_event": 74.05949447897677,
+        "t_stat": 3.012552175304489,
+        "win_rate": 0.30124223602484473,
+        "win_rate_ci": [
+         0.25371468786245965,
+         0.3534562337278762
+        ],
+        "worst_R": -1.2819721129580284
+       }
+      }
+     },
+     "concentration": {
+      "positive_gross_R_total": 1451.7509,
+      "top1_share": 0.0161,
+      "top3_share": 0.048
+     },
+     "events_n": 1290,
+     "independent_event_dates": 1290,
+     "independent_event_dates_by_cohort": {
+      "dev": 645,
+      "oos": 323,
+      "val": 322
+     },
+     "overlapping_trade_pairs": 0,
+     "split_dates_first_last": {
+      "dev": [
+       "2021-11-23",
+       "2024-05-23"
+      ],
+      "oos": [
+       "2025-08-22",
+       "2026-11-20"
+      ],
+      "val": [
+       "2024-05-24",
+       "2025-08-21"
+      ]
+     },
+     "split_sizes": {
+      "dev": 645,
+      "oos": 323,
+      "val": 322
+     },
+     "trades_n": 1290
+    },
+    "60": {
+     "cohorts": {
+      "optimistic": {
+       "dev": {
+        "best_R": 29.36521717391304,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 7.803862,
+        "expectancy_R": -11.156680770406853,
+        "gross_expectancy_R": 0.27828277364341086,
+        "max_dd_R": 7196.585582897877,
+        "median_R": -10.313636716425632,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 1.0881348685474428e-155,
+        "profit_factor": 0.016057305949448195,
+        "sharpe_per_event": -35.87243020099612,
+        "sortino_per_event": -39.32044701583658,
+        "t_stat": -35.87243020099612,
+        "win_rate": 0.04186046511627907,
+        "win_rate_ci": [
+         0.02892624186591101,
+         0.06021950874784248
+        ],
+        "worst_R": -66.33405926732519
+       },
+       "oos": {
+        "best_R": 22.762438707317074,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 1.137746,
+        "expectancy_R": -1.2030415338032088,
+        "gross_expectancy_R": 0.6031256873065015,
+        "max_dd_R": 389.53653009247404,
+        "median_R": -2.3191741969527078,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 1.2563700415061952e-07,
+        "profit_factor": 0.4709187392592716,
+        "sharpe_per_event": -5.406161401092939,
+        "sortino_per_event": -17.24006011313456,
+        "t_stat": -5.406161401092939,
+        "win_rate": 0.19195046439628483,
+        "win_rate_ci": [
+         0.15272124064982795,
+         0.23842087246785373
+        ],
+        "worst_R": -9.945242337973973
+       },
+       "val": {
+        "best_R": 18.856089103225422,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 3.588426,
+        "expectancy_R": -5.825125598297804,
+        "gross_expectancy_R": 0.5668965403726708,
+        "max_dd_R": 1871.633848803109,
+        "median_R": -5.2467604332022315,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 4.462839337074446e-50,
+        "profit_factor": 0.06747920313625323,
+        "sharpe_per_event": -17.873578511415985,
+        "sortino_per_event": -21.623015890859136,
+        "t_stat": -17.873578511415985,
+        "win_rate": 0.11180124223602485,
+        "win_rate_ci": [
+         0.08185759652092951,
+         0.1508981097101951
+        ],
+        "worst_R": -36.52848623271158
+       }
+      },
+      "pessimistic": {
+       "dev": {
+        "best_R": -1.6460977656603903,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 46.513493,
+        "expectancy_R": -67.877730096053,
+        "gross_expectancy_R": 0.27828277364341086,
+        "max_dd_R": 43753.04891572464,
+        "median_R": -59.70466706011561,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 2.069604002771159e-182,
+        "profit_factor": 0.0,
+        "sharpe_per_event": -41.14696017451269,
+        "sortino_per_event": -41.14696017451269,
+        "t_stat": -41.146960174512685,
+        "win_rate": 0.0,
+        "win_rate_ci": [
+         0.0,
+         0.005920489248512688
+        ],
+        "worst_R": -390.4117342044541
+       },
+       "oos": {
+        "best_R": 16.664877731707318,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 6.781326,
+        "expectancy_R": -10.162204336926772,
+        "gross_expectancy_R": 0.6031256873065015,
+        "max_dd_R": 3235.308344570924,
+        "median_R": -9.16304347826087,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 1.288674394882953e-66,
+        "profit_factor": 0.025945628514909513,
+        "sharpe_per_event": -22.128773604259568,
+        "sortino_per_event": -24.257716890941847,
+        "t_stat": -22.128773604259568,
+        "win_rate": 0.06501547987616099,
+        "win_rate_ci": [
+         0.04291398124315233,
+         0.09734196743055905
+        ],
+        "worst_R": -54.31648409379725
+       },
+       "val": {
+        "best_R": 8.093485448589625,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 21.388158,
+        "expectancy_R": -37.53158461948072,
+        "gross_expectancy_R": 0.5668965403726708,
+        "max_dd_R": 12051.285772429641,
+        "median_R": -30.091315004945393,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 1.2464006540384084e-73,
+        "profit_factor": 0.0007937173851094412,
+        "sharpe_per_event": -24.005085542334662,
+        "sortino_per_event": -24.103864163492354,
+        "t_stat": -24.005085542334662,
+        "win_rate": 0.006211180124223602,
+        "win_rate_ci": [
+         0.001704985457332565,
+         0.022360272868657934
+        ],
+        "worst_R": -212.76105683147935
+       }
+      },
+      "snapshot": {
+       "dev": {
+        "best_R": 11.104347608695647,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 27.313516,
+        "expectancy_R": -39.74408963053252,
+        "gross_expectancy_R": 0.27828277364341086,
+        "max_dd_R": 25621.043102642554,
+        "median_R": -35.30958762365261,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 2.143496749087905e-180,
+        "profit_factor": 0.0008860258525227201,
+        "sharpe_per_event": -40.73885927214896,
+        "sortino_per_event": -41.04964157431973,
+        "t_stat": -40.73885927214895,
+        "win_rate": 0.006201550387596899,
+        "win_rate_ci": [
+         0.0024142268917175572,
+         0.015835930707201174
+        ],
+        "worst_R": -229.66920743563819
+       },
+       "oos": {
+        "best_R": 19.68926797560976,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 3.98211,
+        "expectancy_R": -5.7184595865774845,
+        "gross_expectancy_R": 0.6031256873065015,
+        "max_dd_R": 1819.0013380636174,
+        "median_R": -5.772229127684014,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 2.809537007558302e-50,
+        "profit_factor": 0.08219349846492563,
+        "sharpe_per_event": -17.914269353218113,
+        "sortino_per_event": -23.125181576377237,
+        "t_stat": -17.914269353218113,
+        "win_rate": 0.11764705882352941,
+        "win_rate_ci": [
+         0.08692365258228493,
+         0.1573582667145361
+        ],
+        "worst_R": -32.30834818290891
+       },
+       "val": {
+        "best_R": 13.43173686128898,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 12.559491,
+        "expectancy_R": -21.80518094497399,
+        "gross_expectancy_R": 0.5668965403726708,
+        "max_dd_R": 7002.178418310887,
+        "median_R": -17.16553307718829,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 9.658937389551232e-72,
+        "profit_factor": 0.002628781349919488,
+        "sharpe_per_event": -23.5009197256743,
+        "sortino_per_event": -23.719552120897657,
+        "t_stat": -23.500919725674297,
+        "win_rate": 0.009316770186335404,
+        "win_rate_ci": [
+         0.0031735030165784025,
+         0.0270297096595631
+        ],
+        "worst_R": -125.34970181449054
+       }
+      },
+      "stressed": {
+       "dev": {
+        "best_R": 1.8289852898550691,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 37.223181,
+        "expectancy_R": -54.264678257897934,
+        "gross_expectancy_R": 0.27828277364341086,
+        "max_dd_R": 34979.49771584621,
+        "median_R": -47.97936738099798,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 8.858299054284835e-182,
+        "profit_factor": 5.225292085133874e-05,
+        "sharpe_per_event": -41.01888856620285,
+        "sortino_per_event": -41.07615852062409,
+        "t_stat": -41.01888856620285,
+        "win_rate": 0.0015503875968992248,
+        "win_rate_ci": [
+         0.0002737339231606865,
+         0.008729172412953512
+        ],
+        "worst_R": -312.6330922195432
+       },
+       "oos": {
+        "best_R": 18.12829236585366,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 5.426867,
+        "expectancy_R": -8.012005264177116,
+        "gross_expectancy_R": 0.6031256873065015,
+        "max_dd_R": 2549.9985027125476,
+        "median_R": -7.532608695652174,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 8.47488076426149e-61,
+        "profit_factor": 0.04307994740924003,
+        "sharpe_per_event": -20.615832108684504,
+        "sortino_per_event": -23.712030422397355,
+        "t_stat": -20.615832108684504,
+        "win_rate": 0.0804953560371517,
+        "win_rate_ci": [
+         0.05552207600460985,
+         0.11532974638178083
+        ],
+        "worst_R": -43.667386072399665
+       },
+       "val": {
+        "best_R": 10.676510325702218,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 17.116222,
+        "expectancy_R": -29.922034454396815,
+        "gross_expectancy_R": 0.5668965403726708,
+        "max_dd_R": 9608.169310759295,
+        "median_R": -24.102237722945294,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 4.758864521893431e-73,
+        "profit_factor": 0.0013364092527076157,
+        "sharpe_per_event": -23.849497337041555,
+        "sortino_per_event": -23.974674720216413,
+        "t_stat": -23.84949733704155,
+        "win_rate": 0.006211180124223602,
+        "win_rate_ci": [
+         0.001704985457332565,
+         0.022360272868657934
+        ],
+        "worst_R": -170.46523988777508
+       }
+      },
+      "zero": {
+       "dev": {
+        "best_R": 36.61159398550725,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.061935,
+        "expectancy_R": 0.18752909472237703,
+        "gross_expectancy_R": 0.27828277364341086,
+        "max_dd_R": 53.80596921862822,
+        "median_R": -1.0719424460431655,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 0.19491108281055672,
+        "profit_factor": 1.2066134289103514,
+        "sharpe_per_event": 1.2975369561512813,
+        "sortino_per_event": 64.59744970580464,
+        "t_stat": 1.2975369561512813,
+        "win_rate": 0.16744186046511628,
+        "win_rate_ci": [
+         0.14061453679693442,
+         0.19820699791254148
+        ],
+        "worst_R": -1.5185242798994063
+       },
+       "oos": {
+        "best_R": 23.981950902439028,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.00903,
+        "expectancy_R": 0.5887910268215037,
+        "gross_expectancy_R": 0.6031256873065015,
+        "max_dd_R": 23.279934851441965,
+        "median_R": -1.0104696364837515,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 0.005856500674332384,
+        "profit_factor": 1.7332043635891454,
+        "sharpe_per_event": 2.774211169502697,
+        "sortino_per_event": 388.79566547042435,
+        "t_stat": 2.7742111695026965,
+        "win_rate": 0.20743034055727555,
+        "win_rate_ci": [
+         0.16677705982169044,
+         0.25496092700867057
+        ],
+        "worst_R": -1.0709939868093172
+       },
+       "val": {
+        "best_R": 23.83556784142549,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.02848,
+        "expectancy_R": 0.5161662059387782,
+        "gross_expectancy_R": 0.5668965403726708,
+        "max_dd_R": 19.75847594023631,
+        "median_R": -1.0309529248500109,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 0.016018888691030114,
+        "profit_factor": 1.6303441882292353,
+        "sharpe_per_event": 2.4213061631593518,
+        "sortino_per_event": 139.97828888711862,
+        "t_stat": 2.421306163159352,
+        "win_rate": 0.21739130434782608,
+        "win_rate_ci": [
+         0.17581372199385248,
+         0.2656324321424062
+        ],
+        "worst_R": -1.2819721129580284
+       }
+      }
+     },
+     "concentration": {
+      "positive_gross_R_total": 1598.544,
+      "top1_share": 0.0229,
+      "top3_share": 0.0583
+     },
+     "events_n": 1290,
+     "independent_event_dates": 1290,
+     "independent_event_dates_by_cohort": {
+      "dev": 645,
+      "oos": 323,
+      "val": 322
+     },
+     "overlapping_trade_pairs": 0,
+     "split_dates_first_last": {
+      "dev": [
+       "2021-11-23",
+       "2024-05-23"
+      ],
+      "oos": [
+       "2025-08-22",
+       "2026-11-20"
+      ],
+      "val": [
+       "2024-05-24",
+       "2025-08-21"
+      ]
+     },
+     "split_sizes": {
+      "dev": 645,
+      "oos": 323,
+      "val": 322
+     },
+     "trades_n": 1290
+    },
+    "eod": {
+     "cohorts": {
+      "optimistic": {
+       "dev": {
+        "best_R": 213.142857,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 7.803862,
+        "expectancy_R": -10.942141026220806,
+        "gross_expectancy_R": 0.49282251782945724,
+        "max_dd_R": 7050.9124838978805,
+        "median_R": -10.946439214231303,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 2.473619779192505e-62,
+        "profit_factor": 0.10147377886125977,
+        "sharpe_per_event": -18.63858726571998,
+        "sortino_per_event": -40.02388967847136,
+        "t_stat": -18.63858726571998,
+        "win_rate": 0.024806201550387597,
+        "win_rate_ci": [
+         0.015325810696296547,
+         0.03991335195384032
+        ],
+        "worst_R": -66.33405926732519
+       },
+       "oos": {
+        "best_R": 65.92585562661895,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 1.137746,
+        "expectancy_R": -1.291652137518379,
+        "gross_expectancy_R": 0.5145150835913312,
+        "max_dd_R": 408.4718951610337,
+        "median_R": -2.5012769790494414,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 0.004682137431512134,
+        "profit_factor": 0.5223562529480235,
+        "sharpe_per_event": -2.848012740760802,
+        "sortino_per_event": -18.61868110400323,
+        "t_stat": -2.848012740760802,
+        "win_rate": 0.043343653250773995,
+        "win_rate_ci": [
+         0.0259917863674768,
+         0.07142993910848353
+        ],
+        "worst_R": -9.945242337973973
+       },
+       "val": {
+        "best_R": 202.65232987096775,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 3.588426,
+        "expectancy_R": -4.215037601403394,
+        "gross_expectancy_R": 2.176984537267081,
+        "max_dd_R": 1350.2288068031085,
+        "median_R": -5.979205107516691,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 3.25566406606241e-05,
+        "profit_factor": 0.40193297754416385,
+        "sharpe_per_event": -4.2146481703814525,
+        "sortino_per_event": -15.986114785966969,
+        "t_stat": -4.2146481703814525,
+        "win_rate": 0.049689440993788817,
+        "win_rate_ci": [
+         0.03081397798450391,
+         0.07918264124360062
+        ],
+        "worst_R": -36.52848623271158
+       }
+      },
+      "pessimistic": {
+       "dev": {
+        "best_R": 123.85714271428571,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 46.513493,
+        "expectancy_R": -67.66319035186694,
+        "gross_expectancy_R": 0.49282251782945724,
+        "max_dd_R": 43607.37581672461,
+        "median_R": -60.36758893280632,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 4.829809934216838e-176,
+        "profit_factor": 0.006378197168795466,
+        "sharpe_per_event": -39.86348172380649,
+        "sortino_per_event": -41.246754586219254,
+        "t_stat": -39.86348172380648,
+        "win_rate": 0.009302325581395349,
+        "win_rate_ci": [
+         0.0042701150940642855,
+         0.020144876680057468
+        ],
+        "worst_R": -390.4117342044541
+       },
+       "oos": {
+        "best_R": 49.707128576117725,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 6.781326,
+        "expectancy_R": -10.250814940641941,
+        "gross_expectancy_R": 0.5145150835913312,
+        "max_dd_R": 3263.9295695709225,
+        "median_R": -9.948087391001035,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 1.837124452012474e-45,
+        "profit_factor": 0.0986448333161095,
+        "sharpe_per_event": -16.681407673212384,
+        "sortino_per_event": -24.790903100883313,
+        "t_stat": -16.68140767321238,
+        "win_rate": 0.043343653250773995,
+        "win_rate_ci": [
+         0.0259917863674768,
+         0.07142993910848353
+        ],
+        "worst_R": -54.31648409379725
+       },
+       "val": {
+        "best_R": 113.04659510394266,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 21.388158,
+        "expectancy_R": -35.921496622586304,
+        "gross_expectancy_R": 2.176984537267081,
+        "max_dd_R": 11529.880730429639,
+        "median_R": -30.67764314083361,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 1.8384418263532606e-59,
+        "profit_factor": 0.03810655866206199,
+        "sharpe_per_event": -20.285594276903595,
+        "sortino_per_event": -22.809648585206517,
+        "t_stat": -20.2855942769036,
+        "win_rate": 0.040372670807453416,
+        "win_rate_ci": [
+         0.023743388620170298,
+         0.06783936755748124
+        ],
+        "worst_R": -212.76105683147935
+       }
+      },
+      "snapshot": {
+       "dev": {
+        "best_R": 168.142857,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 27.313516,
+        "expectancy_R": -39.52954988634647,
+        "gross_expectancy_R": 0.49282251782945724,
+        "max_dd_R": 25475.370003642573,
+        "median_R": -35.81253724980956,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 2.234860526397399e-160,
+        "profit_factor": 0.017761856057140757,
+        "sharpe_per_event": -36.777680623207374,
+        "sortino_per_event": -41.09855313538657,
+        "t_stat": -36.777680623207374,
+        "win_rate": 0.015503875968992248,
+        "win_rate_ci": [
+         0.00844280586105541,
+         0.02830185426347239
+        ],
+        "worst_R": -229.66920743563819
+       },
+       "oos": {
+        "best_R": 57.75161719316633,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 3.98211,
+        "expectancy_R": -5.807070190292654,
+        "gross_expectancy_R": 0.5145150835913312,
+        "max_dd_R": 1847.6225630636172,
+        "median_R": -6.254469426673045,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 3.2336226301939532e-25,
+        "profit_factor": 0.17899420128869917,
+        "sharpe_per_event": -11.315192656818827,
+        "sortino_per_event": -23.916211069325453,
+        "t_stat": -11.315192656818827,
+        "win_rate": 0.043343653250773995,
+        "win_rate_ci": [
+         0.0259917863674768,
+         0.07142993910848353
+        ],
+        "worst_R": -32.30834818290891
+       },
+       "val": {
+        "best_R": 157.4910395483871,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 12.559491,
+        "expectancy_R": -20.195092948079584,
+        "gross_expectancy_R": 2.176984537267081,
+        "max_dd_R": 6480.773376310887,
+        "median_R": -18.42721787630842,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 1.191344046558459e-41,
+        "profit_factor": 0.09404612247471146,
+        "sharpe_per_event": -15.70914736493787,
+        "sortino_per_event": -21.848178313587642,
+        "t_stat": -15.70914736493787,
+        "win_rate": 0.046583850931677016,
+        "win_rate_ci": [
+         0.028430738033965664,
+         0.07542792684398787
+        ],
+        "worst_R": -125.34970181449054
+       }
+      },
+      "stressed": {
+       "dev": {
+        "best_R": 145.28571414285716,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 37.223181,
+        "expectancy_R": -54.050138513711886,
+        "gross_expectancy_R": 0.49282251782945724,
+        "max_dd_R": 34833.824616846236,
+        "median_R": -48.5098814229249,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 3.49502065260745e-171,
+        "profit_factor": 0.010377877272244797,
+        "sharpe_per_event": -38.89573562813854,
+        "sortino_per_event": -41.31203470236263,
+        "t_stat": -38.89573562813854,
+        "win_rate": 0.013953488372093023,
+        "win_rate_ci": [
+         0.007358026347653093,
+         0.0263042166892732
+        ],
+        "worst_R": -312.6330922195432
+       },
+       "oos": {
+        "best_R": 53.59962306823802,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 5.426867,
+        "expectancy_R": -8.100615867892284,
+        "gross_expectancy_R": 0.5145150835913312,
+        "max_dd_R": 2578.6197277125475,
+        "median_R": -8.160852892132652,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 9.613871033013676e-37,
+        "profit_factor": 0.12823874713335853,
+        "sharpe_per_event": -14.428014449279845,
+        "sortino_per_event": -24.480340716215,
+        "t_stat": -14.428014449279846,
+        "win_rate": 0.043343653250773995,
+        "win_rate_ci": [
+         0.0259917863674768,
+         0.07142993910848353
+        ],
+        "worst_R": -43.667386072399665
+       },
+       "val": {
+        "best_R": 134.5519714480287,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 17.116222,
+        "expectancy_R": -28.31194645750241,
+        "gross_expectancy_R": 2.176984537267081,
+        "max_dd_R": 9086.764268759287,
+        "median_R": -24.75001801283755,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 5.871987908396511e-53,
+        "profit_factor": 0.05805792735807447,
+        "sharpe_per_event": -18.612030242655273,
+        "sortino_per_event": -22.47336504718359,
+        "t_stat": -18.612030242655273,
+        "win_rate": 0.043478260869565216,
+        "win_rate_ci": [
+         0.026073050609221094,
+         0.07164765991858144
+        ],
+        "worst_R": -170.46523988777508
+       }
+      },
+      "zero": {
+       "dev": {
+        "best_R": 230.99999985714285,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.061935,
+        "expectancy_R": 0.4020688389084236,
+        "gross_expectancy_R": 0.49282251782945724,
+        "max_dd_R": 131.62681391382893,
+        "median_R": -1.0789399937637405,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 0.4527809450176039,
+        "profit_factor": 1.3783967045413332,
+        "sharpe_per_event": 0.7512428478328381,
+        "sortino_per_event": 185.59525661096092,
+        "t_stat": 0.7512428478328382,
+        "win_rate": 0.02635658914728682,
+        "win_rate_ci": [
+         0.016519798636802634,
+         0.04180178110093575
+        ],
+        "worst_R": -1.5185242798994063
+       },
+       "oos": {
+        "best_R": 69.16960103671919,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.00903,
+        "expectancy_R": 0.5001804231063337,
+        "gross_expectancy_R": 0.5145150835913312,
+        "max_dd_R": 123.10502639284009,
+        "median_R": -1.0119148966591225,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 0.26313925468989313,
+        "profit_factor": 1.5153705195787537,
+        "sharpe_per_event": 1.1209622074666001,
+        "sortino_per_event": 908.4490628273858,
+        "t_stat": 1.1209622074666004,
+        "win_rate": 0.043343653250773995,
+        "win_rate_ci": [
+         0.0259917863674768,
+         0.07142993910848353
+        ],
+        "worst_R": -1.0709939868093172
+       },
+       "val": {
+        "best_R": 220.57347682437276,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.02848,
+        "expectancy_R": 2.1262542028331883,
+        "gross_expectancy_R": 2.176984537267081,
+        "max_dd_R": 56.88264857585372,
+        "median_R": -1.039517500853307,
+        "n": 322,
+        "n_events_reported": 322,
+        "p_value": 0.03247162514269844,
+        "profit_factor": 3.1290153694991907,
+        "sharpe_per_event": 2.1478782102770895,
+        "sortino_per_event": 1016.078364556981,
+        "t_stat": 2.1478782102770895,
+        "win_rate": 0.049689440993788817,
+        "win_rate_ci": [
+         0.03081397798450391,
+         0.07918264124360062
+        ],
+        "worst_R": -1.2819721129580284
+       }
+      }
+     },
+     "concentration": {
+      "positive_gross_R_total": 2428.0479,
+      "top1_share": 0.0952,
+      "top3_share": 0.2486
+     },
+     "events_n": 1290,
+     "independent_event_dates": 1290,
+     "independent_event_dates_by_cohort": {
+      "dev": 645,
+      "oos": 323,
+      "val": 322
+     },
+     "overlapping_trade_pairs": 0,
+     "split_dates_first_last": {
+      "dev": [
+       "2021-11-23",
+       "2024-05-23"
+      ],
+      "oos": [
+       "2025-08-22",
+       "2026-11-20"
+      ],
+      "val": [
+       "2024-05-24",
+       "2025-08-21"
+      ]
+     },
+     "split_sizes": {
+      "dev": 645,
+      "oos": 323,
+      "val": 322
+     },
+     "trades_n": 1290
+    }
+   },
+   "independent_event_dates": 1290,
+   "key": "bb_long_immediate",
+   "label": "Bollinger Band Long (immediate)",
+   "multiplier": null,
+   "oos_expectancy_R": -5.8210937981357915,
+   "oos_max_dd_R": 5612.578781992669,
+   "oos_n": 969,
+   "oos_p": 1.5863160105982094e-114,
+   "oos_pf": 0.10329528415532979,
+   "overlapping_trade_pairs": 2138,
+   "trades_n": 3870,
+   "variant": "bb_long"
+  },
+  {
+   "cohort_summary": {
+    "cohorts": {
+     "optimistic": {
+      "dev": {
+       "best_R": 102.68542831880058,
+       "bootstrap_ci": [
+        -11.883296699159253,
+        -10.444794362194756
+       ],
+       "cost_R_per_trade": 7.855774,
+       "expectancy_R": -11.107511124455504,
+       "gross_expectancy_R": 0.09979831782945735,
+       "max_dd_R": 21487.51100026646,
+       "median_R": -9.839903041698383,
+       "n": 1935,
+       "n_events_reported": 1935,
+       "p_value": 0.0,
+       "profit_factor": 0.027708433583875737,
+       "sharpe_per_event": -54.01102407232278,
+       "sortino_per_event": -64.51042171836072,
+       "t_stat": -54.011024072322776,
+       "win_rate": 0.022739018087855296,
+       "win_rate_ci": [
+        0.016982168523196943,
+        0.030387077920650075
+       ],
+       "worst_R": -99.00108890098778
+      },
+      "oos": {
+       "best_R": 70.96482609100563,
+       "bootstrap_ci": [
+        -2.474895363700071,
+        -1.7179212171985747
+       ],
+       "cost_R_per_trade": 1.137564,
+       "expectancy_R": -2.066501012877672,
+       "gross_expectancy_R": -0.1985640206398349,
+       "max_dd_R": 2118.519970861091,
+       "median_R": -2.400722928667073,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 1.2613292007838013e-42,
+       "profit_factor": 0.19757957375310314,
+       "sharpe_per_event": -14.377510533055375,
+       "sortino_per_event": -46.85913082802121,
+       "t_stat": -14.377510533055375,
+       "win_rate": 0.08152734778121776,
+       "win_rate_ci": [
+        0.06590517464583859,
+        0.10045436667901729
+       ],
+       "worst_R": -13.194944904981055
+      },
+      "val": {
+       "best_R": 47.257387519540806,
+       "bootstrap_ci": [
+        -7.4638955558345925,
+        -6.0799354520414814
+       ],
+       "cost_R_per_trade": 3.826866,
+       "expectancy_R": -6.739715660573556,
+       "gross_expectancy_R": -0.20663267801857582,
+       "max_dd_R": 6525.117194768176,
+       "median_R": -5.815068872681555,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 4.937934074543694e-202,
+       "profit_factor": 0.03184008141248876,
+       "sharpe_per_event": -39.19879885794166,
+       "sortino_per_event": -46.753587314790195,
+       "t_stat": -39.19879885794166,
+       "win_rate": 0.038183694530443756,
+       "win_rate_ci": [
+        0.02782760566314689,
+        0.05218693131064592
+       ],
+       "worst_R": -24.519968640041814
+      }
+     },
+     "pessimistic": {
+      "dev": {
+       "best_R": 58.68234458269236,
+       "bootstrap_ci": [
+        -71.17770008080721,
+        -63.08394996506714
+       ],
+       "cost_R_per_trade": 46.822907,
+       "expectancy_R": -66.69932383420235,
+       "gross_expectancy_R": 0.09979831782945735,
+       "max_dd_R": 129026.42976150879,
+       "median_R": -57.11953236213911,
+       "n": 1935,
+       "n_events_reported": 1935,
+       "p_value": 0.0,
+       "profit_factor": 0.001280690876173303,
+       "sharpe_per_event": -65.54647645653372,
+       "sortino_per_event": -65.90199325557627,
+       "t_stat": -65.54647645653372,
+       "win_rate": 0.002583979328165375,
+       "win_rate_ci": [
+        0.0011042109841928537,
+        0.006034824968381871
+       ],
+       "worst_R": -585.1176013066812
+      },
+      "oos": {
+       "best_R": 63.133447574168486,
+       "bootstrap_ci": [
+        -12.659399364962086,
+        -9.99699737242834
+       ],
+       "cost_R_per_trade": 6.780242,
+       "expectancy_R": -11.332061490247897,
+       "gross_expectancy_R": -0.1985640206398349,
+       "max_dd_R": 10971.258555492172,
+       "median_R": -9.728934616676565,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 7.581364011116428e-200,
+       "profit_factor": 0.01919336052328813,
+       "sharpe_per_event": -38.86706531193635,
+       "sortino_per_event": -43.15547125796787,
+       "t_stat": -38.86706531193635,
+       "win_rate": 0.013415892672858616,
+       "win_rate_ci": [
+        0.007856872757117078,
+        0.02281766173035401
+       ],
+       "worst_R": -73.68574304476803
+      },
+      "val": {
+       "best_R": 35.14581767599322,
+       "bootstrap_ci": [
+        -43.105567351779015,
+        -35.21568059348217
+       ],
+       "cost_R_per_trade": 22.809338,
+       "expectancy_R": -39.14588124864389,
+       "gross_expectancy_R": -0.20663267801857582,
+       "max_dd_R": 37903.540457507115,
+       "median_R": -31.413662254458274,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 1.6694380310074526e-247,
+       "profit_factor": 0.0012386967437986143,
+       "sharpe_per_event": -46.27131873831198,
+       "sortino_per_event": -46.50633261874647,
+       "t_stat": -46.27131873831199,
+       "win_rate": 0.0020639834881320948,
+       "win_rate_ci": [
+        0.0005662013125434067,
+        0.00749416536869689
+       ],
+       "worst_R": -141.18647975136034
+      }
+     },
+     "snapshot": {
+      "dev": {
+       "best_R": 80.50787411580204,
+       "bootstrap_ci": [
+        -41.76749055588847,
+        -37.02876138093299
+       ],
+       "cost_R_per_trade": 27.495209,
+       "expectancy_R": -39.125784730167915,
+       "gross_expectancy_R": 0.09979831782945735,
+       "max_dd_R": 75687.1260559328,
+       "median_R": -33.528960732897396,
+       "n": 1935,
+       "n_events_reported": 1935,
+       "p_value": 0.0,
+       "profit_factor": 0.00379991985354969,
+       "sharpe_per_event": -64.66877095712687,
+       "sortino_per_event": -65.78933582600128,
+       "t_stat": -64.66877095712687,
+       "win_rate": 0.00516795865633075,
+       "win_rate_ci": [
+        0.0028095653604052174,
+        0.009487189885922365
+       ],
+       "worst_R": -344.00381115345726
+      },
+      "oos": {
+       "best_R": 67.0178113185197,
+       "bootstrap_ci": [
+        -7.57408486605122,
+        -5.942161552076141
+       ],
+       "cost_R_per_trade": 3.981474,
+       "expectancy_R": -6.7363434934722655,
+       "gross_expectancy_R": -0.1985640206398349,
+       "max_dd_R": 6556.029853051992,
+       "median_R": -6.02523156232854,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 3.221064944270115e-163,
+       "profit_factor": 0.041991179298608385,
+       "sharpe_per_event": -33.384837088018,
+       "sortino_per_event": -43.52381553185025,
+       "t_stat": -33.384837088018,
+       "win_rate": 0.030959752321981424,
+       "win_rate_ci": [
+        0.021771190891385836,
+        0.043852512023896485
+       ],
+       "worst_R": -43.68230716743369
+      },
+      "val": {
+       "best_R": 41.153156318392824,
+       "bootstrap_ci": [
+        -25.42322347598228,
+        -20.773325738309673
+       ],
+       "cost_R_per_trade": 13.394032,
+       "expectancy_R": -23.07242311696101,
+       "gross_expectancy_R": -0.20663267801857582,
+       "max_dd_R": 22339.84251918859,
+       "median_R": -18.592254620958716,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 8.612703349152065e-245,
+       "profit_factor": 0.003288624227878602,
+       "sharpe_per_event": -45.838737484270865,
+       "sortino_per_event": -46.71881372643243,
+       "t_stat": -45.83873748427087,
+       "win_rate": 0.011351909184726523,
+       "win_rate_ci": [
+        0.006350380903219595,
+        0.02021248671039135
+       ],
+       "worst_R": -83.31989024014635
+      }
+     },
+     "stressed": {
+      "dev": {
+       "best_R": 69.24308467935833,
+       "bootstrap_ci": [
+        -56.93977248309368,
+        -50.47962501453645
+       ],
+       "cost_R_per_trade": 37.470795,
+       "expectancy_R": -53.3572887838631,
+       "gross_expectancy_R": 0.09979831782945735,
+       "max_dd_R": 103217.08925881085,
+       "median_R": -45.89866051084366,
+       "n": 1935,
+       "n_events_reported": 1935,
+       "p_value": 0.0,
+       "profit_factor": 0.0020441587294756647,
+       "sharpe_per_event": -65.27858823990832,
+       "sortino_per_event": -65.88470209770747,
+       "t_stat": -65.27858823990832,
+       "win_rate": 0.004134366925064599,
+       "win_rate_ci": [
+        0.0020964257576777602,
+        0.008137241771148676
+       ],
+       "worst_R": -468.4496383293147
+      },
+      "oos": {
+       "best_R": 65.0129784182094,
+       "bootstrap_ci": [
+        -10.206616466379925,
+        -8.03377491391861
+       ],
+       "cost_R_per_trade": 5.425999,
+       "expectancy_R": -9.108326975679041,
+       "gross_expectancy_R": -0.1985640206398349,
+       "max_dd_R": 8834.857570440465,
+       "median_R": -7.985472309750487,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 1.3241324689155173e-187,
+       "profit_factor": 0.026344310222640645,
+       "sharpe_per_event": -37.02036323258873,
+       "sortino_per_event": -43.29244660647463,
+       "t_stat": -37.02036323258873,
+       "win_rate": 0.02063983488132095,
+       "win_rate_ci": [
+        0.013400256680672615,
+        0.03166511186530898
+       ],
+       "worst_R": -59.167951491219156
+      },
+      "val": {
+       "best_R": 38.05259443844464,
+       "bootstrap_ci": [
+        -34.55063959068955,
+        -28.225828042915566
+       ],
+       "cost_R_per_trade": 18.253545,
+       "expectancy_R": -31.36840150750701,
+       "gross_expectancy_R": -0.20663267801857582,
+       "max_dd_R": 30372.71887444976,
+       "median_R": -25.150415700583064,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 9.624591491830845e-247,
+       "profit_factor": 0.001803333848183595,
+       "sharpe_per_event": -46.14983621269721,
+       "sortino_per_event": -46.514082985638815,
+       "t_stat": -46.1498362126972,
+       "win_rate": 0.0030959752321981426,
+       "win_rate_ci": [
+        0.0010534574902249976,
+        0.009062742627945373
+       ],
+       "worst_R": -113.18651708464388
+      }
+     },
+     "zero": {
+      "dev": {
+       "best_R": 111.48604506602223,
+       "bootstrap_ci": [
+        -0.23347613823373942,
+        0.3060281918271693
+       ],
+       "cost_R_per_trade": 0.062347,
+       "expectancy_R": 0.010851417493862451,
+       "gross_expectancy_R": 0.09979831782945735,
+       "max_dd_R": 288.76573582413437,
+       "median_R": -1.068076763358363,
+       "n": 1935,
+       "n_events_reported": 1935,
+       "p_value": 0.9253456814965556,
+       "profit_factor": 1.0116119023815182,
+       "sharpe_per_event": 0.09371447143136177,
+       "sortino_per_event": 4.872629171696811,
+       "t_stat": 0.09371447143136177,
+       "win_rate": 0.13695090439276486,
+       "win_rate_ci": [
+        0.12235030321013916,
+        0.1529901360175842
+       ],
+       "worst_R": -1.7777864198491096
+      },
+      "oos": {
+       "best_R": 72.53110179437306,
+       "bootstrap_ci": [
+        -0.5325126565595665,
+        0.0661434687415214
+       ],
+       "cost_R_per_trade": 0.009028,
+       "expectancy_R": -0.2133889174036272,
+       "gross_expectancy_R": -0.1985640206398349,
+       "max_dd_R": 368.5068382225196,
+       "median_R": -1.0110785770232529,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 0.12846773883987944,
+       "profit_factor": 0.7608814548611114,
+       "sharpe_per_event": -1.5214730721333316,
+       "sortino_per_event": -151.27643879805166,
+       "t_stat": -1.521473072133332,
+       "win_rate": 0.11867905056759546,
+       "win_rate_ci": [
+        0.09980638144105311,
+        0.14056316361328536
+       ],
+       "worst_R": -1.0967852770236592
+      },
+      "val": {
+       "best_R": 49.67970148825032,
+       "bootstrap_ci": [
+        -0.49205079103336075,
+        -0.06083819558148815
+       ],
+       "cost_R_per_trade": 0.030372,
+       "expectancy_R": -0.25848254295948836,
+       "gross_expectancy_R": -0.20663267801857582,
+       "max_dd_R": 327.9150739021461,
+       "median_R": -1.0354430200288507,
+       "n": 969,
+       "n_events_reported": 969,
+       "p_value": 0.008116005536071749,
+       "profit_factor": 0.7155138123564433,
+       "sharpe_per_event": -2.6526906619135677,
+       "sortino_per_event": -80.88455365613503,
+       "t_stat": -2.6526906619135677,
+       "win_rate": 0.12796697626418987,
+       "win_rate_ci": [
+        0.10839322960756134,
+        0.15047881637914773
+       ],
+       "worst_R": -1.1866664177781097
+      }
+     }
+    },
+    "concentration": {
+     "positive_gross_R_total": 3146.3672,
+     "top1_share": 0.0355,
+     "top3_share": 0.0923
+    },
+    "events_n": 1291,
+    "independent_event_dates": 1291,
+    "independent_event_dates_by_cohort": {
+     "dev": 645,
+     "oos": 323,
+     "val": 323
+    },
+    "overlapping_trade_pairs": 2136,
+    "split_dates_first_last": {
+     "dev": [
+      "2021-11-23",
+      "2024-05-23"
+     ],
+     "oos": [
+      "2025-08-25",
+      "2026-11-23"
+     ],
+     "val": [
+      "2024-05-24",
+      "2025-08-22"
+     ]
+    },
+    "split_sizes": {
+     "dev": 645,
+     "oos": 323,
+     "val": 323
+    },
+    "trades_n": 3873
+   },
+   "cost_sensitivity_R": -7.0418,
+   "events_n": 1291,
+   "evidence_quality": "consistent NEGATIVE across cohorts",
+   "horizon_results": {
+    "30": {
+     "cohorts": {
+      "optimistic": {
+       "dev": {
+        "best_R": 13.655172827586206,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 7.855774,
+        "expectancy_R": -11.041800312052404,
+        "gross_expectancy_R": 0.16550913023255814,
+        "max_dd_R": 7116.438175718909,
+        "median_R": -9.570569567458122,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 4.1598535744385363e-159,
+        "profit_factor": 0.0053096784457369465,
+        "sharpe_per_event": -36.53167485627525,
+        "sortino_per_event": -37.530094931473705,
+        "t_stat": -36.53167485627525,
+        "win_rate": 0.017054263565891473,
+        "win_rate_ci": [
+         0.009549028200868143,
+         0.03027804901126117
+        ],
+        "worst_R": -85.94553290098779
+       },
+       "oos": {
+        "best_R": 21.478485952729642,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 1.137564,
+        "expectancy_R": -2.0093361284607476,
+        "gross_expectancy_R": -0.1413991362229102,
+        "max_dd_R": 666.0998771561489,
+        "median_R": -2.260270327985353,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 1.0358261897188787e-35,
+        "profit_factor": 0.1467973343573043,
+        "sharpe_per_event": -14.157478136552855,
+        "sortino_per_event": -25.74940898492477,
+        "t_stat": -14.157478136552854,
+        "win_rate": 0.13622291021671826,
+        "win_rate_ci": [
+         0.10306528260633614,
+         0.1779316851457
+        ],
+        "worst_R": -10.438290904981056
+       },
+       "val": {
+        "best_R": 9.749921013394143,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 3.826866,
+        "expectancy_R": -6.547536669861481,
+        "gross_expectancy_R": -0.014453687306501551,
+        "max_dd_R": 2109.1870640376587,
+        "median_R": -5.640277238151182,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 1.8099688257102712e-74,
+        "profit_factor": 0.01736805393731261,
+        "sharpe_per_event": -24.206724131299154,
+        "sortino_per_event": -26.068926458053618,
+        "t_stat": -24.206724131299158,
+        "win_rate": 0.04024767801857585,
+        "win_rate_ci": [
+         0.023669414513795704,
+         0.06763313621962877
+        ],
+        "worst_R": -24.519968640041814
+       }
+      },
+      "pessimistic": {
+       "dev": {
+        "best_R": -4.6553274450599655,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 46.822907,
+        "expectancy_R": -66.63361302179925,
+        "gross_expectancy_R": 0.16550913023255814,
+        "max_dd_R": 42941.91854138815,
+        "median_R": -56.89585953839398,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 8.374670286667853e-168,
+        "profit_factor": 0.0,
+        "sharpe_per_event": -38.22842904556855,
+        "sortino_per_event": -38.22842904556855,
+        "t_stat": -38.22842904556855,
+        "win_rate": 0.0,
+        "win_rate_ci": [
+         0.0,
+         0.005920489248512688
+        ],
+        "worst_R": -572.0620453066812
+       },
+       "oos": {
+        "best_R": 1.655982979547474,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 6.780242,
+        "expectancy_R": -11.274896605830973,
+        "gross_expectancy_R": -0.1413991362229102,
+        "max_dd_R": 3612.655434871177,
+        "median_R": -9.550054249012645,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 3.379247558652075e-77,
+        "profit_factor": 0.0005941332439692004,
+        "sharpe_per_event": -24.940754437469973,
+        "sortino_per_event": -25.045283605068047,
+        "t_stat": -24.940754437469977,
+        "win_rate": 0.006191950464396285,
+        "win_rate_ci": [
+         0.0016997017436645354,
+         0.022291926821865465
+        ],
+        "worst_R": -70.92908904476803
+       },
+       "val": {
+        "best_R": -2.7401974977740355,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 22.809338,
+        "expectancy_R": -38.953702257931816,
+        "gross_expectancy_R": -0.014453687306501551,
+        "max_dd_R": 12553.227356883197,
+        "median_R": -31.413662254458274,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 6.277929322653347e-84,
+        "profit_factor": 0.0,
+        "sharpe_per_event": -26.782258798917404,
+        "sortino_per_event": -26.782258798917404,
+        "t_stat": -26.782258798917407,
+        "win_rate": 0.0,
+        "win_rate_ci": [
+         0.0,
+         0.011753279080458274
+        ],
+        "worst_R": -141.18647975136034
+       }
+      },
+      "snapshot": {
+       "dev": {
+        "best_R": -2.001375744254421,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 27.495209,
+        "expectancy_R": -39.06007391776481,
+        "gross_expectancy_R": 0.16550913023255814,
+        "max_dd_R": 25172.480280016163,
+        "median_R": -33.41800853453694,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 1.1743670793502025e-167,
+        "profit_factor": 0.0,
+        "sharpe_per_event": -38.19953861958167,
+        "sortino_per_event": -38.19953861958167,
+        "t_stat": -38.199538619581666,
+        "win_rate": 0.0,
+        "win_rate_ci": [
+         0.0,
+         0.005920489248512688
+        ],
+        "worst_R": -330.94825515345724
+       },
+       "oos": {
+        "best_R": 3.657366516618423,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 3.981474,
+        "expectancy_R": -6.679178609055341,
+        "gross_expectancy_R": -0.1413991362229102,
+        "max_dd_R": 2140.510549211969,
+        "median_R": -5.867165560333815,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 1.1261126144175483e-74,
+        "profit_factor": 0.006178461899187215,
+        "sharpe_per_event": -24.261926900808938,
+        "sortino_per_event": -24.942313033023403,
+        "t_stat": -24.261926900808938,
+        "win_rate": 0.02786377708978328,
+        "win_rate_ci": [
+         0.014727137927302814,
+         0.052098713835978215
+        ],
+        "worst_R": -40.925653167433694
+       },
+       "val": {
+        "best_R": 1.3413101393493099,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 13.394032,
+        "expectancy_R": -22.880244126248936,
+        "gross_expectancy_R": -0.014453687306501551,
+        "max_dd_R": 7372.9833716318135,
+        "median_R": -18.5,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 1.5037703712591747e-83,
+        "profit_factor": 0.00025668709020800786,
+        "sharpe_per_event": -26.677212439386537,
+        "sortino_per_event": -26.848154183829923,
+        "t_stat": -26.67721243938654,
+        "win_rate": 0.009287925696594427,
+        "win_rate_ci": [
+         0.0031636625690827443,
+         0.026947140738983112
+        ],
+        "worst_R": -83.31989024014635
+       }
+      },
+      "stressed": {
+       "dev": {
+        "best_R": -3.92523541209193,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 37.470795,
+        "expectancy_R": -53.29157797146001,
+        "gross_expectancy_R": 0.16550913023255814,
+        "max_dd_R": 34343.80325362746,
+        "median_R": -45.330851248234325,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 8.555846546547486e-168,
+        "profit_factor": 0.0,
+        "sharpe_per_event": -38.2265999230972,
+        "sortino_per_event": -38.2265999230972,
+        "t_stat": -38.2265999230972,
+        "win_rate": 0.0,
+        "win_rate_ci": [
+         0.0,
+         0.005920489248512688
+        ],
+        "worst_R": -455.3940823293147
+       },
+       "oos": {
+        "best_R": 2.624394368452772,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 5.425999,
+        "expectancy_R": -9.051162091262118,
+        "gross_expectancy_R": -0.1413991362229102,
+        "max_dd_R": 2900.327264390913,
+        "median_R": -7.796447527410548,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 9.6161039613892e-77,
+        "profit_factor": 0.0016274454030197883,
+        "sharpe_per_event": -24.818113503147426,
+        "sortino_per_event": -25.055448308116944,
+        "t_stat": -24.818113503147426,
+        "win_rate": 0.01238390092879257,
+        "win_rate_ci": [
+         0.004826109470135089,
+         0.03140386858046663
+        ],
+        "worst_R": -56.41129749121916
+       },
+       "val": {
+        "best_R": -1.0300632341293978,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 18.253545,
+        "expectancy_R": -31.176222516794933,
+        "gross_expectancy_R": -0.014453687306501551,
+        "max_dd_R": 10046.657686600267,
+        "median_R": -24.974932034458476,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 7.750465443533906e-84,
+        "profit_factor": 0.0,
+        "sharpe_per_event": -26.75690484311826,
+        "sortino_per_event": -26.75690484311826,
+        "t_stat": -26.756904843118257,
+        "win_rate": 0.0,
+        "win_rate_ci": [
+         0.0,
+         0.011753279080458274
+        ],
+        "worst_R": -113.18651708464388
+       }
+      },
+      "zero": {
+       "dev": {
+        "best_R": 22.27586248275862,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.062347,
+        "expectancy_R": 0.0765622298969632,
+        "gross_expectancy_R": 0.16550913023255814,
+        "max_dd_R": 57.94148391989885,
+        "median_R": -1.0618102363932491,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 0.4807922318639519,
+        "profit_factor": 1.0919674792343643,
+        "sharpe_per_event": 0.705438881102232,
+        "sortino_per_event": 13.74567633931339,
+        "t_stat": 0.705438881102232,
+        "win_rate": 0.22170542635658916,
+        "win_rate_ci": [
+         0.19134825815826906,
+         0.2553578746172598
+        ],
+        "worst_R": -1.4135905866782472
+       },
+       "oos": {
+        "best_R": 30.3392409599423,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.009028,
+        "expectancy_R": -0.1562240329867026,
+        "gross_expectancy_R": -0.1413991362229102,
+        "max_dd_R": 84.14205558612036,
+        "median_R": -1.0098730620413345,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 0.25811677797329785,
+        "profit_factor": 0.8042277811916181,
+        "sharpe_per_event": -1.1328578437816594,
+        "sortino_per_event": -43.93940644663051,
+        "t_stat": -1.1328578437816592,
+        "win_rate": 0.21052631578947367,
+        "win_rate_ci": [
+         0.1695999332333208,
+         0.25825722833957604
+        ],
+        "worst_R": -1.0616739544722869
+       },
+       "val": {
+        "best_R": 14.127300891197903,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.030372,
+        "expectancy_R": -0.0663035522474141,
+        "gross_expectancy_R": -0.014453687306501551,
+        "max_dd_R": 56.28329866423696,
+        "median_R": -1.0316277039710164,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 0.6106892247121936,
+        "profit_factor": 0.917955109720409,
+        "sharpe_per_event": -0.5095879583805477,
+        "sortino_per_event": -8.780530398993488,
+        "t_stat": -0.5095879583805478,
+        "win_rate": 0.21671826625386997,
+        "win_rate_ci": [
+         0.17525688843976472,
+         0.26483862261820384
+        ],
+        "worst_R": -1.1866664177781097
+       }
+      }
+     },
+     "concentration": {
+      "positive_gross_R_total": 1049.833,
+      "top1_share": 0.029,
+      "top3_share": 0.0684
+     },
+     "events_n": 1291,
+     "independent_event_dates": 1291,
+     "independent_event_dates_by_cohort": {
+      "dev": 645,
+      "oos": 323,
+      "val": 323
+     },
+     "overlapping_trade_pairs": 0,
+     "split_dates_first_last": {
+      "dev": [
+       "2021-11-23",
+       "2024-05-23"
+      ],
+      "oos": [
+       "2025-08-25",
+       "2026-11-23"
+      ],
+      "val": [
+       "2024-05-24",
+       "2025-08-22"
+      ]
+     },
+     "split_sizes": {
+      "dev": 645,
+      "oos": 323,
+      "val": 323
+     },
+     "trades_n": 1291
+    },
+    "60": {
+     "cohorts": {
+      "optimistic": {
+       "dev": {
+        "best_R": 14.891078501641594,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 7.855774,
+        "expectancy_R": -10.964753336858605,
+        "gross_expectancy_R": 0.24255610542635656,
+        "max_dd_R": 7064.968153718911,
+        "median_R": -9.59859897430998,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 8.775501407243904e-147,
+        "profit_factor": 0.013061345659350446,
+        "sharpe_per_event": -34.17286241735206,
+        "sortino_per_event": -36.03926046018565,
+        "t_stat": -34.17286241735206,
+        "win_rate": 0.03255813953488372,
+        "win_rate_ci": [
+         0.02139209703712549,
+         0.04925915105101893
+        ],
+        "worst_R": -99.00108890098778
+       },
+       "oos": {
+        "best_R": 38.23240995272964,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 1.137564,
+        "expectancy_R": -2.1067206795443387,
+        "gross_expectancy_R": -0.2387836873065015,
+        "max_dd_R": 722.1425186046054,
+        "median_R": -2.4011123275088946,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 1.0441533882823604e-25,
+        "profit_factor": 0.17339039551977387,
+        "sharpe_per_event": -11.453408673533918,
+        "sortino_per_event": -29.045404899277607,
+        "t_stat": -11.45340867353392,
+        "win_rate": 0.08978328173374613,
+        "win_rate_ci": [
+         0.06323988161056371,
+         0.12596946500343456
+        ],
+        "worst_R": -8.770918263508136
+       },
+       "val": {
+        "best_R": 10.443309809714062,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 3.826866,
+        "expectancy_R": -6.5131762457128755,
+        "gross_expectancy_R": 0.019906736842105255,
+        "max_dd_R": 2102.0790959031942,
+        "median_R": -5.701492537313433,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 3.4524941534573045e-68,
+        "profit_factor": 0.03394798981346751,
+        "sharpe_per_event": -22.54109620568623,
+        "sortino_per_event": -25.764425125740484,
+        "t_stat": -22.54109620568623,
+        "win_rate": 0.06191950464396285,
+        "win_rate_ci": [
+         0.04043746806876544,
+         0.09369930586241006
+        ],
+        "worst_R": -24.519968640041814
+       }
+      },
+      "pessimistic": {
+       "dev": {
+        "best_R": -4.6553274450599655,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 46.822907,
+        "expectancy_R": -66.55656604660544,
+        "gross_expectancy_R": 0.24255610542635656,
+        "max_dd_R": 42890.44851938819,
+        "median_R": -57.1046489910875,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 1.8275793461414543e-166,
+        "profit_factor": 0.0,
+        "sharpe_per_event": -37.96530839519861,
+        "sortino_per_event": -37.96530839519861,
+        "t_stat": -37.96530839519861,
+        "win_rate": 0.0,
+        "win_rate_ci": [
+         0.0,
+         0.005920489248512688
+        ],
+        "worst_R": -585.1176013066812
+       },
+       "oos": {
+        "best_R": 6.020765574168481,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 6.780242,
+        "expectancy_R": -11.37228115691456,
+        "gross_expectancy_R": -0.2387836873065015,
+        "max_dd_R": 3642.516837871176,
+        "median_R": -9.557707263738624,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 2.3505250429162785e-77,
+        "profit_factor": 0.0033541060979405627,
+        "sharpe_per_event": -24.983370897436238,
+        "sortino_per_event": -25.38037634426799,
+        "t_stat": -24.983370897436245,
+        "win_rate": 0.015479876160990712,
+        "win_rate_ci": [
+         0.006629731346884185,
+         0.0357194214462534
+        ],
+        "worst_R": -65.76559104476803
+       },
+       "val": {
+        "best_R": -4.025354379816058,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 22.809338,
+        "expectancy_R": -38.91934183378321,
+        "gross_expectancy_R": 0.019906736842105255,
+        "max_dd_R": 12542.1289398832,
+        "median_R": -31.17797369573691,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 2.0204309789444898e-83,
+        "profit_factor": 0.0,
+        "sharpe_per_event": -26.6417320401552,
+        "sortino_per_event": -26.6417320401552,
+        "t_stat": -26.6417320401552,
+        "win_rate": 0.0,
+        "win_rate_ci": [
+         0.0,
+         0.011753279080458274
+        ],
+        "worst_R": -141.18647975136034
+       }
+      },
+      "snapshot": {
+       "dev": {
+        "best_R": -0.11914274425442173,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 27.495209,
+        "expectancy_R": -38.98302694257101,
+        "gross_expectancy_R": 0.24255610542635656,
+        "max_dd_R": 25121.01025801618,
+        "median_R": -33.41800853453694,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 3.9585074900868315e-165,
+        "profit_factor": 0.0,
+        "sharpe_per_event": -37.703522453728,
+        "sortino_per_event": -37.703522453728,
+        "t_stat": -37.703522453728,
+        "win_rate": 0.0,
+        "win_rate_ci": [
+         0.0,
+         0.005920489248512688
+        ],
+        "worst_R": -344.00381115345726
+       },
+       "oos": {
+        "best_R": 15.903307334553752,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 3.981474,
+        "expectancy_R": -6.776563160138933,
+        "gross_expectancy_R": -0.2387836873065015,
+        "max_dd_R": 2186.275259546523,
+        "median_R": -6.02523156232854,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 2.284972651220726e-71,
+        "profit_factor": 0.023792535714280375,
+        "sharpe_per_event": -23.38037623995073,
+        "sortino_per_event": -25.87527119556422,
+        "t_stat": -23.38037623995073,
+        "win_rate": 0.04643962848297214,
+        "win_rate_ci": [
+         0.028342091395479732,
+         0.07519880882301647
+        ],
+        "worst_R": -35.76215516743369
+       },
+       "val": {
+        "best_R": 1.0443368339992194,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 13.394032,
+        "expectancy_R": -22.845883702100323,
+        "gross_expectancy_R": 0.019906736842105255,
+        "max_dd_R": 7361.884954631814,
+        "median_R": -18.367093492853304,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 1.81677355632468e-82,
+        "profit_factor": 0.0003047250513446557,
+        "sharpe_per_event": -26.378430716605315,
+        "sortino_per_event": -26.595142745439542,
+        "t_stat": -26.378430716605312,
+        "win_rate": 0.01238390092879257,
+        "win_rate_ci": [
+         0.004826109470135089,
+         0.03140386858046663
+        ],
+        "worst_R": -83.31989024014635
+       }
+      },
+      "stressed": {
+       "dev": {
+        "best_R": -3.92523541209193,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 37.470795,
+        "expectancy_R": -53.2145309962662,
+        "gross_expectancy_R": 0.24255610542635656,
+        "max_dd_R": 34292.33323162745,
+        "median_R": -45.874690599834985,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 4.6905244788751305e-166,
+        "profit_factor": 0.0,
+        "sharpe_per_event": -37.88500413510035,
+        "sortino_per_event": -37.88500413510035,
+        "t_stat": -37.88500413510035,
+        "win_rate": 0.0,
+        "win_rate_ci": [
+         0.0,
+         0.005920489248512688
+        ],
+        "worst_R": -468.4496383293147
+       },
+       "oos": {
+        "best_R": 7.900296418209396,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 5.425999,
+        "expectancy_R": -9.148546642345709,
+        "gross_expectancy_R": -0.2387836873065015,
+        "max_dd_R": 2934.750208316235,
+        "median_R": -7.848444827572455,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 6.918191677565715e-76,
+        "profit_factor": 0.008220190316291188,
+        "sharpe_per_event": -24.587221437247766,
+        "sortino_per_event": -25.519460991933858,
+        "t_stat": -24.587221437247766,
+        "win_rate": 0.030959752321981424,
+        "win_rate_ci": [
+         0.01690203674454492,
+         0.05604298976127197
+        ],
+        "worst_R": -51.247799491219155
+       },
+       "val": {
+        "best_R": -2.113023552223031,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 18.253545,
+        "expectancy_R": -31.14186209264633,
+        "gross_expectancy_R": 0.019906736842105255,
+        "max_dd_R": 10035.559269600266,
+        "median_R": -25.04,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 3.8188341373340225e-83,
+        "profit_factor": 0.0,
+        "sharpe_per_event": -26.565310100235028,
+        "sortino_per_event": -26.565310100235028,
+        "t_stat": -26.565310100235028,
+        "win_rate": 0.0,
+        "win_rate_ci": [
+         0.0,
+         0.011753279080458274
+        ],
+        "worst_R": -113.18651708464388
+       }
+      },
+      "zero": {
+       "dev": {
+        "best_R": 30.05504539735669,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.062347,
+        "expectancy_R": 0.15360920509076165,
+        "gross_expectancy_R": 0.24255610542635656,
+        "max_dd_R": 63.14690200275194,
+        "median_R": -1.0668576567059902,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 0.26128973657049936,
+        "profit_factor": 1.1703553187246079,
+        "sharpe_per_event": 1.1243352320742688,
+        "sortino_per_event": 47.3316402802781,
+        "t_stat": 1.1243352320742688,
+        "win_rate": 0.17054263565891473,
+        "win_rate_ci": [
+         0.14348793851201036,
+         0.20149843037266857
+        ],
+        "worst_R": -1.7777864198491096
+       },
+       "oos": {
+        "best_R": 47.0931649599423,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.009028,
+        "expectancy_R": -0.2536085840702939,
+        "gross_expectancy_R": -0.2387836873065015,
+        "max_dd_R": 146.11097631516532,
+        "median_R": -1.0110785770232529,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 0.1754235225137095,
+        "profit_factor": 0.7138438826040644,
+        "sharpe_per_event": -1.3579714450239182,
+        "sortino_per_event": -101.78902480692582,
+        "t_stat": -1.3579714450239184,
+        "win_rate": 0.1238390092879257,
+        "win_rate_ci": [
+         0.09227664764387242,
+         0.16424362113802032
+        ],
+        "worst_R": -1.0616739544722869
+       },
+       "val": {
+        "best_R": 14.28859687473059,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.030372,
+        "expectancy_R": -0.031943128098807276,
+        "gross_expectancy_R": 0.019906736842105255,
+        "max_dd_R": 60.223755838566916,
+        "median_R": -1.0348128807658834,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 0.8418913726518783,
+        "profit_factor": 0.9636395207724421,
+        "sharpe_per_event": -0.19963588296471557,
+        "sortino_per_event": -5.2424115076741,
+        "t_stat": -0.1996358829647156,
+        "win_rate": 0.15479876160990713,
+        "win_rate_ci": [
+         0.11943248079898375,
+         0.19827953540826762
+        ],
+        "worst_R": -1.1866664177781097
+       }
+      }
+     },
+     "concentration": {
+      "positive_gross_R_total": 1170.2245,
+      "top1_share": 0.0403,
+      "top3_share": 0.0874
+     },
+     "events_n": 1291,
+     "independent_event_dates": 1291,
+     "independent_event_dates_by_cohort": {
+      "dev": 645,
+      "oos": 323,
+      "val": 323
+     },
+     "overlapping_trade_pairs": 0,
+     "split_dates_first_last": {
+      "dev": [
+       "2021-11-23",
+       "2024-05-23"
+      ],
+      "oos": [
+       "2025-08-25",
+       "2026-11-23"
+      ],
+      "val": [
+       "2024-05-24",
+       "2025-08-22"
+      ]
+     },
+     "split_sizes": {
+      "dev": 645,
+      "oos": 323,
+      "val": 323
+     },
+     "trades_n": 1291
+    },
+    "eod": {
+     "cohorts": {
+      "optimistic": {
+       "dev": {
+        "best_R": 102.68542831880058,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 7.855774,
+        "expectancy_R": -11.315979724455506,
+        "gross_expectancy_R": -0.10867028217054263,
+        "max_dd_R": 7291.5091737189105,
+        "median_R": -10.566144957464818,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 1.5965757979199773e-103,
+        "profit_factor": 0.06181430843269134,
+        "sharpe_per_event": -26.194918506636814,
+        "sortino_per_event": -38.32935071139755,
+        "t_stat": -26.194918506636814,
+        "win_rate": 0.018604651162790697,
+        "win_rate_ci": [
+         0.010674097478052971,
+         0.03223539682167785
+        ],
+        "worst_R": -99.00108890098778
+       },
+       "oos": {
+        "best_R": 70.96482609100563,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 1.137564,
+        "expectancy_R": -2.08344623062793,
+        "gross_expectancy_R": -0.2155092383900929,
+        "max_dd_R": 733.5051436518759,
+        "median_R": -2.511503622210466,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 2.3383794326961623e-08,
+        "profit_factor": 0.26179758144895426,
+        "sharpe_per_event": -5.727540950850491,
+        "sortino_per_event": -26.57440289264628,
+        "t_stat": -5.727540950850491,
+        "win_rate": 0.018575851393188854,
+        "win_rate_ci": [
+         0.008540596565717642,
+         0.0399277309699558
+        ],
+        "worst_R": -13.194944904981055
+       },
+       "val": {
+        "best_R": 47.257387519540806,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 3.826866,
+        "expectancy_R": -7.158434066146311,
+        "gross_expectancy_R": -0.6253510835913312,
+        "max_dd_R": 2306.50692303766,
+        "median_R": -6.155630480414742,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 7.465356711849082e-65,
+        "profit_factor": 0.0428337637950543,
+        "sharpe_per_event": -21.668291416535535,
+        "sortino_per_event": -29.24670487691482,
+        "t_stat": -21.668291416535535,
+        "win_rate": 0.01238390092879257,
+        "win_rate_ci": [
+         0.004826109470135089,
+         0.03140386858046663
+        ],
+        "worst_R": -24.519968640041814
+       }
+      },
+      "pessimistic": {
+       "dev": {
+        "best_R": 58.68234458269236,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 46.822907,
+        "expectancy_R": -66.90779243420235,
+        "gross_expectancy_R": -0.10867028217054263,
+        "max_dd_R": 43116.989539388174,
+        "median_R": -58.01726081790539,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 4.536917300201587e-163,
+        "profit_factor": 0.003820361981638142,
+        "sharpe_per_event": -37.301256000095755,
+        "sortino_per_event": -37.90196635636307,
+        "t_stat": -37.301256000095755,
+        "win_rate": 0.007751937984496124,
+        "win_rate_ci": [
+         0.0033155785049645997,
+         0.018016996181555642
+        ],
+        "worst_R": -585.1176013066812
+       },
+       "oos": {
+        "best_R": 63.133447574168486,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 6.780242,
+        "expectancy_R": -11.349006707998154,
+        "gross_expectancy_R": -0.2155092383900929,
+        "max_dd_R": 3681.623614147293,
+        "median_R": -10.009041430794127,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 1.0676981191173563e-54,
+        "profit_factor": 0.05182381003303531,
+        "sharpe_per_event": -19.046033791533056,
+        "sortino_per_event": -24.344081414176266,
+        "t_stat": -19.046033791533056,
+        "win_rate": 0.018575851393188854,
+        "win_rate_ci": [
+         0.008540596565717642,
+         0.0399277309699558
+        ],
+        "worst_R": -73.68574304476803
+       },
+       "val": {
+        "best_R": 35.14581767599322,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 22.809338,
+        "expectancy_R": -39.56459965421664,
+        "gross_expectancy_R": -0.6253510835913312,
+        "max_dd_R": 12750.547215883196,
+        "median_R": -31.72919437136088,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 1.936890385049465e-83,
+        "profit_factor": 0.0036678198765224663,
+        "sharpe_per_event": -26.646803932081582,
+        "sortino_per_event": -27.056935182482903,
+        "t_stat": -26.646803932081582,
+        "win_rate": 0.006191950464396285,
+        "win_rate_ci": [
+         0.0016997017436645354,
+         0.022291926821865465
+        ],
+        "worst_R": -141.18647975136034
+       }
+      },
+      "snapshot": {
+       "dev": {
+        "best_R": 80.50787411580204,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 27.495209,
+        "expectancy_R": -39.33425333016792,
+        "gross_expectancy_R": -0.10867028217054263,
+        "max_dd_R": 25347.55127801617,
+        "median_R": -34.481507351126865,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 3.4111096367296405e-157,
+        "profit_factor": 0.011254489345107463,
+        "sharpe_per_event": -36.16199956232634,
+        "sortino_per_event": -38.0253695506279,
+        "t_stat": -36.16199956232634,
+        "win_rate": 0.015503875968992248,
+        "win_rate_ci": [
+         0.00844280586105541,
+         0.02830185426347239
+        ],
+        "worst_R": -344.00381115345726
+       },
+       "oos": {
+        "best_R": 67.0178113185197,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 3.981474,
+        "expectancy_R": -6.753288711222523,
+        "gross_expectancy_R": -0.2155092383900929,
+        "max_dd_R": 2219.3568527815664,
+        "median_R": -6.2902626777366315,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 2.7720492233694487e-38,
+        "profit_factor": 0.09137180328323904,
+        "sharpe_per_event": -14.82969983880466,
+        "sortino_per_event": -24.662476600342476,
+        "t_stat": -14.82969983880466,
+        "win_rate": 0.018575851393188854,
+        "win_rate_ci": [
+         0.008540596565717642,
+         0.0399277309699558
+        ],
+        "worst_R": -43.68230716743369
+       },
+       "val": {
+        "best_R": 41.153156318392824,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 13.394032,
+        "expectancy_R": -23.491141522533763,
+        "gross_expectancy_R": -0.6253510835913312,
+        "max_dd_R": 7570.303230631811,
+        "median_R": -19.044706681451597,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 3.7773897647253123e-82,
+        "profit_factor": 0.009092045218244168,
+        "sharpe_per_event": -26.290896808592002,
+        "sortino_per_event": -27.421738848106415,
+        "t_stat": -26.290896808592002,
+        "win_rate": 0.01238390092879257,
+        "win_rate_ci": [
+         0.004826109470135089,
+         0.03140386858046663
+        ],
+        "worst_R": -83.31989024014635
+       }
+      },
+      "stressed": {
+       "dev": {
+        "best_R": 69.24308467935833,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 37.470795,
+        "expectancy_R": -53.565757383863094,
+        "gross_expectancy_R": -0.10867028217054263,
+        "max_dd_R": 34518.874251627465,
+        "median_R": -46.62899301139965,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 3.213288938526971e-161,
+        "profit_factor": 0.0060838820190603875,
+        "sharpe_per_event": -36.94118463861071,
+        "sortino_per_event": -37.96267919857353,
+        "t_stat": -36.94118463861071,
+        "win_rate": 0.012403100775193798,
+        "win_rate_ci": [
+         0.006297954361660125,
+         0.02428187158766465
+        ],
+        "worst_R": -468.4496383293147
+       },
+       "oos": {
+        "best_R": 65.0129784182094,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 5.425999,
+        "expectancy_R": -9.1252721934293,
+        "gross_expectancy_R": -0.2155092383900929,
+        "max_dd_R": 2974.075181228393,
+        "median_R": -8.209632356734048,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 2.437481354245898e-48,
+        "profit_factor": 0.0663753714118437,
+        "sharpe_per_event": -17.418322425459934,
+        "sortino_per_event": -24.45721149170525,
+        "t_stat": -17.41832242545993,
+        "win_rate": 0.018575851393188854,
+        "win_rate_ci": [
+         0.008540596565717642,
+         0.0399277309699558
+        ],
+        "worst_R": -59.167951491219156
+       },
+       "val": {
+        "best_R": 38.05259443844464,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 18.253545,
+        "expectancy_R": -31.787119913079767,
+        "gross_expectancy_R": -0.6253510835913312,
+        "max_dd_R": 10243.977545600264,
+        "median_R": -25.591539037533806,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 4.5281822569956625e-83,
+        "profit_factor": 0.005319929761026253,
+        "sharpe_per_event": -26.544872172543947,
+        "sortino_per_event": -27.184001704499003,
+        "t_stat": -26.544872172543947,
+        "win_rate": 0.009287925696594427,
+        "win_rate_ci": [
+         0.0031636625690827443,
+         0.026947140738983112
+        ],
+        "worst_R": -113.18651708464388
+       }
+      },
+      "zero": {
+       "dev": {
+        "best_R": 111.48604506602223,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.062347,
+        "expectancy_R": -0.1976171825061376,
+        "gross_expectancy_R": -0.10867028217054263,
+        "max_dd_R": 289.51078507474557,
+        "median_R": -1.075921785376705,
+        "n": 645,
+        "n_events_reported": 645,
+        "p_value": 0.510883385892651,
+        "profit_factor": 0.8151958674971346,
+        "sharpe_per_event": -0.6578285241237751,
+        "sortino_per_event": -84.34018515354839,
+        "t_stat": -0.657828524123775,
+        "win_rate": 0.018604651162790697,
+        "win_rate_ci": [
+         0.010674097478052971,
+         0.03223539682167785
+        ],
+        "worst_R": -1.7777864198491096
+       },
+       "oos": {
+        "best_R": 72.53110179437306,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.009028,
+        "expectancy_R": -0.2303341351538852,
+        "gross_expectancy_R": -0.2155092383900929,
+        "max_dd_R": 156.8839512095629,
+        "median_R": -1.011996060493734,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 0.5126435709270878,
+        "profit_factor": 0.7680294932296,
+        "sharpe_per_event": -0.6554538902123851,
+        "sortino_per_event": -370.9938037063701,
+        "t_stat": -0.6554538902123851,
+        "win_rate": 0.021671826625386997,
+        "win_rate_ci": [
+         0.010536635580155327,
+         0.04405086669805398
+        ],
+        "worst_R": -1.0967852770236592
+       },
+       "val": {
+        "best_R": 49.67970148825032,
+        "bootstrap_ci": [
+         null,
+         null
+        ],
+        "cost_R_per_trade": 0.030372,
+        "expectancy_R": -0.6772009485322438,
+        "gross_expectancy_R": -0.6253510835913312,
+        "max_dd_R": 270.70278221592173,
+        "median_R": -1.0409177022255138,
+        "n": 323,
+        "n_events_reported": 323,
+        "p_value": 0.0010999014132016646,
+        "profit_factor": 0.34830211383712917,
+        "sharpe_per_event": -3.2934093247995055,
+        "sortino_per_event": -348.6157599183853,
+        "t_stat": -3.2934093247995055,
+        "win_rate": 0.01238390092879257,
+        "win_rate_ci": [
+         0.004826109470135089,
+         0.03140386858046663
+        ],
+        "worst_R": -1.1866664177781097
+       }
+      }
+     },
+     "concentration": {
+      "positive_gross_R_total": 926.3098,
+      "top1_share": 0.1204,
+      "top3_share": 0.3135
+     },
+     "events_n": 1291,
+     "independent_event_dates": 1291,
+     "independent_event_dates_by_cohort": {
+      "dev": 645,
+      "oos": 323,
+      "val": 323
+     },
+     "overlapping_trade_pairs": 0,
+     "split_dates_first_last": {
+      "dev": [
+       "2021-11-23",
+       "2024-05-23"
+      ],
+      "oos": [
+       "2025-08-25",
+       "2026-11-23"
+      ],
+      "val": [
+       "2024-05-24",
+       "2025-08-22"
+      ]
+     },
+     "split_sizes": {
+      "dev": 645,
+      "oos": 323,
+      "val": 323
+     },
+     "trades_n": 1291
+    }
+   },
+   "independent_event_dates": 1291,
+   "key": "bb_short_immediate",
+   "label": "Bollinger Band Short (immediate)",
+   "multiplier": null,
+   "oos_expectancy_R": -6.7363434934722655,
+   "oos_max_dd_R": 6556.029853051992,
+   "oos_n": 969,
+   "oos_p": 3.221064944270115e-163,
+   "oos_pf": 0.041991179298608385,
+   "overlapping_trade_pairs": 2136,
+   "trades_n": 3873,
+   "variant": "bb_short"
+  }
+ ],
+ "verdict": {
+  "best": "bb_long_immediate",
+  "outcome": "no_meaningful_evidence",
+  "rationale": "OOS expectancy -5.821 R (n=969) shows no evidence of an exploitable edge after 2-hypothesis correction."
+ }
+}
