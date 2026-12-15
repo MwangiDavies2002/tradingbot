@@ -1,0 +1,9 @@
+{
+ "data_source": "restored Dukascopy XAUUSD M1 candles (data/local.db candles table)",
+ "engine": "lab",
+ "family": "gold_breakout_reversal",
+ "name": "Gold Breakout / Reversal \u2014 restored 5-year Dukascopy store, 5 pre-declared variations",
+ "note": "Event study: hit rates only; no execution model, spread, or P/L (study limitation).",
+ "pip_size_usd": 0.1,
+ "variations_declared_in_advance": true
+}

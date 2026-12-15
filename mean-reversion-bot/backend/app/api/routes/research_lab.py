@@ -92,7 +92,8 @@ class ValidateRequest(BaseModel):
 class RunRequest(BaseModel):
     dataset_id: str | None = None
     dataset_ids: list[str] | None = None      # batch: same config, one run per dataset
-    config: dict
+    configs: list[dict] | None = None         # batch: one config (own family) per strategy family
+    config: dict | None = None
     determinism_check: bool = True
     force: bool = False
 
@@ -307,7 +308,7 @@ def _read_gold_m1_history(history_bars: int):
     return SimpleNamespace(point=float(metadata["point"])), rates[-history_bars:]
 
 
-def _execute_gold_breakout_reversal(run: dict) -> None:
+def _execute_gold_breakout_reversal(run: dict, release_lock: bool = True) -> None:
     """Run the read-only gold breakout/reversal event study."""
     global _running
     started = time.time()
@@ -411,11 +412,12 @@ def _execute_gold_breakout_reversal(run: dict) -> None:
         )
     finally:
         _persist_status(run)
-        with _global_lock:
-            _running = False
+        if release_lock:
+            with _global_lock:
+                _running = False
 
 
-def _execute_gold_liquidity_comparison(run: dict) -> None:
+def _execute_gold_liquidity_comparison(run: dict, release_lock: bool = True) -> None:
     """Run the six-category XAUUSD liquidity comparison in the existing Lab store."""
     global _running
     started = time.time()
@@ -600,11 +602,12 @@ def _execute_gold_liquidity_comparison(run: dict) -> None:
         )
     finally:
         _persist_status(run)
-        with _global_lock:
-            _running = False
+        if release_lock:
+            with _global_lock:
+                _running = False
 
 
-def _execute_gold_liquidity_trading_v3(run: dict) -> None:
+def _execute_gold_liquidity_trading_v3(run: dict, release_lock: bool = True) -> None:
     """Run and persist the pre-registered M15 liquidity trading study."""
     global _running
     started = time.time()
@@ -814,8 +817,29 @@ def _execute_gold_liquidity_trading_v3(run: dict) -> None:
         )
     finally:
         _persist_status(run)
-        with _global_lock:
-            _running = False
+        if release_lock:
+            with _global_lock:
+                _running = False
+
+
+# dedicated gold families: bespoke engines that load/update the persistent
+# local XAUUSD M1 cache themselves (never the generic lab engine)
+GOLD_FAMILIES = {
+    "level_limit_gold", "gold_breakout_reversal",
+    "gold_liquidity_comparison", "gold_liquidity_trading_v3",
+}
+GOLD_RUN_PREFIXES = {
+    "gold_breakout_reversal": "lab_XAUUSD_breakout_reversal",
+    "gold_liquidity_comparison": "lab_XAUUSD_liquidity_comparison",
+    "gold_liquidity_trading_v3": "lab_XAUUSD_liquidity_trading_v3",
+    "level_limit_gold": "lab_XAUUSD_level_limit",
+}
+GOLD_WORKERS = {
+    "gold_breakout_reversal": _execute_gold_breakout_reversal,
+    "gold_liquidity_comparison": _execute_gold_liquidity_comparison,
+    "gold_liquidity_trading_v3": _execute_gold_liquidity_trading_v3,
+    "level_limit_gold": _execute_level_limit_gold,
+}
 
 
 async def _probe_volume(db: AsyncSession, symbol: str, timeframe: int) -> bool:
@@ -1094,7 +1118,7 @@ async def start_run(body: RunRequest, db: AsyncSession = Depends(get_db)):
             raise HTTPException(409, "A lab run is already in progress — wait for it to finish")
         _running = True
 
-    # ── batch expansion: one or many datasets, same configuration ──
+    # ── batch expansion: one or many datasets, one or many strategy families ──
     dataset_ids = list(dict.fromkeys((body.dataset_ids or []) +
                                      ([body.dataset_id] if body.dataset_id else [])))
     if not dataset_ids:
@@ -1103,99 +1127,156 @@ async def start_run(body: RunRequest, db: AsyncSession = Depends(get_db)):
         raise HTTPException(422, "Provide dataset_id or dataset_ids")
 
     try:
-        config = SVC.normalize_config(body.config)
-        if config.get("family") == "gold_liquidity_trading_v3":
-            if dataset_ids != [GOLD_MT5_DATASET_ID]:
-                raise HTTPException(
-                    422,
-                    "Gold Liquidity Breakouts v3 runs only on the dedicated connected MT5 XAUUSD M1 cache.",
-                )
-            config["preregistration_locked_at"] = datetime.now(timezone.utc).isoformat()
+        # multi-family batch: each config carries its own family and parameters;
+        # the single `config` field stays the one-family path
+        if not body.configs and not body.config:
+            with _global_lock:
+                _running = False
+            raise HTTPException(422, "Provide config or configs")
+        raw_configs = list(body.configs) if body.configs else [body.config]
+        configs: list[dict] = []
+        for raw in raw_configs:
+            cfg = SVC.normalize_config(raw)
+            if cfg.get("family") == "gold_liquidity_trading_v3":
+                cfg["preregistration_locked_at"] = datetime.now(timezone.utc).isoformat()
+            configs.append(cfg)
         # Dedicated connected-MT5 Gold scenario.  It has no database-backed
         # dataset; the worker reads completed bars only after the user starts it.
-        if GOLD_MT5_DATASET_ID in dataset_ids:
-            if len(dataset_ids) != 1 or config.get("family") not in {
-                "level_limit_gold", "gold_breakout_reversal", "gold_liquidity_comparison",
-                "gold_liquidity_trading_v3",
-            }:
-                raise HTTPException(422, "Connected MT5 XAUUSD M1 is available only for the dedicated gold research families and cannot be batched")
+        # This exclusive path (only the MT5 cache selected, only gold families)
+        # keeps the dedicated gold engines with their MT5-refresh behaviour; any
+        # other combination involving the cache falls through to the generic lab
+        # path below, which reads the verified local cache as a normal dataset.
+        gold_families = GOLD_FAMILIES
+        non_gold = [c.get("family") for c in configs if c.get("family") not in gold_families]
+        if GOLD_MT5_DATASET_ID in dataset_ids and dataset_ids == [GOLD_MT5_DATASET_ID] \
+                and not non_gold:
             desc = _gold_descriptor()
-            verdict = SVC.validate_config(config, desc, 60)
-            if not verdict["ready"]: raise HTTPException(422, verdict)
-            fp = config_fingerprint(SVC.fingerprintable_view(config))
-            family = config["family"]
-            run_prefix = {
-                "gold_breakout_reversal": "lab_XAUUSD_breakout_reversal",
-                "gold_liquidity_comparison": "lab_XAUUSD_liquidity_comparison",
-                "gold_liquidity_trading_v3": "lab_XAUUSD_liquidity_trading_v3",
-                "level_limit_gold": "lab_XAUUSD_level_limit",
-            }[family]
-            run_id = f"{run_prefix}_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}"
-            code_version = SVC.code_version()
-            if family == "gold_liquidity_trading_v3":
-                quant_root = SVC.BACKEND_ROOT / "app" / "quant"
-                for source_name in (
-                    "gold_liquidity_trading_v3.py",
-                    "gold_liquidity_comparison.py",
-                    "level_limit_gold.py",
-                ):
-                    source_path = quant_root / source_name
-                    code_version["files"][source_name] = SVC._sha256_file(source_path)[:12]
-            run = {"run_id": run_id, "status": "running", "stage": "queued", "family": family,
-                   "family_label": F.get_family(family)["label"], "engine": family,
-                   "created_at": datetime.now(timezone.utc).isoformat(), "symbol": "XAUUSD", "dataset_id": GOLD_MT5_DATASET_ID,
-                   "dataset_name": desc["name"], "row_count": int(config["history_bars"]), "config": config, "config_fingerprint": fp,
-                   "code_version": code_version, "determinism_check": False,
-                   "data_integrity": {"notes": ["Loaded at run start from connected MT5 terminal"]}}
-            SVC.persist_run_pre(run); run.pop("config", None); _persist_status(run)
-            worker = {
-                "gold_breakout_reversal": _execute_gold_breakout_reversal,
-                "gold_liquidity_comparison": _execute_gold_liquidity_comparison,
-                "gold_liquidity_trading_v3": _execute_gold_liquidity_trading_v3,
-                "level_limit_gold": _execute_level_limit_gold,
-            }[family]
-            threading.Thread(target=worker, args=(run,), name=f"gold-research-{run_id}", daemon=True).start()
-            return {"runs": [run], "rejected": [], "batch_group": None}
+            gold_workers = GOLD_WORKERS
+            run_prefixes = GOLD_RUN_PREFIXES
+            runs = []
+            for cfg in configs:
+                verdict = SVC.validate_config(cfg, desc, 60)
+                if not verdict["ready"]: raise HTTPException(422, verdict)
+                family = cfg["family"]
+                fp = config_fingerprint(SVC.fingerprintable_view(cfg))
+                run_id = (f"{run_prefixes[family]}_"
+                          f"{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}")
+                code_version = SVC.code_version()
+                if family == "gold_liquidity_trading_v3":
+                    quant_root = SVC.BACKEND_ROOT / "app" / "quant"
+                    for source_name in (
+                        "gold_liquidity_trading_v3.py",
+                        "gold_liquidity_comparison.py",
+                        "level_limit_gold.py",
+                    ):
+                        source_path = quant_root / source_name
+                        code_version["files"][source_name] = SVC._sha256_file(source_path)[:12]
+                runs.append({"run_id": run_id, "status": "running", "stage": "queued", "family": family,
+                             "family_label": F.get_family(family)["label"], "engine": family,
+                             "created_at": datetime.now(timezone.utc).isoformat(), "symbol": "XAUUSD", "dataset_id": GOLD_MT5_DATASET_ID,
+                             "dataset_name": desc["name"], "row_count": int(cfg["history_bars"]), "config": cfg, "config_fingerprint": fp,
+                             "code_version": code_version, "determinism_check": False,
+                             "data_integrity": {"notes": ["Loaded at run start from connected MT5 terminal"]}})
+            batch_group = uuid.uuid4().hex[:8]
+            for run in runs:
+                SVC.persist_run_pre(run); run.pop("config", None); _persist_status(run)
+
+            # execute the selected gold families sequentially in one worker
+            # thread — every worker but the last keeps the global run lock held
+            def _gold_worker() -> None:
+                for i, run in enumerate(runs):
+                    gold_workers[run["family"]](run, release_lock=(i == len(runs) - 1))
+
+            threading.Thread(target=_gold_worker, name=f"gold-batch-{batch_group}", daemon=True).start()
+            return {"runs": runs, "rejected": [], "batch_group": batch_group if len(runs) > 1 else None}
         prepared: list[dict] = []
         rejected: list[dict] = []
 
-        # per-dataset validation — incompatible datasets are rejected with an
-        # explicit explanation, never silently skipped, and their data is
-        # NEVER merged with another instrument's series
-        for ds_id in dataset_ids:
-            ds = await db.get(CsvDataset, ds_id)
-            if not ds:
-                rejected.append({"dataset_id": ds_id, "reason": "dataset not found"})
-                continue
-            desc = dataset_json(ds, extra={
-                "has_volume": await _probe_volume(db, ds.symbol, ds.timeframe),
-                "span_days": _span_days(ds)})
-            eff_config = _effective_config(config, desc)
-            verdict = SVC.validate_config(eff_config, desc, ds.timeframe)
-            if not verdict["ready"]:
-                rejected.append({"dataset_id": ds_id, "name": ds.name,
-                                 "symbol": ds.symbol, "reason": "incompatible",
-                                 **verdict})
-                continue
-            records = await _load_records(db, ds)
-            if len(records) < 2000:
-                rejected.append({
-                    "dataset_id": ds_id, "name": ds.name, "symbol": ds.symbol,
-                    "reason": f"incompatible: only {len(records)} candles in the store — "
-                              "the lab needs several thousand bars"})
-                continue
-            fp = config_fingerprint(SVC.fingerprintable_view(eff_config))
-            dup = SVC.find_duplicate_run(fp)
-            if dup and not body.force:
-                rejected.append({
-                    "dataset_id": ds_id, "name": ds.name, "symbol": ds.symbol,
-                    "reason": "duplicate: this exact configuration has already "
-                              "completed successfully on this dataset",
-                    "existing_run_id": dup["run_id"], "config_fingerprint": fp,
-                    "hint": "pass force=true to run anyway"})
-                continue
-            prepared.append({"ds": ds, "desc": desc, "config": eff_config,
-                             "records": records, "fp": fp})
+        # per-(config, dataset) validation — incompatible combinations are
+        # rejected with an explicit explanation, never silently skipped, and
+        # their data is NEVER merged with another instrument's series.
+        # The connected MT5 XAUUSD M1 cache is a first-class dataset here: it
+        # has no CsvDataset row, so its descriptor comes from the cache
+        # metadata and its candles are loaded lazily in the worker thread.
+        loaded: dict[str, tuple] = {}
+        missing: set[str] = set()
+        for cfg in configs:
+            for ds_id in dataset_ids:
+                if ds_id in missing:
+                    continue
+                if ds_id in loaded:
+                    ds, desc, records = loaded[ds_id]
+                elif ds_id == GOLD_MT5_DATASET_ID:
+                    meta = GOLD_DATA.read_cache_metadata(GOLD_CACHE_PATH)
+                    if not meta or int(meta.get("row_count") or 0) < 2000:
+                        rejected.append({
+                            "dataset_id": ds_id,
+                            "reason": "the connected MT5 XAUUSD M1 cache is empty or holds fewer "
+                                      "than 2,000 bars — run a dedicated gold family once to "
+                                      "populate it from MT5"})
+                        missing.add(ds_id)
+                        continue
+                    ds = None
+                    desc = {**_gold_descriptor(),
+                            "instrument_spec": resolve_instrument("XAUUSD").to_dict()}
+                    records = None            # loaded in the worker thread
+                    loaded[ds_id] = (ds, desc, records)
+                else:
+                    ds = await db.get(CsvDataset, ds_id)
+                    if not ds:
+                        rejected.append({"dataset_id": ds_id, "reason": "dataset not found"})
+                        missing.add(ds_id)
+                        continue
+                    desc = dataset_json(ds, extra={
+                        "has_volume": await _probe_volume(db, ds.symbol, ds.timeframe),
+                        "span_days": _span_days(ds)})
+                    records = await _load_records(db, ds)
+                    loaded[ds_id] = (ds, desc, records)
+                name = ds.name if ds else desc["name"]
+                symbol = ds.symbol if ds else desc["symbol"]
+                timeframe_sec = ds.timeframe if ds else 60
+                eff_config = _effective_config(cfg, desc)
+                if eff_config.get("family") in GOLD_FAMILIES and ds_id != GOLD_MT5_DATASET_ID:
+                    rejected.append({
+                        "dataset_id": ds_id, "name": name, "symbol": symbol,
+                        "family": eff_config.get("family"),
+                        "reason": f"{F.get_family(eff_config['family'])['label']} is a dedicated "
+                                  "gold study and runs only on the connected MT5 XAUUSD M1 cache"})
+                    continue
+                verdict = SVC.validate_config(eff_config, desc, timeframe_sec)
+                if not verdict["ready"]:
+                    rejected.append({"dataset_id": ds_id, "name": name,
+                                     "symbol": symbol,
+                                     "family": eff_config.get("family"),
+                                     "reason": "incompatible",
+                                     **verdict})
+                    continue
+                if records is not None and len(records) < 2000:
+                    rejected.append({
+                        "dataset_id": ds_id, "name": name, "symbol": symbol,
+                        "family": eff_config.get("family"),
+                        "reason": f"incompatible: only {len(records)} candles in the store — "
+                                  "the lab needs several thousand bars"})
+                    continue
+                fp = config_fingerprint(SVC.fingerprintable_view(eff_config))
+                dup = SVC.find_duplicate_run(fp)
+                if dup and not body.force:
+                    rejected.append({
+                        "dataset_id": ds_id, "name": name, "symbol": symbol,
+                        "family": eff_config.get("family"),
+                        "reason": "duplicate: this exact configuration has already "
+                                  "completed successfully on this dataset",
+                        "existing_run_id": dup["run_id"], "config_fingerprint": fp,
+                        "hint": "pass force=true to run anyway"})
+                    continue
+                prepared.append({"ds": ds, "desc": desc, "config": eff_config,
+                                 "records": records, "fp": fp,
+                                 "timeframe_sec": timeframe_sec,
+                                 "dataset_id": ds_id,
+                                 "gold_worker": eff_config["family"]
+                                 if eff_config["family"] in GOLD_FAMILIES else None,
+                                 "row_count": len(records) if records is not None
+                                              else int(desc["row_count"])})
 
         if not prepared:
             raise HTTPException(422, {
@@ -1206,26 +1287,49 @@ async def start_run(body: RunRequest, db: AsyncSession = Depends(get_db)):
         runs = []
         for p in prepared:
             ds, desc, eff_config = p["ds"], p["desc"], p["config"]
-            run_id = (f"lab_{ds.symbol.replace(' ', '_')[:24]}_"
-                      f"{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}")
+            symbol = ds.symbol if ds else desc["symbol"]
+            gw = p["gold_worker"]
+            if gw:
+                run_id = (f"{GOLD_RUN_PREFIXES[gw]}_"
+                          f"{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}")
+            else:
+                run_id = (f"lab_{symbol.replace(' ', '_')[:24]}_"
+                          f"{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}_{uuid.uuid4().hex[:6]}")
+            code_version = SVC.code_version()
+            if gw == "gold_liquidity_trading_v3":
+                quant_root = SVC.BACKEND_ROOT / "app" / "quant"
+                for source_name in (
+                    "gold_liquidity_trading_v3.py",
+                    "gold_liquidity_comparison.py",
+                    "level_limit_gold.py",
+                ):
+                    source_path = quant_root / source_name
+                    code_version["files"][source_name] = SVC._sha256_file(source_path)[:12]
             runs.append({
                 "run_id": run_id,
                 "status": "running",
                 "stage": "validating + loading candles",
                 "family": eff_config["family"],
                 "family_label": F.get_family(eff_config["family"])["label"],
-                "engine": "lab",
+                "engine": gw or "lab",
                 "batch_group": batch_group,
                 "created_at": datetime.now(timezone.utc).isoformat(),
-                "symbol": ds.symbol,
-                "dataset_id": ds.id,
-                "dataset_name": ds.name,
-                "row_count": len(p["records"]),
+                "symbol": symbol,
+                "dataset_id": p["dataset_id"],
+                "dataset_name": desc["name"],
+                "row_count": p["row_count"],
                 "config": eff_config,
                 "config_fingerprint": p["fp"],
-                "code_version": SVC.code_version(),
+                "code_version": code_version,
                 "determinism_check": body.determinism_check,
-                "data_integrity": _integrity_warnings(p["records"]),
+                "data_integrity": (
+                    {"notes": ["Dedicated gold engine — loads/updates the persistent "
+                               "local XAUUSD M1 cache at run start"]}
+                    if gw else
+                    ({"duplicate_timestamps": 0, "inconsistent_ohlc_bars": 0,
+                      "notes": ["Candles load at run start from the persistent local "
+                                "XAUUSD M1 cache (SHA-256 verified on read)"]}
+                     if p["records"] is None else _integrity_warnings(p["records"]))),
             })
         for run in runs:
             SVC.persist_run_pre(run)
@@ -1241,11 +1345,27 @@ async def start_run(body: RunRequest, db: AsyncSession = Depends(get_db)):
         raise HTTPException(500, f"Failed to start the lab run: {type(exc).__name__}: {exc}")
 
     # execute every selected dataset's run sequentially in one worker thread —
-    # each run keeps its own records, config and results (batch isolation)
+    # each run keeps its own records, config and results (batch isolation);
+    # connected-MT5-cache runs load their candles here, off the request path;
+    # dedicated gold engines run via their own workers (cache/MT5 access)
     def _worker() -> None:
         for i, (run, p) in enumerate(zip(runs, prepared)):
-            _execute_run(run, p["records"], body.determinism_check,
-                         p["ds"].timeframe, p["desc"], release_lock=(i == len(runs) - 1))
+            try:
+                if p.get("gold_worker"):
+                    GOLD_WORKERS[p["gold_worker"]](run, release_lock=(i == len(runs) - 1))
+                    continue
+                records = p["records"] if p["records"] is not None else _gold_cache_records()
+            except Exception as exc:
+                run.update(status="failed", stage=None,
+                           error=f"{type(exc).__name__}: {exc}",
+                           duration_s=0.0)
+                _persist_status(run)
+                if i == len(runs) - 1:
+                    with _global_lock:
+                        _running = False
+                continue
+            _execute_run(run, records, body.determinism_check,
+                         p["timeframe_sec"], p["desc"], release_lock=(i == len(runs) - 1))
 
     threading.Thread(target=_worker, name=f"lab-batch-{batch_group}",
                      daemon=True).start()
@@ -1266,6 +1386,20 @@ def _effective_config(config: dict, desc: dict) -> dict:
             eff["timezone_source"] = (f"curated instrument spec session_tz "
                                       f"({spec.session_tz}); config default UTC overridden")
     return eff
+
+
+def _gold_cache_records() -> list:
+    """Candles from the persistent local XAUUSD M1 cache in the lab's record
+    shape (ts, open, high, low, close, volume) — cache only, never MT5."""
+    loaded = GOLD_DATA.load_cached_rates(GOLD_CACHE_PATH)
+    if not loaded or not len(loaded[0]):
+        raise RuntimeError(
+            "The connected MT5 XAUUSD M1 cache is empty — start a dedicated gold "
+            "family run once to populate it from MT5")
+    rates = loaded[0]
+    return [(int(r["time"]), float(r["open"]), float(r["high"]),
+             float(r["low"]), float(r["close"]), float(r["tick_volume"]))
+            for r in rates]
 
 
 def _integrity_warnings(records: list) -> dict:

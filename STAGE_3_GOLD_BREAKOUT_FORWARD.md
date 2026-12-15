@@ -36,14 +36,25 @@ Honest reading:
   signal per day across the candidate set.
 
 ### B. Gold Breakout event study (descriptive hit rates, no execution model)
-`backend/scripts/gold_breakout_5y_variations.py` is still running against the
-restored 1.77M-candle store (2021-11-23 → 2026-11-22). First variation
-(default: ≤500-pip overshoot, 1000-pip reversal within 24h):
-**11,407 breakouts, 11,394 qualifying, 405 hits ⇒ 3.55% hit rate** (1114s).
-Remaining variations (cap300, rev1500, rev500, horizon12) are still computing;
-when the script finishes it persists itself as a lab run and will appear in
-`/experiments` like every other run. No results are quoted beyond what has
-actually completed.
+Run `lab_XAUUSD_breakout_reversal_5y_variations_20261213_031358_f986d6`
+(visible and downloadable in `/experiments`). 5-year restored Dukascopy store
+(1.77M M1 candles, 2021-11-23 → 2026-11-22); 11,394–11,407 qualifying
+breakouts per variation. Conservative 1000-pip-reversal-within-24h hit rates:
+
+| Variation | Qualifying breakouts | Hits | Hit rate |
+|---|---|---|---|
+| default (≤500-pip overshoot, 1000-pip reversal, 24h) | 11,394 | 405 | 3.55% |
+| cap300 | 11,371 | 285 | 2.51% |
+| rev1500 | 11,394 | 110 | 0.97% |
+| rev500 | 11,394 | 1,762 | 15.47% |
+| horizon12 | 11,394 | 160 | 1.40% |
+
+These are hit-rate measurements only — no costs, fills, or P/L — so they
+complement, not replace, the v3 trading-study results above. The two
+persistence crashes that hit earlier attempts (missing `config` in the run
+dict, missing comparison-table columns for the report writer) were fixed in
+`backend/scripts/gold_breakout_5y_variations.py` and validated with a stub
+before the final successful run.
 
 ## 2. Experiments Lab results visibility
 - The earlier "completed runs invisible" issue was environmental: the backend
@@ -154,7 +165,7 @@ Unverified / needs you:
 - Whether notifications appear with VS Code closed (design says yes — toast
   comes from PowerShell, not the editor — but that needs your confirmation).
 - The first real signal path at Monday's open.
-- The 5y event-study variations are still running (~4 variations remaining).
+- The 5y event-study variations are complete and persisted (section 1B).
 
 ## 9. Known limitations
 - Results are R-based with recorded costs; suggested lot size is intentionally

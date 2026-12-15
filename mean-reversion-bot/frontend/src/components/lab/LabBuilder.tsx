@@ -13,7 +13,7 @@
  * ─────────────────────────────────────────────────────────────────────────────
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Beaker, Play, RefreshCw, FileText, Copy, Download, XCircle, CheckCircle2, Loader2, Info, Trash2, Save, FlaskConical, AlertTriangle } from 'lucide-react'
+import { Beaker, Play, RefreshCw, FileText, Copy, Download, XCircle, CheckCircle2, Loader2, Info, Trash2, Save, FlaskConical, AlertTriangle, ChevronDown } from 'lucide-react'
 import {
   Bar, BarChart, CartesianGrid, Cell, ErrorBar, Legend, Line, LineChart,
   ResponsiveContainer, Tooltip, XAxis, YAxis,
@@ -67,6 +67,11 @@ interface TemplateInfo { id: string; name: string; description: string; config: 
 interface Validation { ready: boolean; errors: string[]; warnings: string[]; blockers: string[]; summary: string[] }
 
 const clone = (o: any) => JSON.parse(JSON.stringify(o))
+
+// families the portfolio_multi combiner accepts as members (must mirror
+// portfolio.ALL_MEMBER_FAMILIES in the backend)
+const PORTFOLIO_MEMBER_FAMILIES = ['drive_reversal', 'custom_condition', 'mean_reversion',
+  'level_limit_gold', 'gold_liquidity_trading_v3']
 const R = (x: any, digits = 2): string =>
   x === null || x === undefined || !isFinite(Number(x)) ? '—' : Number(x).toFixed(digits)
 
@@ -1340,14 +1345,64 @@ function UsageEditor({ value, onChange, indicatorDocs }: {
   )
 }
 
+/* ── multi-select dropdown (checkbox options inside the dropdown itself) ────── */
+
+function MultiSelectDropdown({ options, selected, onChange, placeholder }: {
+  options: { value: string; label: string }[]
+  selected: string[]
+  onChange: (next: string[]) => void
+  placeholder: string
+}) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDoc = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onDoc)
+    return () => document.removeEventListener('mousedown', onDoc)
+  }, [open])
+  const summary = selected.length === 0
+    ? placeholder
+    : selected.length === 1
+      ? options.find(o => o.value === selected[0])?.label ?? selected[0]
+      : `${selected.length} selected`
+  return (
+    <div ref={ref} className="relative">
+      <button type="button"
+        className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 w-full focus:outline-none focus:border-cyan-500 flex items-center justify-between gap-2 text-left"
+        onClick={() => setOpen(o => !o)}>
+        <span className="truncate">{summary}</span>
+        <ChevronDown className="w-4 h-4 shrink-0 text-slate-400" />
+      </button>
+      {open && (
+        <div className="absolute z-40 mt-1 w-full max-h-72 overflow-y-auto bg-slate-900 border border-slate-700 rounded-lg p-1.5 shadow-2xl">
+          {options.map(o => (
+            <label key={o.value}
+              className="flex items-start gap-2 text-xs text-slate-300 px-2 py-1.5 rounded hover:bg-slate-800 cursor-pointer">
+              <input type="checkbox" className="mt-0.5 shrink-0"
+                checked={selected.includes(o.value)}
+                onChange={e => onChange(e.target.checked
+                  ? [...selected, o.value]
+                  : selected.filter(x => x !== o.value))} />
+              <span>{o.label}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
 /* ── main component ─────────────────────────────────────────────────────────── */
 
 export default function LabBuilder() {
   const [datasets, setDatasets] = useState<DatasetDesc[]>([])
-  const [datasetId, setDatasetId] = useState('')
-  const [batchIds, setBatchIds] = useState<string[]>([])
+  const [datasetIds, setDatasetIds] = useState<string[]>([])
   const [families, setFamilies] = useState<FamilyInfo[]>([])
-  const [familyKey, setFamilyKey] = useState('')
+  const [familyKeys, setFamilyKeys] = useState<string[]>([])
+  const [memberKeys, setMemberKeys] = useState<string[]>([])
   const [schema, setSchema] = useState<FamilySchema | null>(null)
   const [config, setConfig] = useState<any>(null)
   const [indicatorDocs, setIndicatorDocs] = useState<IndicatorDoc[]>([])
@@ -1371,6 +1426,11 @@ export default function LabBuilder() {
   const [starting, setStarting] = useState(false)
   const [compareIds, setCompareIds] = useState<string[]>([])
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  /* primary dataset/family (first selection) drive the config editor and the
+     compatibility display; the full selections drive batch runs */
+  const datasetId = datasetIds[0] ?? ''
+  const familyKey = familyKeys[0] ?? ''
 
   const inputCls = 'bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 w-full focus:outline-none focus:border-cyan-500'
   const labelCls = 'block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5'
@@ -1399,7 +1459,7 @@ export default function LabBuilder() {
             const data = await api.get('/api/research-lab/families') as any
             const lab = (data.families || []).filter((f: FamilyInfo) => f.engine === 'lab')
             setFamilies(lab)
-            if (lab.length) setFamilyKey(lab[0].key)   // triggers schema load effect
+            if (lab.length) setFamilyKeys([lab[0].key])   // triggers schema load effect
           } catch (err) { setError(err instanceof Error ? err.message : 'Failed to load families') }
         })(),
         (async () => {
@@ -1470,6 +1530,19 @@ export default function LabBuilder() {
     if (runs.some(r => r.status === 'running')) startPolling()
   }, [runs, startPolling])
 
+  /* errors and notices pop up as toasts and leave the page after 3 seconds */
+  useEffect(() => {
+    if (!error) return
+    const t = setTimeout(() => setError(null), 3000)
+    return () => clearTimeout(t)
+  }, [error])
+
+  useEffect(() => {
+    if (!notice) return
+    const t = setTimeout(() => setNotice(null), 3000)
+    return () => clearTimeout(t)
+  }, [notice])
+
   const dataset = datasets.find(d => d.dataset_id === datasetId) ?? null
   const seriesNames = useMemo(() => {
     const usageKeys = config?.usage && typeof config.usage === 'object' ? Object.keys(config.usage) : []
@@ -1493,11 +1566,25 @@ export default function LabBuilder() {
     return notes
   }, [dataset, schema])
 
+  /* portfolio_multi: build the run config from the selected member families
+     (each member starts from its family/template default config) */
+  const buildPortfolioConfig = async (): Promise<any> => {
+    if (memberKeys.length < 2) {
+      throw new Error('Select at least two portfolio member strategies (drive-reversal, custom-condition, mean-reversion, Level Limit, Liquidity Breakouts v3).')
+    }
+    const members = await Promise.all(memberKeys.map(async k => {
+      const s = await api.get(`/api/research-lab/families/${k}/schema`) as any
+      return { ...(clone(s.default_config) ?? {}), family: k, name: config?.name ?? '' }
+    }))
+    return { ...config, members }
+  }
+
   const doValidate = async () => {
     if (!datasetId || !config) return
     setValidating(true); setError(null)
     try {
-      const out = await api.post('/api/research-lab/validate', { dataset_id: datasetId, config }) as Validation
+      const cfg = config.family === 'portfolio_multi' ? await buildPortfolioConfig() : config
+      const out = await api.post('/api/research-lab/validate', { dataset_id: datasetId, config: cfg }) as Validation
       setValidation(out)
     } catch (err) {
       setValidation({ ready: false, errors: [err instanceof Error ? err.message : 'validation failed'], warnings: [], blockers: [], summary: [] })
@@ -1509,20 +1596,40 @@ export default function LabBuilder() {
     if (!datasetId) { setError('Pick a dataset first (upload one in the Data tab if the list is empty).'); return }
     if (!config) return
     setStarting(true)
-    const ids = Array.from(new Set([datasetId, ...batchIds]))
-    const batch = ids.length > 1
+    const ids = datasetIds
+    const isPortfolio = config?.family === 'portfolio_multi'
+    const batch = ids.length > 1 || (familyKeys.length > 1 && !isPortfolio)
     try {
-      const payload = batch ? { dataset_ids: ids, config } : { dataset_id: datasetId, config }
+      // multi-family batch: extra families run with their own default config
+      // (parameter sets differ between families); the edited config applies to
+      // the primary family (first selection)
+      let configs: any[] | null = null
+      let runConfig: any = config
+      if (isPortfolio) {
+        runConfig = await buildPortfolioConfig()
+      } else if (familyKeys.length > 1) {
+        const extras = await Promise.all(familyKeys.slice(1)
+          .map(async k => {
+            const s = await api.get(`/api/research-lab/families/${k}/schema`) as any
+            return { ...(clone(s.default_config) ?? {}), name: config?.name ?? '' }
+          }))
+        configs = [config, ...extras]
+      }
+      const payload = configs
+        ? { dataset_ids: ids, configs }
+        : batch ? { dataset_ids: ids, config: runConfig } : { dataset_id: ids[0], config: runConfig }
       const resp = await api.post('/api/research-lab/runs', payload) as any
       const startedRuns: any[] = resp.runs ?? [resp]
       const rejected: any[] = resp.rejected ?? []
       const rejTxt = rejected.length
-        ? ` — ${rejected.length} dataset(s) REJECTED: ` +
-          rejected.map((r: any) => `${r.name ?? r.dataset_id}: ${(r.reason ?? '')}${r.blockers?.length ? ` (${r.blockers.join('; ')})` : ''}`).join(' | ')
+        ? ` — ${rejected.length} run(s) REJECTED: ` +
+          rejected.map((r: any) => `${r.name ?? r.dataset_id}${r.family ? `/${r.family}` : ''}: ${(r.reason ?? '')}${r.blockers?.length ? ` (${r.blockers.join('; ')})` : ''}`).join(' | ')
         : ''
-      setNotice(`${batch ? `${startedRuns.length} batch runs` : `Run ${startedRuns[0]?.run_id}`} started` +
+      setNotice(`${configs
+        ? `${startedRuns.length} batch runs across ${configs.length} strategy famil${configs.length === 1 ? 'y' : 'ies'}`
+        : batch ? `${startedRuns.length} batch runs` : `Run ${startedRuns[0]?.run_id}`} started` +
         ` on ${startedRuns.map((r: any) => r.dataset_name).join(', ') || '?'}${rejTxt}` +
-        ` — this page updates itself; runs execute one dataset at a time.`)
+        ` — this page updates itself; runs execute one at a time.`)
       await fetchRuns(); startPolling()
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err)
@@ -1609,11 +1716,31 @@ export default function LabBuilder() {
   const loadTemplate = () => {
     const tpl = templates.find(t => t.id === tplId)
     if (!tpl) return
-    setFamilyKey(tpl.config.family)
+    // the "multi strategy" template is a combined portfolio: it switches to the
+    // portfolio_multi family with the currently ticked families as members
+    if (tpl.name.trim().toLowerCase() === 'multi strategy') {
+      const ticked = Array.from(new Set(familyKeys.filter(k => k !== 'portfolio_multi')))
+      const members = ticked.filter(k => PORTFOLIO_MEMBER_FAMILIES.includes(k))
+      const excluded = ticked.filter(k => !PORTFOLIO_MEMBER_FAMILIES.includes(k))
+      if (members.length < 2) {
+        setError('The "multi strategy" template builds a combined portfolio: tick at least two combinable strategy families above first (drive-reversal, custom-condition, mean-reversion, Level Limit, Liquidity Breakouts v3).')
+        return
+      }
+      setFamilyKeys(['portfolio_multi'])
+      setMemberKeys(members)
+      // family-schema effect resets config; re-apply the experiment name after it
+      window.setTimeout(() => setConfig((c: any) => ({ ...(c ?? {}), name: tpl.name })), 150)
+      setValidation(null)
+      setNotice(`Loaded template "${tpl.name}" — combined portfolio of ${members.length} selected strategies.`
+        + (excluded.length ? ` Excluded (no execution model / not combinable): ${excluded.join(', ')}.` : ''))
+      return
+    }
+    setFamilyKeys([tpl.config.family])
+    setMemberKeys([])
     // family-schema effect resets config; this timeout re-applies the template after it
     window.setTimeout(() => setConfig({ ...clone(tpl.config), name: tpl.config.name ?? tpl.name }), 150)
     setValidation(null)
-    setNotice(`Loaded template “${tpl.name}”.`)
+    setNotice(`Loaded template "${tpl.name}".`)
   }
 
   const saveTemplate = async () => {
@@ -1736,8 +1863,20 @@ export default function LabBuilder() {
 
   return (
     <div className="space-y-6">
-      {notice && <div className="bg-emerald-900/30 border border-emerald-700 text-emerald-300 rounded-lg px-4 py-3 text-sm">{notice}</div>}
-      {error && <div className="bg-red-900/30 border border-red-700 text-red-300 rounded-lg px-4 py-3 text-sm whitespace-pre-wrap">{error}</div>}
+      {(notice || error) && (
+        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[90vw] max-w-2xl flex flex-col gap-2">
+          {error && (
+            <div className="bg-red-950 border border-red-600 text-red-200 rounded-lg px-4 py-3 text-sm shadow-2xl whitespace-pre-wrap max-h-[60vh] overflow-y-auto">
+              {error}
+            </div>
+          )}
+          {notice && (
+            <div className="bg-emerald-950 border border-emerald-600 text-emerald-200 rounded-lg px-4 py-3 text-sm shadow-2xl whitespace-pre-wrap max-h-[60vh] overflow-y-auto">
+              {notice}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── 1. dataset + family + templates ─────────────────────────────── */}
       <div className="bg-slate-800 border border-slate-700 rounded-xl p-5 space-y-4">
@@ -1747,42 +1886,34 @@ export default function LabBuilder() {
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className={labelCls}>Dataset (any imported dataset)</label>
-            <select className={inputCls} value={datasetId} onChange={e => { setDatasetId(e.target.value); setValidation(null) }}>
-              <option value="">— select a dataset —</option>
-              {datasets.map(d => (
-                <option key={d.dataset_id} value={d.dataset_id}>
-                  {d.name} · {d.symbol} · {d.timeframe_label} · {(d.row_count ?? 0).toLocaleString()} bars
-                </option>
-              ))}
-            </select>
-            {datasets.length > 1 && (
-              <div className="mt-2">
-                <label className={labelCls}>Batch: additional datasets (same config, one run per dataset)</label>
-                <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto border border-slate-700 rounded-lg p-2">
-                  {datasets.filter(d => d.dataset_id !== datasetId).map(d => (
-                    <label key={d.dataset_id} className="flex items-center gap-2 text-xs text-slate-300">
-                      <input type="checkbox" className="mt-0.5"
-                        checked={batchIds.includes(d.dataset_id)}
-                        onChange={e => setBatchIds(prev => e.target.checked
-                          ? [...prev, d.dataset_id]
-                          : prev.filter(x => x !== d.dataset_id))} />
-                      <span>{d.name} · {d.symbol} · {d.timeframe_label}</span>
-                    </label>
-                  ))}
-                </div>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  Each selected dataset runs INDEPENDENTLY (own series, spec, costs, fingerprint); incompatible
-                  datasets are rejected with an explicit reason — different instruments are never merged.
-                </p>
-              </div>
-            )}
+            <label className={labelCls}>Dataset (any imported dataset; multi-select for batch)</label>
+            <MultiSelectDropdown
+              placeholder="— select datasets —"
+              options={datasets.map(d => ({
+                value: d.dataset_id,
+                label: `${d.name} · ${d.symbol} · ${d.timeframe_label} · ${(d.row_count ?? 0).toLocaleString()} bars`,
+              }))}
+              selected={datasetIds}
+              onChange={next => { setDatasetIds(next); setValidation(null) }} />
+            <p className="text-[11px] text-slate-500 mt-1">
+              Each selected dataset runs INDEPENDENTLY (own series, spec, costs, fingerprint); incompatible
+              datasets are rejected with an explicit reason — different instruments are never merged.
+            </p>
           </div>
           <div>
-            <label className={labelCls}>Strategy family</label>
-            <select className={inputCls} value={familyKey} onChange={e => setFamilyKey(e.target.value)}>
-              {families.map(f => <option key={f.key} value={f.key}>{f.label}</option>)}
-            </select>
+            <label className={labelCls}>Strategy family (multi-select for batch)</label>
+            <MultiSelectDropdown
+              placeholder="— select a strategy family —"
+              options={families.map(f => ({ value: f.key, label: f.label }))}
+              selected={familyKeys}
+              onChange={next => { setFamilyKeys(next); if (next[0] !== 'portfolio_multi') setMemberKeys([]) }} />
+            <p className="text-[11px] text-slate-500 mt-1">
+              Each selected family runs INDEPENDENTLY with its own default configuration
+              (parameter sets differ between families, so the edited config applies only to the
+              first selected family); incompatible family/dataset combinations are rejected with
+              an explicit reason. Selecting "Multi-Strategy Portfolio" combines the member
+              strategies below into ONE portfolio instead.
+            </p>
           </div>
           <div>
             <label className={labelCls}>Experiment name</label>
@@ -1790,6 +1921,28 @@ export default function LabBuilder() {
               onChange={e => updateParam('name', e.target.value)} />
           </div>
         </div>
+
+        {familyKey === 'portfolio_multi' && (
+          <div>
+            <label className={labelCls}>Portfolio members (select 2+ — combined into one portfolio)</label>
+            <MultiSelectDropdown
+              placeholder="— select member strategies —"
+              options={families.filter(f => f.key !== 'portfolio_multi' &&
+                ['drive_reversal', 'custom_condition', 'mean_reversion',
+                 'level_limit_gold', 'gold_liquidity_trading_v3'].includes(f.key))
+                .map(f => ({ value: f.key, label: f.label }))}
+              selected={memberKeys}
+              onChange={next => setMemberKeys(next)} />
+            <p className="text-[11px] text-slate-500 mt-1">
+              Every selected strategy's signals are generated and evaluated on the selected dataset,
+              then executed together with the shared risk controls configured below (risk per trade,
+              max concurrent positions, total exposure). Each executed trade keeps its originating
+              strategy; duplicate and conflicting signals are skipped but preserved for analysis.
+              Gold engine members (Level Limit, Liquidity Breakouts v3) require the connected
+              MT5 XAUUSD M1 dataset and run their own engines — expect a long run.
+            </p>
+          </div>
+        )}
 
         {dataset && (
           <div className="bg-slate-900/60 border border-slate-700 rounded-lg p-3 text-xs text-slate-400 space-y-1">

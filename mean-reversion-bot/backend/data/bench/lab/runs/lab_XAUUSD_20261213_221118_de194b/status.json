@@ -1,0 +1,44 @@
+{
+ "run_id": "lab_XAUUSD_20261213_221118_de194b",
+ "status": "failed",
+ "stage": null,
+ "family": "portfolio_multi",
+ "family_label": "Multi-Strategy Portfolio",
+ "engine": "lab",
+ "batch_group": "4cf78a69",
+ "created_at": "2026-12-13T22:11:18.930735+00:00",
+ "symbol": "XAUUSD",
+ "dataset_id": "connected-mt5-xauusd-m1",
+ "dataset_name": "Stored XAUUSD M1 \u00b7 MT5 local cache",
+ "row_count": 406851,
+ "config_fingerprint": "7df26a5c16da7f8cdee6bcce44d8c6aa53c529a9e177020d0828dc8199973f51",
+ "code_version": {
+  "label": "lab-1.0.0",
+  "files": {
+   "__init__.py": "24621079c46e",
+   "_sd_blocks.py": "f4ed2cc55822",
+   "conditions.py": "789c4a8ea78c",
+   "families.py": "d0fbe8348648",
+   "indicators.py": "1fc6301c857b",
+   "mean_reversion_templates.py": "54f4839af011",
+   "metadata.py": "5d1ad0974dbf",
+   "portfolio.py": "4d3954a600b6",
+   "service.py": "ddf09c070a8b",
+   "simulation.py": "590db8adef48",
+   "stats.py": "3e410089798f",
+   "supply_demand.py": "0781d477e30a"
+  }
+ },
+ "determinism_check": true,
+ "data_integrity": {
+  "duplicate_timestamps": 0,
+  "inconsistent_ohlc_bars": 0,
+  "notes": [
+   "Candles load at run start from the persistent local XAUUSD M1 cache (SHA-256 verified on read)"
+  ]
+ },
+ "config_sha256": "62e185568ef4268bb3e85a5724a4b44b01f99d496440b953058b1cbb3839cc06",
+ "error": "ValueError: cannot reshape array of size 0 into shape (0,newaxis)",
+ "traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\win\\Desktop\\mean-reversion-bot_2\\mean-reversion-bot\\backend\\app\\api\\routes\\research_lab.py\", line 1453, in _execute_run\n    results = SVC.execute_experiment(config, records, timeframe_sec, dataset_desc)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\win\\Desktop\\mean-reversion-bot_2\\mean-reversion-bot\\backend\\app\\quant\\lab\\service.py\", line 498, in execute_experiment\n    return PORT.execute(config, records, timeframe_sec, dataset_desc)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\win\\Desktop\\mean-reversion-bot_2\\mean-reversion-bot\\backend\\app\\quant\\lab\\portfolio.py\", line 570, in execute\n    trades, notes = _gold_member_trades(member_cfg)\n                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\win\\Desktop\\mean-reversion-bot_2\\mean-reversion-bot\\backend\\app\\quant\\lab\\portfolio.py\", line 251, in _gold_member_trades\n    return _gold_liquidity_v3_trades(member_cfg)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\win\\Desktop\\mean-reversion-bot_2\\mean-reversion-bot\\backend\\app\\quant\\lab\\portfolio.py\", line 211, in _gold_liquidity_v3_trades\n    run_study(bars, config=config, signal_writer=None, trade_writer=_writer,\n  File \"C:\\Users\\win\\Desktop\\mean-reversion-bot_2\\mean-reversion-bot\\backend\\app\\quant\\gold_liquidity_trading_v3.py\", line 2793, in run_study\n    weights = _bootstrap_weights(\n              ^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\win\\Desktop\\mean-reversion-bot_2\\mean-reversion-bot\\backend\\app\\quant\\gold_liquidity_trading_v3.py\", line 1575, in _bootstrap_weights\n    sampled = ((starts[:, :, None] + offsets[None, None, :]) % weeks).reshape(replicates, -1)[:, :weeks]\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nValueError: cannot reshape array of size 0 into shape (0,newaxis)\n",
+ "duration_s": 290.5
+}

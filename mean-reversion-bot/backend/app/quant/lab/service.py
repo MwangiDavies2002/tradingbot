@@ -101,6 +101,89 @@ def validate_config(config: dict, dataset: dict,
     if config.get("family") == "supply_demand":
         return SD_v.validate_config(config, dataset, timeframe_sec)
 
+    # family-specific validation: portfolio_multi validates its member
+    # strategies recursively plus the shared portfolio risk controls
+    if config.get("family") == "portfolio_multi":
+        from app.quant.lab import portfolio as PORT  # local import to avoid cycles
+        members = config.get("members")
+        if not isinstance(members, list) or len(members) < 2:
+            errors.append("portfolio_multi requires a 'members' list with at least 2 strategies")
+        else:
+            for i, member in enumerate(members):
+                if not isinstance(member, dict) or not member.get("family"):
+                    errors.append(f"member {i + 1} must be an object with a 'family' key")
+                    continue
+                mfam = member["family"]
+                if mfam in PORT.GOLD_EVENT_STUDY_FAMILIES:
+                    errors.append(
+                        f"member {i + 1} family '{mfam}' is a descriptive event study "
+                        f"without an execution model and cannot be combined "
+                        f"(combinable: {', '.join(PORT.ALL_MEMBER_FAMILIES)})"
+                    )
+                    continue
+                if mfam not in PORT.ALL_MEMBER_FAMILIES:
+                    errors.append(
+                        f"member {i + 1} family '{mfam}' cannot be combined "
+                        f"(combinable: {', '.join(PORT.ALL_MEMBER_FAMILIES)})"
+                    )
+                    continue
+                if mfam in PORT.GOLD_MEMBER_FAMILIES and \
+                        dataset.get("dataset_id") != "connected-mt5-xauusd-m1":
+                    # research_lab.GOLD_MT5_DATASET_ID — the gold engines read the
+                    # connected MT5 cache themselves and cannot run on uploads
+                    errors.append(
+                        f"member {i + 1} ({mfam}): gold portfolio members require the "
+                        "connected MT5 XAUUSD M1 dataset (connected-mt5-xauusd-m1)"
+                    )
+                    continue
+                member_cfg = dict(member)
+                if mfam in PORT.GOLD_MEMBER_FAMILIES:
+                    # gold engines have strict pinned configs; validate the member
+                    # with its family defaults merged (mirrors PORT._normalize_member)
+                    member_cfg = normalize_config(member_cfg)
+                if member_cfg["family"] == "mean_reversion" and not member_cfg.get("template"):
+                    member_cfg["template"] = "bollinger_band"
+                sub = validate_config(member_cfg, dataset, timeframe_sec)
+                for e in sub.get("errors", []):
+                    errors.append(f"member {i + 1} ({member['family']}): {e}")
+                for b in sub.get("blockers", []):
+                    blockers.append(f"member {i + 1} ({member['family']}): {b}")
+                for s in sub.get("summary", [])[:2]:
+                    summary.append(f"member {i + 1} ({member['family']}): {s}")
+                if mfam in PORT.GOLD_MEMBER_FAMILIES:
+                    warnings.append(
+                        f"member {i + 1} ({mfam}): dedicated gold engine runs its own "
+                        "pipeline on the connected MT5 cache — expect a long run"
+                    )
+        for key, lo, hi in (("risk_per_trade_pct", 0.01, 100.0),
+                            ("max_total_risk_pct", 0.01, 500.0),
+                            ("cost_R_per_trade", 0.0, 10.0)):
+            try:
+                v = float(config.get(key, 0) or 0)
+                if not lo <= v <= hi:
+                    errors.append(f"{key} must be between {lo} and {hi}")
+            except (TypeError, ValueError):
+                errors.append(f"{key} must be a number")
+        try:
+            mc = int(config.get("max_concurrent_positions", 0) or 0)
+            if not 1 <= mc <= 50:
+                errors.append("max_concurrent_positions must be between 1 and 50")
+        except (TypeError, ValueError):
+            errors.append("max_concurrent_positions must be an integer")
+        for key in ("date_start", "date_end"):
+            v = config.get(key)
+            if v:
+                try:
+                    datetime.strptime(str(v), "%Y-%m-%d")
+                except ValueError:
+                    errors.append(f"{key} must be YYYY-MM-DD")
+        summary.append(
+            f"Portfolio: {len(members) if isinstance(members, list) else 0} member strategies "
+            f"on {dataset.get('name')} ({dataset.get('symbol')})"
+        )
+        return {"ready": not errors and not blockers, "errors": errors,
+                "warnings": warnings, "blockers": blockers, "summary": summary}
+
     if config.get("family") == "gold_liquidity_trading_v3":
         if dataset.get("symbol") != "XAUUSD":
             errors.append("Gold Liquidity Breakouts v3 is pinned to connected MT5 XAUUSD M1 history")
@@ -408,6 +491,11 @@ def execute_experiment(config: dict, records: list, timeframe_sec: int,
     # (zone detection + independent entry models) and returns its full payload
     if fam_key == "supply_demand":
         return SD_v.execute(config, records, timeframe_sec, dataset_desc)
+    # family-specific execution: portfolio_multi merges the member strategies'
+    # signals and runs them as one portfolio (portfolio.py)
+    if fam_key == "portfolio_multi":
+        from app.quant.lab import portfolio as PORT  # local import to avoid cycles
+        return PORT.execute(config, records, timeframe_sec, dataset_desc)
     built = F.effective_variants(config, timeframe_sec)
     df, dupes = SIM.prepare_frame(records, config.get("timezone", "Europe/Berlin"))
     computed, series_warnings = SIM.compute_series(built["usage"], df)

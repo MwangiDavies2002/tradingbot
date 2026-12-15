@@ -1,0 +1,997 @@
+{
+ "comparison_table": [
+  {
+   "all_expectancy_R": null,
+   "cost_sensitivity_R": null,
+   "evidence_quality": "descriptive hit-rate study; no execution model",
+   "experiment": "default",
+   "independent_events_all": 11394,
+   "independent_events_oos": 0,
+   "key": "default",
+   "oos_expectancy_R": null,
+   "oos_max_dd_R": null,
+   "oos_pf": null,
+   "reversal_hit_rate": 0.03554814359694549,
+   "reversal_hits": 405,
+   "variant": "cap500/rev1000/h24"
+  },
+  {
+   "all_expectancy_R": null,
+   "cost_sensitivity_R": null,
+   "evidence_quality": "descriptive hit-rate study; no execution model",
+   "experiment": "cap300",
+   "independent_events_all": 11371,
+   "independent_events_oos": 0,
+   "key": "cap300",
+   "oos_expectancy_R": null,
+   "oos_max_dd_R": null,
+   "oos_pf": null,
+   "reversal_hit_rate": 0.025065963060686015,
+   "reversal_hits": 285,
+   "variant": "cap300/rev1000/h24"
+  },
+  {
+   "all_expectancy_R": null,
+   "cost_sensitivity_R": null,
+   "evidence_quality": "descriptive hit-rate study; no execution model",
+   "experiment": "rev1500",
+   "independent_events_all": 11394,
+   "independent_events_oos": 0,
+   "key": "rev1500",
+   "oos_expectancy_R": null,
+   "oos_max_dd_R": null,
+   "oos_pf": null,
+   "reversal_hit_rate": 0.00965505134731853,
+   "reversal_hits": 110,
+   "variant": "cap500/rev1500/h24"
+  },
+  {
+   "all_expectancy_R": null,
+   "cost_sensitivity_R": null,
+   "evidence_quality": "descriptive hit-rate study; no execution model",
+   "experiment": "rev500",
+   "independent_events_all": 11394,
+   "independent_events_oos": 0,
+   "key": "rev500",
+   "oos_expectancy_R": null,
+   "oos_max_dd_R": null,
+   "oos_pf": null,
+   "reversal_hit_rate": 0.15465636794522952,
+   "reversal_hits": 1762,
+   "variant": "cap500/rev500/h24"
+  },
+  {
+   "all_expectancy_R": null,
+   "cost_sensitivity_R": null,
+   "evidence_quality": "descriptive hit-rate study; no execution model",
+   "experiment": "horizon12",
+   "independent_events_all": 11394,
+   "independent_events_oos": 0,
+   "key": "horizon12",
+   "oos_expectancy_R": null,
+   "oos_max_dd_R": null,
+   "oos_pf": null,
+   "reversal_hit_rate": 0.014043711050645133,
+   "reversal_hits": 160,
+   "variant": "cap500/rev1000/h12"
+  }
+ ],
+ "config": {
+  "data_source": "restored Dukascopy XAUUSD M1 candles (data/local.db candles table)",
+  "engine": "lab",
+  "family": "gold_breakout_reversal",
+  "name": "Gold Breakout / Reversal \u2014 restored 5-year Dukascopy store, 5 pre-declared variations",
+  "note": "Event study: hit rates only; no execution model, spread, or P/L (study limitation).",
+  "pip_size_usd": 0.1,
+  "variations_declared_in_advance": true
+ },
+ "dataset": {
+  "name": "Restored Dukascopy XAUUSD M1 (62 months)",
+  "provider": "Dukascopy bid M1, re-ingested Stage 2B",
+  "span": [
+   "2021-11-23 00:00:00+00:00",
+   "2026-11-22 23:59:00+00:00"
+  ],
+  "symbol": "XAUUSD",
+  "timeframe": 60,
+  "unique_bars": 1772372
+ },
+ "limitations": [
+  "Prior-level events overlap and cluster; not independent.",
+  "M1 OHLC same-bar barrier order is ambiguous for some events.",
+  "No spread, slippage, stops, or sizing: hit rates are not P/L."
+ ],
+ "meta": {
+  "created_at": "2026-12-13T03:13:58.503240+00:00",
+  "engine_version": "gold-breakout-reversal-1",
+  "experiment_name": "Gold Breakout / Reversal \u2014 restored 5-year Dukascopy store, 5 pre-declared variations",
+  "family": "gold_breakout_reversal",
+  "family_label": "Gold Breakout / Reversal \u2014 5-year variations",
+  "mode": "descriptive_event_study"
+ },
+ "variations": [
+  {
+   "parameters": {
+    "horizon_hours": 24,
+    "max_breakout_pips": 500,
+    "reversal_pips": 1000
+   },
+   "per_period": {
+    "by_side": {
+     "long": {
+      "censored": 0,
+      "hit_rate": 0.043439077144917085,
+      "hits": 241,
+      "observed": 5548,
+      "qualifying": 5548
+     },
+     "short": {
+      "censored": 1,
+      "hit_rate": 0.028058169375534646,
+      "hits": 164,
+      "observed": 5845,
+      "qualifying": 5846
+     }
+    },
+    "by_year": {
+     "2021": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 232,
+      "qualifying": 232
+     },
+     "2022": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 2290,
+      "qualifying": 2290
+     },
+     "2023": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 2363,
+      "qualifying": 2363
+     },
+     "2024": {
+      "censored": 0,
+      "hit_rate": 0.003587443946188341,
+      "hits": 8,
+      "observed": 2230,
+      "qualifying": 2230
+     },
+     "2025": {
+      "censored": 0,
+      "hit_rate": 0.03494252873563218,
+      "hits": 76,
+      "observed": 2175,
+      "qualifying": 2175
+     },
+     "2026": {
+      "censored": 1,
+      "hit_rate": 0.15263908701854492,
+      "hits": 321,
+      "observed": 2103,
+      "qualifying": 2104
+     }
+    }
+   },
+   "summary": {
+    "breakout_events": 11407,
+    "by_level": {
+     "prior_asia_high": {
+      "breakout_events": 1256,
+      "conservative_hit_rate": 0.030254777070063694,
+      "observed_qualifying": 1256,
+      "qualifying_breakouts": 1256,
+      "reversal_hits": 38
+     },
+     "prior_asia_low": {
+      "breakout_events": 1225,
+      "conservative_hit_rate": 0.033524121013900246,
+      "observed_qualifying": 1223,
+      "qualifying_breakouts": 1223,
+      "reversal_hits": 41
+     },
+     "prior_day_high": {
+      "breakout_events": 1504,
+      "conservative_hit_rate": 0.024617431803060547,
+      "observed_qualifying": 1503,
+      "qualifying_breakouts": 1503,
+      "reversal_hits": 37
+     },
+     "prior_day_low": {
+      "breakout_events": 1413,
+      "conservative_hit_rate": 0.04819277108433735,
+      "observed_qualifying": 1411,
+      "qualifying_breakouts": 1411,
+      "reversal_hits": 68
+     },
+     "prior_london_high": {
+      "breakout_events": 1258,
+      "conservative_hit_rate": 0.03259141494435612,
+      "observed_qualifying": 1258,
+      "qualifying_breakouts": 1258,
+      "reversal_hits": 41
+     },
+     "prior_london_low": {
+      "breakout_events": 1193,
+      "conservative_hit_rate": 0.043697478991596636,
+      "observed_qualifying": 1190,
+      "qualifying_breakouts": 1190,
+      "reversal_hits": 52
+     },
+     "prior_month_high": {
+      "breakout_events": 53,
+      "conservative_hit_rate": 0.0,
+      "observed_qualifying": 52,
+      "qualifying_breakouts": 52,
+      "reversal_hits": 0
+     },
+     "prior_month_low": {
+      "breakout_events": 33,
+      "conservative_hit_rate": 0.030303030303030304,
+      "observed_qualifying": 33,
+      "qualifying_breakouts": 33,
+      "reversal_hits": 1
+     },
+     "prior_ny_high": {
+      "breakout_events": 1534,
+      "conservative_hit_rate": 0.028067885117493474,
+      "observed_qualifying": 1532,
+      "qualifying_breakouts": 1533,
+      "reversal_hits": 43
+     },
+     "prior_ny_low": {
+      "breakout_events": 1491,
+      "conservative_hit_rate": 0.046370967741935484,
+      "observed_qualifying": 1488,
+      "qualifying_breakouts": 1488,
+      "reversal_hits": 69
+     },
+     "prior_week_high": {
+      "breakout_events": 244,
+      "conservative_hit_rate": 0.020491803278688523,
+      "observed_qualifying": 244,
+      "qualifying_breakouts": 244,
+      "reversal_hits": 5
+     },
+     "prior_week_low": {
+      "breakout_events": 203,
+      "conservative_hit_rate": 0.04926108374384237,
+      "observed_qualifying": 203,
+      "qualifying_breakouts": 203,
+      "reversal_hits": 10
+     }
+    },
+    "conservative_hit_rate": 0.03554814359694549,
+    "observed_qualifying": 11393,
+    "outcomes": {
+     "ambiguous_same_m1_bar": 3,
+     "breakout_over_500_before_reversal": 1562,
+     "breakout_over_500_initial": 13,
+     "no_reversal_within_horizon": 9423,
+     "reversal_hit": 405,
+     "right_censored_end_of_data": 1
+    },
+    "qualifying_breakouts": 11394,
+    "reversal_hits": 405,
+    "right_censored": 1,
+    "wilson_95_ci": [
+     0.032301672488496594,
+     0.03910771420528897
+    ]
+   },
+   "variation": "default"
+  },
+  {
+   "parameters": {
+    "horizon_hours": 24,
+    "max_breakout_pips": 300,
+    "reversal_pips": 1000
+   },
+   "per_period": {
+    "by_side": {
+     "long": {
+      "censored": 0,
+      "hit_rate": 0.027843066353281504,
+      "hits": 154,
+      "observed": 5531,
+      "qualifying": 5531
+     },
+     "short": {
+      "censored": 1,
+      "hit_rate": 0.02243534851858195,
+      "hits": 131,
+      "observed": 5839,
+      "qualifying": 5840
+     }
+    },
+    "by_year": {
+     "2021": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 232,
+      "qualifying": 232
+     },
+     "2022": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 2289,
+      "qualifying": 2289
+     },
+     "2023": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 2363,
+      "qualifying": 2363
+     },
+     "2024": {
+      "censored": 0,
+      "hit_rate": 0.003587443946188341,
+      "hits": 8,
+      "observed": 2230,
+      "qualifying": 2230
+     },
+     "2025": {
+      "censored": 0,
+      "hit_rate": 0.02855826807922616,
+      "hits": 62,
+      "observed": 2171,
+      "qualifying": 2171
+     },
+     "2026": {
+      "censored": 1,
+      "hit_rate": 0.10311750599520383,
+      "hits": 215,
+      "observed": 2085,
+      "qualifying": 2086
+     }
+    }
+   },
+   "summary": {
+    "breakout_events": 11407,
+    "by_level": {
+     "prior_asia_high": {
+      "breakout_events": 1256,
+      "conservative_hit_rate": 0.02308917197452229,
+      "observed_qualifying": 1256,
+      "qualifying_breakouts": 1256,
+      "reversal_hits": 29
+     },
+     "prior_asia_low": {
+      "breakout_events": 1225,
+      "conservative_hit_rate": 0.022969647251845776,
+      "observed_qualifying": 1219,
+      "qualifying_breakouts": 1219,
+      "reversal_hits": 28
+     },
+     "prior_day_high": {
+      "breakout_events": 1504,
+      "conservative_hit_rate": 0.019973368841544607,
+      "observed_qualifying": 1502,
+      "qualifying_breakouts": 1502,
+      "reversal_hits": 30
+     },
+     "prior_day_low": {
+      "breakout_events": 1413,
+      "conservative_hit_rate": 0.031294452347083924,
+      "observed_qualifying": 1406,
+      "qualifying_breakouts": 1406,
+      "reversal_hits": 44
+     },
+     "prior_london_high": {
+      "breakout_events": 1258,
+      "conservative_hit_rate": 0.02545743834526651,
+      "observed_qualifying": 1257,
+      "qualifying_breakouts": 1257,
+      "reversal_hits": 32
+     },
+     "prior_london_low": {
+      "breakout_events": 1193,
+      "conservative_hit_rate": 0.02782462057335582,
+      "observed_qualifying": 1186,
+      "qualifying_breakouts": 1186,
+      "reversal_hits": 33
+     },
+     "prior_month_high": {
+      "breakout_events": 53,
+      "conservative_hit_rate": 0.0,
+      "observed_qualifying": 52,
+      "qualifying_breakouts": 52,
+      "reversal_hits": 0
+     },
+     "prior_month_low": {
+      "breakout_events": 33,
+      "conservative_hit_rate": 0.030303030303030304,
+      "observed_qualifying": 33,
+      "qualifying_breakouts": 33,
+      "reversal_hits": 1
+     },
+     "prior_ny_high": {
+      "breakout_events": 1534,
+      "conservative_hit_rate": 0.022905759162303665,
+      "observed_qualifying": 1528,
+      "qualifying_breakouts": 1529,
+      "reversal_hits": 35
+     },
+     "prior_ny_low": {
+      "breakout_events": 1491,
+      "conservative_hit_rate": 0.027609427609427608,
+      "observed_qualifying": 1485,
+      "qualifying_breakouts": 1485,
+      "reversal_hits": 41
+     },
+     "prior_week_high": {
+      "breakout_events": 244,
+      "conservative_hit_rate": 0.020491803278688523,
+      "observed_qualifying": 244,
+      "qualifying_breakouts": 244,
+      "reversal_hits": 5
+     },
+     "prior_week_low": {
+      "breakout_events": 203,
+      "conservative_hit_rate": 0.034653465346534656,
+      "observed_qualifying": 202,
+      "qualifying_breakouts": 202,
+      "reversal_hits": 7
+     }
+    },
+    "conservative_hit_rate": 0.025065963060686015,
+    "observed_qualifying": 11370,
+    "outcomes": {
+     "ambiguous_same_m1_bar": 1,
+     "breakout_over_500_before_reversal": 2890,
+     "breakout_over_500_initial": 36,
+     "no_reversal_within_horizon": 8194,
+     "reversal_hit": 285,
+     "right_censored_end_of_data": 1
+    },
+    "qualifying_breakouts": 11371,
+    "reversal_hits": 285,
+    "right_censored": 1,
+    "wilson_95_ci": [
+     0.022348969900712966,
+     0.02810376947483599
+    ]
+   },
+   "variation": "cap300"
+  },
+  {
+   "parameters": {
+    "horizon_hours": 24,
+    "max_breakout_pips": 500,
+    "reversal_pips": 1500
+   },
+   "per_period": {
+    "by_side": {
+     "long": {
+      "censored": 0,
+      "hit_rate": 0.011535688536409516,
+      "hits": 64,
+      "observed": 5548,
+      "qualifying": 5548
+     },
+     "short": {
+      "censored": 1,
+      "hit_rate": 0.007869974337040205,
+      "hits": 46,
+      "observed": 5845,
+      "qualifying": 5846
+     }
+    },
+    "by_year": {
+     "2021": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 232,
+      "qualifying": 232
+     },
+     "2022": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 2290,
+      "qualifying": 2290
+     },
+     "2023": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 2363,
+      "qualifying": 2363
+     },
+     "2024": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 2230,
+      "qualifying": 2230
+     },
+     "2025": {
+      "censored": 0,
+      "hit_rate": 0.006436781609195402,
+      "hits": 14,
+      "observed": 2175,
+      "qualifying": 2175
+     },
+     "2026": {
+      "censored": 1,
+      "hit_rate": 0.0456490727532097,
+      "hits": 96,
+      "observed": 2103,
+      "qualifying": 2104
+     }
+    }
+   },
+   "summary": {
+    "breakout_events": 11407,
+    "by_level": {
+     "prior_asia_high": {
+      "breakout_events": 1256,
+      "conservative_hit_rate": 0.007961783439490446,
+      "observed_qualifying": 1256,
+      "qualifying_breakouts": 1256,
+      "reversal_hits": 10
+     },
+     "prior_asia_low": {
+      "breakout_events": 1225,
+      "conservative_hit_rate": 0.007358953393295176,
+      "observed_qualifying": 1223,
+      "qualifying_breakouts": 1223,
+      "reversal_hits": 9
+     },
+     "prior_day_high": {
+      "breakout_events": 1504,
+      "conservative_hit_rate": 0.005988023952095809,
+      "observed_qualifying": 1503,
+      "qualifying_breakouts": 1503,
+      "reversal_hits": 9
+     },
+     "prior_day_low": {
+      "breakout_events": 1413,
+      "conservative_hit_rate": 0.012756909992912827,
+      "observed_qualifying": 1411,
+      "qualifying_breakouts": 1411,
+      "reversal_hits": 18
+     },
+     "prior_london_high": {
+      "breakout_events": 1258,
+      "conservative_hit_rate": 0.00794912559618442,
+      "observed_qualifying": 1258,
+      "qualifying_breakouts": 1258,
+      "reversal_hits": 10
+     },
+     "prior_london_low": {
+      "breakout_events": 1193,
+      "conservative_hit_rate": 0.011764705882352941,
+      "observed_qualifying": 1190,
+      "qualifying_breakouts": 1190,
+      "reversal_hits": 14
+     },
+     "prior_month_high": {
+      "breakout_events": 53,
+      "conservative_hit_rate": 0.0,
+      "observed_qualifying": 52,
+      "qualifying_breakouts": 52,
+      "reversal_hits": 0
+     },
+     "prior_month_low": {
+      "breakout_events": 33,
+      "conservative_hit_rate": 0.0,
+      "observed_qualifying": 33,
+      "qualifying_breakouts": 33,
+      "reversal_hits": 0
+     },
+     "prior_ny_high": {
+      "breakout_events": 1534,
+      "conservative_hit_rate": 0.0097911227154047,
+      "observed_qualifying": 1532,
+      "qualifying_breakouts": 1533,
+      "reversal_hits": 15
+     },
+     "prior_ny_low": {
+      "breakout_events": 1491,
+      "conservative_hit_rate": 0.013440860215053764,
+      "observed_qualifying": 1488,
+      "qualifying_breakouts": 1488,
+      "reversal_hits": 20
+     },
+     "prior_week_high": {
+      "breakout_events": 244,
+      "conservative_hit_rate": 0.00819672131147541,
+      "observed_qualifying": 244,
+      "qualifying_breakouts": 244,
+      "reversal_hits": 2
+     },
+     "prior_week_low": {
+      "breakout_events": 203,
+      "conservative_hit_rate": 0.014778325123152709,
+      "observed_qualifying": 203,
+      "qualifying_breakouts": 203,
+      "reversal_hits": 3
+     }
+    },
+    "conservative_hit_rate": 0.00965505134731853,
+    "observed_qualifying": 11393,
+    "outcomes": {
+     "breakout_over_500_before_reversal": 1575,
+     "breakout_over_500_initial": 13,
+     "no_reversal_within_horizon": 9708,
+     "reversal_hit": 110,
+     "right_censored_end_of_data": 1
+    },
+    "qualifying_breakouts": 11394,
+    "reversal_hits": 110,
+    "right_censored": 1,
+    "wilson_95_ci": [
+     0.00801748080870334,
+     0.011623176616380862
+    ]
+   },
+   "variation": "rev1500"
+  },
+  {
+   "parameters": {
+    "horizon_hours": 24,
+    "max_breakout_pips": 500,
+    "reversal_pips": 500
+   },
+   "per_period": {
+    "by_side": {
+     "long": {
+      "censored": 0,
+      "hit_rate": 0.1804253785147801,
+      "hits": 1001,
+      "observed": 5548,
+      "qualifying": 5548
+     },
+     "short": {
+      "censored": 1,
+      "hit_rate": 0.130196749358426,
+      "hits": 761,
+      "observed": 5845,
+      "qualifying": 5846
+     }
+    },
+    "by_year": {
+     "2021": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 232,
+      "qualifying": 232
+     },
+     "2022": {
+      "censored": 0,
+      "hit_rate": 0.020087336244541485,
+      "hits": 46,
+      "observed": 2290,
+      "qualifying": 2290
+     },
+     "2023": {
+      "censored": 0,
+      "hit_rate": 0.006347862886161659,
+      "hits": 15,
+      "observed": 2363,
+      "qualifying": 2363
+     },
+     "2024": {
+      "censored": 0,
+      "hit_rate": 0.05336322869955157,
+      "hits": 119,
+      "observed": 2230,
+      "qualifying": 2230
+     },
+     "2025": {
+      "censored": 0,
+      "hit_rate": 0.24,
+      "hits": 522,
+      "observed": 2175,
+      "qualifying": 2175
+     },
+     "2026": {
+      "censored": 1,
+      "hit_rate": 0.5040418449833571,
+      "hits": 1060,
+      "observed": 2103,
+      "qualifying": 2104
+     }
+    }
+   },
+   "summary": {
+    "breakout_events": 11407,
+    "by_level": {
+     "prior_asia_high": {
+      "breakout_events": 1256,
+      "conservative_hit_rate": 0.1393312101910828,
+      "observed_qualifying": 1256,
+      "qualifying_breakouts": 1256,
+      "reversal_hits": 175
+     },
+     "prior_asia_low": {
+      "breakout_events": 1225,
+      "conservative_hit_rate": 0.17170891251022077,
+      "observed_qualifying": 1223,
+      "qualifying_breakouts": 1223,
+      "reversal_hits": 210
+     },
+     "prior_day_high": {
+      "breakout_events": 1504,
+      "conservative_hit_rate": 0.12441783100465735,
+      "observed_qualifying": 1503,
+      "qualifying_breakouts": 1503,
+      "reversal_hits": 187
+     },
+     "prior_day_low": {
+      "breakout_events": 1413,
+      "conservative_hit_rate": 0.18781006378454995,
+      "observed_qualifying": 1411,
+      "qualifying_breakouts": 1411,
+      "reversal_hits": 265
+     },
+     "prior_london_high": {
+      "breakout_events": 1258,
+      "conservative_hit_rate": 0.1383147853736089,
+      "observed_qualifying": 1258,
+      "qualifying_breakouts": 1258,
+      "reversal_hits": 174
+     },
+     "prior_london_low": {
+      "breakout_events": 1193,
+      "conservative_hit_rate": 0.17983193277310924,
+      "observed_qualifying": 1190,
+      "qualifying_breakouts": 1190,
+      "reversal_hits": 214
+     },
+     "prior_month_high": {
+      "breakout_events": 53,
+      "conservative_hit_rate": 0.019230769230769232,
+      "observed_qualifying": 52,
+      "qualifying_breakouts": 52,
+      "reversal_hits": 1
+     },
+     "prior_month_low": {
+      "breakout_events": 33,
+      "conservative_hit_rate": 0.12121212121212122,
+      "observed_qualifying": 33,
+      "qualifying_breakouts": 33,
+      "reversal_hits": 4
+     },
+     "prior_ny_high": {
+      "breakout_events": 1534,
+      "conservative_hit_rate": 0.13185378590078328,
+      "observed_qualifying": 1532,
+      "qualifying_breakouts": 1533,
+      "reversal_hits": 202
+     },
+     "prior_ny_low": {
+      "breakout_events": 1491,
+      "conservative_hit_rate": 0.1821236559139785,
+      "observed_qualifying": 1488,
+      "qualifying_breakouts": 1488,
+      "reversal_hits": 271
+     },
+     "prior_week_high": {
+      "breakout_events": 244,
+      "conservative_hit_rate": 0.09016393442622951,
+      "observed_qualifying": 244,
+      "qualifying_breakouts": 244,
+      "reversal_hits": 22
+     },
+     "prior_week_low": {
+      "breakout_events": 203,
+      "conservative_hit_rate": 0.18226600985221675,
+      "observed_qualifying": 203,
+      "qualifying_breakouts": 203,
+      "reversal_hits": 37
+     }
+    },
+    "conservative_hit_rate": 0.15465636794522952,
+    "observed_qualifying": 11393,
+    "outcomes": {
+     "ambiguous_same_m1_bar": 39,
+     "breakout_over_500_before_reversal": 1319,
+     "breakout_over_500_initial": 13,
+     "no_reversal_within_horizon": 8273,
+     "reversal_hit": 1762,
+     "right_censored_end_of_data": 1
+    },
+    "qualifying_breakouts": 11394,
+    "reversal_hits": 1762,
+    "right_censored": 1,
+    "wilson_95_ci": [
+     0.14813345769442665,
+     0.16141208363538517
+    ]
+   },
+   "variation": "rev500"
+  },
+  {
+   "parameters": {
+    "horizon_hours": 12,
+    "max_breakout_pips": 500,
+    "reversal_pips": 1000
+   },
+   "per_period": {
+    "by_side": {
+     "long": {
+      "censored": 0,
+      "hit_rate": 0.015320836337418889,
+      "hits": 85,
+      "observed": 5548,
+      "qualifying": 5548
+     },
+     "short": {
+      "censored": 1,
+      "hit_rate": 0.01283147989734816,
+      "hits": 75,
+      "observed": 5845,
+      "qualifying": 5846
+     }
+    },
+    "by_year": {
+     "2021": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 232,
+      "qualifying": 232
+     },
+     "2022": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 2290,
+      "qualifying": 2290
+     },
+     "2023": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 2363,
+      "qualifying": 2363
+     },
+     "2024": {
+      "censored": 0,
+      "hit_rate": 0.0,
+      "hits": 0,
+      "observed": 2230,
+      "qualifying": 2230
+     },
+     "2025": {
+      "censored": 0,
+      "hit_rate": 0.0073563218390804595,
+      "hits": 16,
+      "observed": 2175,
+      "qualifying": 2175
+     },
+     "2026": {
+      "censored": 1,
+      "hit_rate": 0.06847360912981455,
+      "hits": 144,
+      "observed": 2103,
+      "qualifying": 2104
+     }
+    }
+   },
+   "summary": {
+    "breakout_events": 11407,
+    "by_level": {
+     "prior_asia_high": {
+      "breakout_events": 1256,
+      "conservative_hit_rate": 0.016719745222929936,
+      "observed_qualifying": 1256,
+      "qualifying_breakouts": 1256,
+      "reversal_hits": 21
+     },
+     "prior_asia_low": {
+      "breakout_events": 1225,
+      "conservative_hit_rate": 0.011447260834014717,
+      "observed_qualifying": 1223,
+      "qualifying_breakouts": 1223,
+      "reversal_hits": 14
+     },
+     "prior_day_high": {
+      "breakout_events": 1504,
+      "conservative_hit_rate": 0.00998003992015968,
+      "observed_qualifying": 1503,
+      "qualifying_breakouts": 1503,
+      "reversal_hits": 15
+     },
+     "prior_day_low": {
+      "breakout_events": 1413,
+      "conservative_hit_rate": 0.01700921332388377,
+      "observed_qualifying": 1411,
+      "qualifying_breakouts": 1411,
+      "reversal_hits": 24
+     },
+     "prior_london_high": {
+      "breakout_events": 1258,
+      "conservative_hit_rate": 0.015103338632750398,
+      "observed_qualifying": 1258,
+      "qualifying_breakouts": 1258,
+      "reversal_hits": 19
+     },
+     "prior_london_low": {
+      "breakout_events": 1193,
+      "conservative_hit_rate": 0.015126050420168067,
+      "observed_qualifying": 1190,
+      "qualifying_breakouts": 1190,
+      "reversal_hits": 18
+     },
+     "prior_month_high": {
+      "breakout_events": 53,
+      "conservative_hit_rate": 0.0,
+      "observed_qualifying": 52,
+      "qualifying_breakouts": 52,
+      "reversal_hits": 0
+     },
+     "prior_month_low": {
+      "breakout_events": 33,
+      "conservative_hit_rate": 0.0,
+      "observed_qualifying": 33,
+      "qualifying_breakouts": 33,
+      "reversal_hits": 0
+     },
+     "prior_ny_high": {
+      "breakout_events": 1534,
+      "conservative_hit_rate": 0.01174934725848564,
+      "observed_qualifying": 1532,
+      "qualifying_breakouts": 1533,
+      "reversal_hits": 18
+     },
+     "prior_ny_low": {
+      "breakout_events": 1491,
+      "conservative_hit_rate": 0.018145161290322582,
+      "observed_qualifying": 1488,
+      "qualifying_breakouts": 1488,
+      "reversal_hits": 27
+     },
+     "prior_week_high": {
+      "breakout_events": 244,
+      "conservative_hit_rate": 0.00819672131147541,
+      "observed_qualifying": 244,
+      "qualifying_breakouts": 244,
+      "reversal_hits": 2
+     },
+     "prior_week_low": {
+      "breakout_events": 203,
+      "conservative_hit_rate": 0.009852216748768473,
+      "observed_qualifying": 203,
+      "qualifying_breakouts": 203,
+      "reversal_hits": 2
+     }
+    },
+    "conservative_hit_rate": 0.014043711050645133,
+    "observed_qualifying": 11393,
+    "outcomes": {
+     "ambiguous_same_m1_bar": 3,
+     "breakout_over_500_before_reversal": 1029,
+     "breakout_over_500_initial": 13,
+     "no_reversal_within_horizon": 10201,
+     "reversal_hit": 160,
+     "right_censored_end_of_data": 1
+    },
+    "qualifying_breakouts": 11394,
+    "reversal_hits": 160,
+    "right_censored": 1,
+    "wilson_95_ci": [
+     0.012040951048197478,
+     0.016374067269886952
+    ]
+   },
+   "variation": "horizon12"
+  }
+ ],
+ "verdict": {
+  "outcome": "insufficient_evidence",
+  "rationale": "Hit-rate study without execution costs or fills; not a profitability claim."
+ }
+}

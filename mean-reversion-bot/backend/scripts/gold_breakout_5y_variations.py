@@ -134,6 +134,8 @@ def main() -> None:
              "key": v["variation"],
              "variant": f"cap{v['parameters']['max_breakout_pips']}/rev{v['parameters']['reversal_pips']}/h{v['parameters']['horizon_hours']}",
              "independent_events_all": v["summary"]["qualifying_breakouts"],
+             "independent_events_oos": 0,
+             "cost_sensitivity_R": None,
              "oos_expectancy_R": None, "oos_pf": None, "oos_max_dd_R": None,
              "all_expectancy_R": None,
              "reversal_hit_rate": v["summary"]["conservative_hit_rate"],
@@ -156,6 +158,7 @@ def main() -> None:
            "family_label": results["meta"]["family_label"], "engine": "lab",
            "created_at": results["meta"]["created_at"], "symbol": "XAUUSD",
            "dataset_name": results["dataset"]["name"], "row_count": len(bars),
+           "config": config,
            "config_fingerprint": SVC.config_fingerprint(SVC.fingerprintable_view(config)),
            "code_version": SVC.code_version(), "determinism_check": False,
            "data_integrity": {"notes": ["Restored Dukascopy store; loaded from sqlite directly"]}}

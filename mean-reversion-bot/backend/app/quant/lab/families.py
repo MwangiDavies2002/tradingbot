@@ -728,6 +728,52 @@ LAB_FAMILIES: dict[str, dict] = {
         "timeframe_class": "intraday",
         "max_timeframe_sec": 3600,
     },
+    "portfolio_multi": {
+        "key": "portfolio_multi", "engine": "lab",
+        "label": "Multi-Strategy Portfolio",
+        "description":
+            "Combined portfolio research: pick two or more lab strategies "
+            "(drive-reversal, custom-condition, mean-reversion templates, plus "
+            "the gold Level Limit and Liquidity Breakouts v3 engines on the "
+            "connected MT5 XAUUSD M1 cache); their trades are merged and "
+            "executed together on one dataset with shared risk-per-trade, max "
+            "concurrent positions and total exposure caps. Every executed trade keeps "
+            "its originating strategy for attribution. Research only.",
+        "direction": "long|short|both",
+        "params_schema": [
+            {"key": "risk_per_trade_pct", "label": "Risk per trade (% equity, R units)",
+             "type": "float", "min": 0.01, "max": 100.0, "step": 0.1,
+             "help": "Position sizing weight per executed trade, in % of equity."},
+            {"key": "max_concurrent_positions", "label": "Max concurrent positions",
+             "type": "int", "min": 1, "max": 50,
+             "help": "Portfolio-wide cap on simultaneously open positions."},
+            {"key": "max_total_risk_pct", "label": "Max total risk (% equity)",
+             "type": "float", "min": 0.01, "max": 500.0, "step": 0.1,
+             "help": "Cap on the sum of open-position risk weights."},
+            {"key": "cost_R_per_trade", "label": "Cost per trade (R)",
+             "type": "float", "min": 0.0, "max": 10.0, "step": 0.01,
+             "help": "Flat per-trade cost subtracted from each trade's gross R."},
+            {"key": "date_start", "label": "Date start (optional, YYYY-MM-DD)",
+             "type": "string",
+             "help": "Only execute signals entering on/after this date."},
+            {"key": "date_end", "label": "Date end (optional, YYYY-MM-DD)",
+             "type": "string",
+             "help": "Only execute signals entering on/before this date."},
+            {"key": "portfolio_note", "type": "stop",
+             "help": "Select the member strategies with the 'Portfolio members' selector above. At least two required."},
+        ],
+        "default_config": {
+            "family": "portfolio_multi",
+            "members": [],
+            "risk_per_trade_pct": 1.0,
+            "max_concurrent_positions": 3,
+            "max_total_risk_pct": 5.0,
+            "cost_R_per_trade": 0.0,
+        },
+        "requires_volume": False,
+        "timeframe_class": "intraday",
+        "max_timeframe_sec": 3600,
+    },
     # ── legacy, script-backed families: historical research artifacts ──
     "orb": {"key": "orb", "engine": "legacy_script",
             "label": "Opening-Range Breakout (S1–S5) — legacy study artifact",

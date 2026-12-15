@@ -1,0 +1,968 @@
+{
+ "run_id": "lab_XAUUSD_liquidity_trading_v3_20261213_131500_c37310",
+ "status": "done",
+ "stage": null,
+ "family": "gold_liquidity_trading_v3",
+ "family_label": "XAUUSD Liquidity Breakouts v3 \u2014 M15 fixed-risk, recovery and trend",
+ "engine": "gold_liquidity_trading_v3",
+ "created_at": "2026-12-13T13:15:00.886608+00:00",
+ "symbol": "XAUUSD",
+ "dataset_id": "connected-mt5-xauusd-m1",
+ "dataset_name": "Stored XAUUSD M1 \u00b7 MT5 local cache",
+ "row_count": 400000,
+ "config_fingerprint": "a0d4950283b22004d6139fa62125a4e9053a47fc7697666155afecf94443fb0d",
+ "code_version": {
+  "label": "lab-1.0.0",
+  "files": {
+   "__init__.py": "24621079c46e",
+   "_sd_blocks.py": "f4ed2cc55822",
+   "conditions.py": "789c4a8ea78c",
+   "families.py": "3b301f39bf83",
+   "indicators.py": "1fc6301c857b",
+   "mean_reversion_templates.py": "54f4839af011",
+   "metadata.py": "5d1ad0974dbf",
+   "portfolio.py": "2628a3f7ef55",
+   "service.py": "73a8f53f0bef",
+   "simulation.py": "590db8adef48",
+   "stats.py": "3e410089798f",
+   "supply_demand.py": "0781d477e30a",
+   "gold_liquidity_trading_v3.py": "24e154fa4232",
+   "gold_liquidity_comparison.py": "2f25442a3aa7",
+   "level_limit_gold.py": "576767b62461"
+  }
+ },
+ "determinism_check": false,
+ "data_integrity": {
+  "sha256": "bc95e7c3e345fb236e8eedb293a0c02efa9ffdec90edaf20af426199e760c789",
+  "first_ts": "2025-10-23T23:47:00+00:00",
+  "last_ts": "2026-12-11T21:43:00+00:00",
+  "unique_bars": 400000
+ },
+ "config_sha256": "69f972b697bc041a33ce11d5fa6f380d5235912915bfa2f3140cc820e86a92ae",
+ "duration_s": 6177.8,
+ "deterministic": false,
+ "result_sha256": "d3e5db730ff6d3b558a8dda27cbdd6145b217d9ecf31aaca68dd428ba84653c4",
+ "report_location": "data/bench/lab/runs/lab_XAUUSD_liquidity_trading_v3_20261213_131500_c37310/report.md",
+ "results_location": "data/bench/lab/runs/lab_XAUUSD_liquidity_trading_v3_20261213_131500_c37310/results.json",
+ "charts_location": "data/bench/lab/runs/lab_XAUUSD_liquidity_trading_v3_20261213_131500_c37310/charts.json",
+ "execution_log_location": "data/bench/lab/runs/lab_XAUUSD_liquidity_trading_v3_20261213_131500_c37310/execution.log",
+ "events_location": "data/bench/lab/runs/lab_XAUUSD_liquidity_trading_v3_20261213_131500_c37310/events.jsonl.gz",
+ "events_sha256": "5cafe958f8b6a4f430dd5ce5e7ccedff6f2ac161f76a864dbceeb91dbc5ee567",
+ "event_records_n": 1935653,
+ "signals_location": "data/bench/lab/runs/lab_XAUUSD_liquidity_trading_v3_20261213_131500_c37310/signals.jsonl.gz",
+ "signals_sha256": "4045966c117f5daa375042d5c1cdfdb51e2b526058cbfa2b4986cd2d56ce210d",
+ "signals_records_n": 22701,
+ "comparison_table": [
+  {
+   "scenario_id": "always_reversal|tp500|pyramid0|recoverynone|rt0|depth0",
+   "mode": "always_reversal",
+   "target_pips": 500,
+   "pyramiding": false,
+   "recovery_variant": "none",
+   "recovery_target_pips": null,
+   "recovery_depth": 0,
+   "expectancy_r": -0.0033681906515290747,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -1.2622000000000115,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 1.0,
+   "max_drawdown_r": 63.49119999999962,
+   "maximum_concurrent_recovery_orders": 0,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp500|pyramid0|recoveryA|rt500|depth1",
+   "mode": "always_reversal",
+   "target_pips": 500,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 500,
+   "recovery_depth": 1,
+   "expectancy_r": -0.011188483174797979,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -2.042199999999993,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 182.51059999999978,
+   "maximum_concurrent_recovery_orders": 33,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp500|pyramid0|recoveryA|rt500|depth2",
+   "mode": "always_reversal",
+   "target_pips": 500,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 500,
+   "recovery_depth": 2,
+   "expectancy_r": -0.012743806893730164,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -3.0315999999999983,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 197.71699999999976,
+   "maximum_concurrent_recovery_orders": 40,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp500|pyramid0|recoveryA|rt500|depth3",
+   "mode": "always_reversal",
+   "target_pips": 500,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 500,
+   "recovery_depth": 3,
+   "expectancy_r": -0.013996501994476815,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -4.0558,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 209.96459999999948,
+   "maximum_concurrent_recovery_orders": 40,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp500|pyramid0|recoveryA|rt1000|depth1",
+   "mode": "always_reversal",
+   "target_pips": 500,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 1000,
+   "recovery_depth": 1,
+   "expectancy_r": -0.007770686304592396,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -2.042199999999993,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 161.7137999999998,
+   "maximum_concurrent_recovery_orders": 33,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp500|pyramid0|recoveryA|rt1000|depth2",
+   "mode": "always_reversal",
+   "target_pips": 500,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 1000,
+   "recovery_depth": 2,
+   "expectancy_r": -0.005418226449831226,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -3.0315999999999983,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 138.71379999999988,
+   "maximum_concurrent_recovery_orders": 40,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp500|pyramid0|recoveryA|rt1000|depth3",
+   "mode": "always_reversal",
+   "target_pips": 500,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 1000,
+   "recovery_depth": 3,
+   "expectancy_r": -0.006341229415976261,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -4.0558,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 147.73799999999983,
+   "maximum_concurrent_recovery_orders": 40,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp500|pyramid0|recoveryB|rt500|depth1",
+   "mode": "always_reversal",
+   "target_pips": 500,
+   "pyramiding": false,
+   "recovery_variant": "B",
+   "recovery_target_pips": 500,
+   "recovery_depth": 1,
+   "expectancy_r": -0.007133435614196556,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -2.1421999999999937,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 107.46879999999975,
+   "maximum_concurrent_recovery_orders": 33,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp500|pyramid0|recoveryB|rt500|depth2",
+   "mode": "always_reversal",
+   "target_pips": 500,
+   "pyramiding": false,
+   "recovery_variant": "B",
+   "recovery_target_pips": 500,
+   "recovery_depth": 2,
+   "expectancy_r": -0.007095509870103276,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -3.3128000000000064,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 110.09799999999971,
+   "maximum_concurrent_recovery_orders": 36,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp500|pyramid0|recoveryB|rt500|depth3",
+   "mode": "always_reversal",
+   "target_pips": 500,
+   "pyramiding": false,
+   "recovery_variant": "B",
+   "recovery_target_pips": 500,
+   "recovery_depth": 3,
+   "expectancy_r": -0.007095509870103276,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -4.312800000000006,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 110.09799999999971,
+   "maximum_concurrent_recovery_orders": 36,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp500|pyramid0|recoveryB|rt1000|depth1",
+   "mode": "always_reversal",
+   "target_pips": 500,
+   "pyramiding": false,
+   "recovery_variant": "B",
+   "recovery_target_pips": 1000,
+   "recovery_depth": 1,
+   "expectancy_r": -0.010328035184616922,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -2.1421999999999937,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 153.68519999999972,
+   "maximum_concurrent_recovery_orders": 33,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp500|pyramid0|recoveryB|rt1000|depth2",
+   "mode": "always_reversal",
+   "target_pips": 500,
+   "pyramiding": false,
+   "recovery_variant": "B",
+   "recovery_target_pips": 1000,
+   "recovery_depth": 2,
+   "expectancy_r": -0.011210637209778012,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -3.3128000000000064,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 168.87379999999956,
+   "maximum_concurrent_recovery_orders": 36,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp500|pyramid0|recoveryB|rt1000|depth3",
+   "mode": "always_reversal",
+   "target_pips": 500,
+   "pyramiding": false,
+   "recovery_variant": "B",
+   "recovery_target_pips": 1000,
+   "recovery_depth": 3,
+   "expectancy_r": -0.01125895468957754,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -4.380399999999991,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 169.3461999999995,
+   "maximum_concurrent_recovery_orders": 36,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1000|pyramid0|recoverynone|rt0|depth0",
+   "mode": "always_reversal",
+   "target_pips": 1000,
+   "pyramiding": false,
+   "recovery_variant": "none",
+   "recovery_target_pips": null,
+   "recovery_depth": 0,
+   "expectancy_r": 0.021984105553850816,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -1.4044000000000052,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 1.0,
+   "max_drawdown_r": 74.14659999999989,
+   "maximum_concurrent_recovery_orders": 0,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1000|pyramid0|recoveryA|rt500|depth1",
+   "mode": "always_reversal",
+   "target_pips": 1000,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 500,
+   "recovery_depth": 1,
+   "expectancy_r": 0.015208223381405272,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -2.042199999999993,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 105.45100000000028,
+   "maximum_concurrent_recovery_orders": 39,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1000|pyramid0|recoveryA|rt500|depth2",
+   "mode": "always_reversal",
+   "target_pips": 1000,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 500,
+   "recovery_depth": 2,
+   "expectancy_r": 0.013423504142374896,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -3.2428000000000066,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 132.90740000000028,
+   "maximum_concurrent_recovery_orders": 42,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1000|pyramid0|recoveryA|rt500|depth3",
+   "mode": "always_reversal",
+   "target_pips": 1000,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 500,
+   "recovery_depth": 3,
+   "expectancy_r": 0.012068528178377759,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -4.242800000000006,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 143.15500000000029,
+   "maximum_concurrent_recovery_orders": 42,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1000|pyramid0|recoveryA|rt1000|depth1",
+   "mode": "always_reversal",
+   "target_pips": 1000,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 1000,
+   "recovery_depth": 1,
+   "expectancy_r": 0.020401391019740138,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -2.042199999999993,
+   "chain_loss_p95_r": 1.000000000000009,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 119.06540000000028,
+   "maximum_concurrent_recovery_orders": 39,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1000|pyramid0|recoveryA|rt1000|depth2",
+   "mode": "always_reversal",
+   "target_pips": 1000,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 1000,
+   "recovery_depth": 2,
+   "expectancy_r": 0.022928464764242543,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -3.2428000000000066,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.000576000000006,
+   "max_drawdown_r": 135.29700000000028,
+   "maximum_concurrent_recovery_orders": 44,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1000|pyramid0|recoveryA|rt1000|depth3",
+   "mode": "always_reversal",
+   "target_pips": 1000,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 1000,
+   "recovery_depth": 3,
+   "expectancy_r": 0.021596338345095563,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -4.242800000000006,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 160.3212000000003,
+   "maximum_concurrent_recovery_orders": 46,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1000|pyramid0|recoveryB|rt500|depth1",
+   "mode": "always_reversal",
+   "target_pips": 1000,
+   "pyramiding": false,
+   "recovery_variant": "B",
+   "recovery_target_pips": 500,
+   "recovery_depth": 1,
+   "expectancy_r": 0.01705189731001324,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -2.1421999999999937,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 71.0256000000002,
+   "maximum_concurrent_recovery_orders": 34,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1000|pyramid0|recoveryB|rt500|depth2",
+   "mode": "always_reversal",
+   "target_pips": 1000,
+   "pyramiding": false,
+   "recovery_variant": "B",
+   "recovery_target_pips": 500,
+   "recovery_depth": 2,
+   "expectancy_r": 0.01688526132760555,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -3.3128000000000064,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 82.12640000000022,
+   "maximum_concurrent_recovery_orders": 43,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1000|pyramid0|recoveryB|rt500|depth3",
+   "mode": "always_reversal",
+   "target_pips": 1000,
+   "pyramiding": false,
+   "recovery_variant": "B",
+   "recovery_target_pips": 500,
+   "recovery_depth": 3,
+   "expectancy_r": 0.01688526132760555,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -4.312800000000006,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 82.12640000000019,
+   "maximum_concurrent_recovery_orders": 43,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1000|pyramid0|recoveryB|rt1000|depth1",
+   "mode": "always_reversal",
+   "target_pips": 1000,
+   "pyramiding": false,
+   "recovery_variant": "B",
+   "recovery_target_pips": 1000,
+   "recovery_depth": 1,
+   "expectancy_r": 0.012908090416283068,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -2.1421999999999937,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 90.79320000000018,
+   "maximum_concurrent_recovery_orders": 34,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1000|pyramid0|recoveryB|rt1000|depth2",
+   "mode": "always_reversal",
+   "target_pips": 1000,
+   "pyramiding": false,
+   "recovery_variant": "B",
+   "recovery_target_pips": 1000,
+   "recovery_depth": 2,
+   "expectancy_r": 0.011820926664621006,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -3.3128000000000064,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 113.89400000000018,
+   "maximum_concurrent_recovery_orders": 43,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1000|pyramid0|recoveryB|rt1000|depth3",
+   "mode": "always_reversal",
+   "target_pips": 1000,
+   "pyramiding": false,
+   "recovery_variant": "B",
+   "recovery_target_pips": 1000,
+   "recovery_depth": 3,
+   "expectancy_r": 0.01177260918482148,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -4.380399999999991,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 120.3664000000002,
+   "maximum_concurrent_recovery_orders": 43,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1500|pyramid0|recoverynone|rt0|depth0",
+   "mode": "always_reversal",
+   "target_pips": 1500,
+   "pyramiding": false,
+   "recovery_variant": "none",
+   "recovery_target_pips": null,
+   "recovery_depth": 0,
+   "expectancy_r": 0.036184514677303804,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -1.4044000000000052,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 1.0,
+   "max_drawdown_r": 95.82820000000049,
+   "maximum_concurrent_recovery_orders": 0,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1500|pyramid0|recoveryA|rt500|depth1",
+   "mode": "always_reversal",
+   "target_pips": 1500,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 500,
+   "recovery_depth": 1,
+   "expectancy_r": 0.029817755957860213,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -2.042199999999993,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 95.93500000000017,
+   "maximum_concurrent_recovery_orders": 39,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1500|pyramid0|recoveryA|rt500|depth2",
+   "mode": "always_reversal",
+   "target_pips": 1500,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 500,
+   "recovery_depth": 2,
+   "expectancy_r": 0.028033036718829833,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -3.2428000000000066,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 101.9752000000004,
+   "maximum_concurrent_recovery_orders": 43,
+   "ambiguous_stop_first_bars": 0
+  },
+  {
+   "scenario_id": "always_reversal|tp1500|pyramid0|recoveryA|rt500|depth3",
+   "mode": "always_reversal",
+   "target_pips": 1500,
+   "pyramiding": false,
+   "recovery_variant": "A",
+   "recovery_target_pips": 500,
+   "recovery_depth": 3,
+   "expectancy_r": 0.0266780607548327,
+   "trade_chains": 9777,
+   "worst_chain_loss_r": -4.242800000000006,
+   "chain_loss_p95_r": 1.0,
+   "chain_loss_p99_r": 2.0,
+   "max_drawdown_r": 115.07260000000005,
+   "maximum_concurrent_recovery_orders": 43,
+   "ambiguous_stop_first_bars": 0
+  }
+ ],
+ "answers": {
+  "summary": {
+   "event_count_before_dedup": 52800,
+   "event_count_after_dedup": 22701,
+   "cooldown_suppressed": 12924,
+   "all_scenarios_count": 234,
+   "out_of_sample_selection": "development-ranked winner; no ranking or tuning on holdout outcomes",
+   "best_development_scenario": {
+    "scenario_id": "trend_pullback|tp1500|pyramid0|recoverynone|rt0|depth0",
+    "expectancy_r": 0.10350967741935477,
+    "trade_chains": 2604
+   },
+   "best_out_of_sample_scenario": {
+    "scenario_id": "trend_pullback|tp1500|pyramid0|recoverynone|rt0|depth0",
+    "expectancy_r": 0.07562871287128717,
+    "trade_chains": 1111,
+    "profitable_quarters": 1
+   },
+   "verdict": "inconclusive",
+   "verdict_reason": "The development-selected setup is positive in the chronological holdout, but one year of bid-only bars with costs ignored cannot establish tradability.",
+   "flag_setups_profitable_in_only_1_or_2_quarters": [
+    {
+     "flag": "sweep_close_back_inside_5=true",
+     "trade_chains": 7405,
+     "profitable_quarters": [
+      "2026-Q1",
+      "2026-Q4"
+     ],
+     "quarter_count": 2,
+     "expectancy_r": 0.01743486833220784,
+     "quarterly": [
+      {
+       "quarter": "2025-Q4",
+       "event_count": 2746,
+       "trade_chains": 1176,
+       "expectancy_r": -0.010710374149660104,
+       "win_rate": 0.47534013605442177,
+       "profitable": false,
+       "development": {
+        "event_count": 2746,
+        "trade_chains": 1176,
+        "expectancy_r": -0.010710374149660104,
+        "profitable": false
+       },
+       "out_of_sample": {
+        "event_count": 0,
+        "trade_chains": 0,
+        "expectancy_r": null,
+        "profitable": false
+       }
+      },
+      {
+       "quarter": "2026-Q1",
+       "event_count": 3718,
+       "trade_chains": 1618,
+       "expectancy_r": 0.05704882571075383,
+       "win_rate": 0.4338689740420272,
+       "profitable": true,
+       "development": {
+        "event_count": 3718,
+        "trade_chains": 1618,
+        "expectancy_r": 0.05704882571075383,
+        "profitable": true
+       },
+       "out_of_sample": {
+        "event_count": 0,
+        "trade_chains": 0,
+        "expectancy_r": null,
+        "profitable": false
+       }
+      },
+      {
+       "quarter": "2026-Q2",
+       "event_count": 3832,
+       "trade_chains": 1662,
+       "expectancy_r": -0.0017382671480144294,
+       "win_rate": 0.44584837545126355,
+       "profitable": false,
+       "development": {
+        "event_count": 3832,
+        "trade_chains": 1662,
+        "expectancy_r": -0.0017382671480144294,
+        "profitable": false
+       },
+       "out_of_sample": {
+        "event_count": 0,
+        "trade_chains": 0,
+        "expectancy_r": null,
+        "profitable": false
+       }
+      },
+      {
+       "quarter": "2026-Q3",
+       "event_count": 3921,
+       "trade_chains": 1626,
+       "expectancy_r": -0.015082902829028254,
+       "win_rate": 0.45141451414514144,
+       "profitable": false,
+       "development": {
+        "event_count": 1646,
+        "trade_chains": 682,
+        "expectancy_r": -0.01688211143694994,
+        "profitable": false
+       },
+       "out_of_sample": {
+        "event_count": 2048,
+        "trade_chains": 850,
+        "expectancy_r": 0.0023585882352941128,
+        "profitable": true
+       }
+      },
+      {
+       "quarter": "2026-Q4",
+       "event_count": 3084,
+       "trade_chains": 1323,
+       "expectancy_r": 0.05805699168556279,
+       "win_rate": 0.46938775510204084,
+       "profitable": true,
+       "development": {
+        "event_count": 0,
+        "trade_chains": 0,
+        "expectancy_r": null,
+        "profitable": false
+       },
+       "out_of_sample": {
+        "event_count": 3084,
+        "trade_chains": 1323,
+        "expectancy_r": 0.05805699168556279,
+        "profitable": true
+       }
+      }
+     ]
+    },
+    {
+     "flag": "wick_ratio_bin=high",
+     "trade_chains": 1316,
+     "profitable_quarters": [
+      "2025-Q4",
+      "2026-Q1"
+     ],
+     "quarter_count": 2,
+     "expectancy_r": 0.022084498480242822,
+     "quarterly": [
+      {
+       "quarter": "2025-Q4",
+       "event_count": 534,
+       "trade_chains": 242,
+       "expectancy_r": 0.004436363636362878,
+       "win_rate": 0.5041322314049587,
+       "profitable": true,
+       "development": {
+        "event_count": 534,
+        "trade_chains": 242,
+        "expectancy_r": 0.004436363636362878,
+        "profitable": true
+       },
+       "out_of_sample": {
+        "event_count": 0,
+        "trade_chains": 0,
+        "expectancy_r": null,
+        "profitable": false
+       }
+      },
+      {
+       "quarter": "2026-Q1",
+       "event_count": 709,
+       "trade_chains": 308,
+       "expectancy_r": 0.1391590909090906,
+       "win_rate": 0.461038961038961,
+       "profitable": true,
+       "development": {
+        "event_count": 709,
+        "trade_chains": 308,
+        "expectancy_r": 0.1391590909090906,
+        "profitable": true
+       },
+       "out_of_sample": {
+        "event_count": 0,
+        "trade_chains": 0,
+        "expectancy_r": null,
+        "profitable": false
+       }
+      },
+      {
+       "quarter": "2026-Q2",
+       "event_count": 649,
+       "trade_chains": 272,
+       "expectancy_r": -0.044637500000000066,
+       "win_rate": 0.43014705882352944,
+       "profitable": false,
+       "development": {
+        "event_count": 649,
+        "trade_chains": 272,
+        "expectancy_r": -0.044637500000000066,
+        "profitable": false
+       },
+       "out_of_sample": {
+        "event_count": 0,
+        "trade_chains": 0,
+        "expectancy_r": null,
+        "profitable": false
+       }
+      },
+      {
+       "quarter": "2026-Q3",
+       "event_count": 672,
+       "trade_chains": 266,
+       "expectancy_r": -0.0003661654135340714,
+       "win_rate": 0.49624060150375937,
+       "profitable": false,
+       "development": {
+        "event_count": 296,
+        "trade_chains": 120,
+        "expectancy_r": 0.0054399999999996595,
+        "profitable": true
+       },
+       "out_of_sample": {
+        "event_count": 344,
+        "trade_chains": 136,
+        "expectancy_r": 0.016413235294117614,
+        "profitable": true
+       }
+      },
+      {
+       "quarter": "2026-Q4",
+       "event_count": 533,
+       "trade_chains": 228,
+       "expectancy_r": -0.01154649122807063,
+       "win_rate": 0.4517543859649123,
+       "profitable": false,
+       "development": {
+        "event_count": 0,
+        "trade_chains": 0,
+        "expectancy_r": null,
+        "profitable": false
+       },
+       "out_of_sample": {
+        "event_count": 533,
+        "trade_chains": 228,
+        "expectancy_r": -0.01154649122807063,
+        "profitable": false
+       }
+      }
+     ]
+    },
+    {
+     "flag": "displacement_bin=250-500",
+     "trade_chains": 62,
+     "profitable_quarters": [
+      "2026-Q1",
+      "2026-Q2"
+     ],
+     "quarter_count": 2,
+     "expectancy_r": 0.09383225806451617,
+     "quarterly": [
+      {
+       "quarter": "2025-Q4",
+       "event_count": 6,
+       "trade_chains": 2,
+       "expectancy_r": -0.5021000000000003,
+       "win_rate": 0.0,
+       "profitable": false,
+       "development": {
+        "event_count": 6,
+        "trade_chains": 2,
+        "expectancy_r": -0.5021000000000003,
+        "profitable": false
+       },
+       "out_of_sample": {
+        "event_count": 0,
+        "trade_chains": 0,
+        "expectancy_r": null,
+        "profitable": false
+       }
+      },
+      {
+       "quarter": "2026-Q1",
+       "event_count": 120,
+       "trade_chains": 49,
+       "expectancy_r": 0.19628979591836732,
+       "win_rate": 0.40816326530612246,
+       "profitable": true,
+       "development": {
+        "event_count": 120,
+        "trade_chains": 49,
+        "expectancy_r": 0.19628979591836732,
+        "profitable": true
+       },
+       "out_of_sample": {
+        "event_count": 0,
+        "trade_chains": 0,
+        "expectancy_r": null,
+        "profitable": false
+       }
+      },
+      {
+       "quarter": "2026-Q2",
+       "event_count": 10,
+       "trade_chains": 6,
+       "expectancy_r": 0.29833333333333334,
+       "win_rate": 0.5,
+       "profitable": true,
+       "development": {
+        "event_count": 10,
+        "trade_chains": 6,
+        "expectancy_r": 0.29833333333333334,
+        "profitable": true
+       },
+       "out_of_sample": {
+        "event_count": 0,
+        "trade_chains": 0,
+        "expectancy_r": null,
+        "profitable": false
+       }
+      },
+      {
+       "quarter": "2026-Q3",
+       "event_count": 4,
+       "trade_chains": 2,
+       "expectancy_r": -0.793199999999997,
+       "win_rate": 0.0,
+       "profitable": false,
+       "development": {
+        "event_count": 3,
+        "trade_chains": 2,
+        "expectancy_r": -0.793199999999997,
+        "profitable": false
+       },
+       "out_of_sample": {
+        "event_count": 1,
+        "trade_chains": 0,
+        "expectancy_r": null,
+        "profitable": false
+       }
+      },
+      {
+       "quarter": "2026-Q4",
+       "event_count": 11,
+       "trade_chains": 3,
+       "expectancy_r": -1.0,
+       "win_rate": 0.0,
+       "profitable": false,
+       "development": {
+        "event_count": 0,
+        "trade_chains": 0,
+        "expectancy_r": null,
+        "profitable": false
+       },
+       "out_of_sample": {
+        "event_count": 11,
+        "trade_chains": 3,
+        "expectancy_r": -1.0,
+        "profitable": false
+       }
+      }
+     ]
+    },
+    {
+     "flag": "atr_regime=unavailable_first_quarter",
+     "trade_chains": 1577,
+     "profitable_quarters": [
+      "2025-Q4"
+     ],
+     "quarter_count": 1,
+     "expectancy_r": 0.018541407736206963,
+     "quarterly": [
+      {
+       "quarter": "2025-Q4",
+       "event_count": 3648,
+       "trade_chains": 1577,
+       "expectancy_r": 0.018541407736206963,
+       "win_rate": 0.49080532656943565,
+       "profitable": true,
+       "development": {
+        "event_count": 3648,
+        "trade_chains": 1577,
+        "expectancy_r": 0.018541407736206963,
+        "profitable": true
+       },
+       "out_of_sample": {
+        "event_count": 0,
+        "trade_chains": 0,
+        "expectancy_r": null,
+        "profitable": false
+       }
+      }
+     ]
+    }
+   ]
+  },
+  "verdict": {
+   "outcome": "inconclusive",
+   "rationale": "The development-selected setup is positive in the chronological holdout, but one year of bid-only bars with costs ignored cannot establish tradability."
+  }
+ },
+ "verdict": {
+  "outcome": "inconclusive",
+  "rationale": "The development-selected setup is positive in the chronological holdout, but one year of bid-only bars with costs ignored cannot establish tradability."
+ },
+ "events_n": 22701,
+ "completed_at": "2026-12-13T14:57:31.220478+00:00"
+}
