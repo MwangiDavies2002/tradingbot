@@ -30,6 +30,8 @@ import Scanner from './pages/Scanner'
 import QuickTest from './pages/QuickTest'
 import Data from './pages/Data'
 import Experiments from './pages/Experiments'
+import MacroResearch from './pages/macro/MacroResearch'
+import MultiEventResearch from './pages/macro/MultiEventResearch'
 
 const TOOLS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -44,6 +46,8 @@ const TOOLS = [
   { to: '/paper-trades', label: 'Paper trades', icon: FlaskConical },
   { to: '/research', label: 'Research validation', icon: FlaskConical },
   { to: '/institutional', label: 'Institutional lab', icon: FlaskConical },
+  { to: '/macro', label: 'Macro Research', icon: Activity },
+  { to: '/macro-exp005', label: 'Multi-Event Research', icon: Activity },
   { to: '/instruments', label: 'Instrument catalog', icon: SettingsIcon },
   { to: '/mt5', label: 'MT5 Demo & Journal', icon: TrendingUp },
   { to: '/risk',     label: 'Deriv Risk', icon: Shield         },
@@ -185,6 +189,8 @@ export default function App() {
             <Route path="/paper-trades" element={<PaperTrades />} />
             <Route path="/research" element={<Research />} />
             <Route path="/institutional" element={<Institutional />} />
+            <Route path="/macro" element={<MacroResearch />} />
+            <Route path="/macro-exp005" element={<MultiEventResearch />} />
             <Route path="/instruments" element={<InstrumentCatalog />} />
             <Route path="/mt5" element={<div className="p-6"><MT5Panel /></div>} />
             <Route path="/risk"     element={<Risk />} />

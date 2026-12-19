@@ -1,0 +1,32 @@
+{
+  "symbol": "XAUUSD",
+  "event_name": "US CPI",
+  "sample_size": 36,
+  "avg_return_5m": 0.0007501146305900887,
+  "avg_return_15m": 0.0011697065130007918,
+  "avg_return_60m": 8.774198694661006e-06,
+  "avg_return_4h": 0,
+  "avg_return_24h": 0,
+  "correlation_with_surprise": -0.6189346135398156,
+  "warning": null,
+  "positive_surprise_stats": {
+    "count": 16,
+    "mean_return_60m": -0.0045737781208028405,
+    "median_return_60m": -0.0029107012656328646,
+    "negative_reaction_freq": 0.8125
+  },
+  "negative_surprise_stats": {
+    "count": 13,
+    "mean_return_60m": 0.005131185939951851,
+    "median_return_60m": 0.004883155033321707,
+    "positive_reaction_freq": 0.7692307692307693
+  },
+  "t_test": {
+    "t_stat": -3.500164702961382,
+    "p_value": 0.0018304456483752213,
+    "mean_a": -0.0045737781208028405,
+    "mean_b": 0.005131185939951851,
+    "count_a": 16,
+    "count_b": 13
+  }
+}

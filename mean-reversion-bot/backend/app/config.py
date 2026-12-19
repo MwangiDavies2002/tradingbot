@@ -146,6 +146,9 @@ class Settings(BaseSettings):
     # ── Sentry ────────────────────────────────────────────────────────────────
     SENTRY_DSN:         Optional[str] = None
 
+    # ── Macro Data ────────────────────────────────────────────────────────────
+    FRED_API_KEY:       str = ""
+
     # ── Validators ────────────────────────────────────────────────────────────
 
     @field_validator("DEBUG", mode="before")

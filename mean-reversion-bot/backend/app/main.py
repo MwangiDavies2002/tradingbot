@@ -248,6 +248,10 @@ def create_app() -> FastAPI:
     app.include_router(research_lab.router, prefix="/api/research-lab", tags=["Research Lab"])
     app.include_router(news.router, prefix="/api/news", tags=["News"])
     app.include_router(strategies.router, prefix="/api/strategies", tags=["Strategies"])
+    from app.cross_asset_macro.api.routes import router as macro_router
+    app.include_router(macro_router, prefix="/api/macro", tags=["Macro Research"])
+    from app.cross_asset_macro.api.exp005_routes import router as exp005_router
+    app.include_router(exp005_router, prefix="/api/macro/exp005", tags=["Experiment 005"])
     if os.name == "nt" and not RUNNING_ON_VERCEL:
         from app.api.routes import mt5
         app.include_router(mt5.router, prefix="/api/mt5", tags=["MT5 Demo"])
