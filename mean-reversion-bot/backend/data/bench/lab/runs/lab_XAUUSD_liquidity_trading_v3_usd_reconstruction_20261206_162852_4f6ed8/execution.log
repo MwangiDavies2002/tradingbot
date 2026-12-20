@@ -1,4 +1,0 @@
-Derived USD reconstruction completed 2026-12-06T16:49:56.019310+00:00 from immutable source lab_XAUUSD_liquidity_trading_v3_20261205_124140_525d30.
-Verified source results SHA-256: 49eef71de19808005396f620ec15ff9b6b241189b66ae6d42b9668f07edf2794
-Verified dataset SHA-256: b49520c5a4d75b2ff1b2cf1c9c430d0118a54f30bd86af788e22bd134904abf6
-Filtered no-pyramid/no-recovery trade-leg rows: 140556; signals: 22688.

@@ -1,3 +1,0 @@
-2026-12-13T15:12:41.308446+00:00 Started; loading cached XAUUSD M1 history or updating it from MT5.
-2026-12-13T15:12:41.688392+00:00 Loaded 400000 M1 bars from 2025-10-23T23:47:00+00:00 through 2026-12-11T21:43:00+00:00 (413.91 calendar days); cache SHA-256 bc95e7c3e345fb236e8eedb293a0c02efa9ffdec90edaf20af426199e760c789.
-2026-12-13T18:48:22.444920+00:00 Completed successfully; 22701 signal records and 1935653 filled trade-leg records persisted. Verdict: inconclusive.

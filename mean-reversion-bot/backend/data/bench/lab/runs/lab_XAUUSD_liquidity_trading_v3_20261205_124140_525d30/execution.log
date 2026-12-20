@@ -1,7 +1,0 @@
-2026-12-05T12:41:40.252026+00:00 Started; loading cached XAUUSD M1 history or updating it from MT5.
-2026-12-05T12:41:41.038121+00:00 Loaded 400000 M1 bars from 2025-10-17T00:08:00+00:00 through 2026-12-04T21:43:00+00:00 (413.90 calendar days); cache SHA-256 b49520c5a4d75b2ff1b2cf1c9c430d0118a54f30bd86af788e22bd134904abf6.
-2026-12-05T16:18:46.775452+00:00 Failed: NameError: name 'selected_flags' is not defined
-
-2026-12-05T16:26:15.138322+00:00 Report generation repaired; complete persisted results reused.
-
-2026-12-05T16:30:09.982724+00:00 Holdout evaluation corrected to report only the development-ranked setup; results reused without rerunning trades.

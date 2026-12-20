@@ -15,3 +15,5 @@
 **/data/*.db-*
 **/data/bench/lab/datasets/
 **/data/bench/lab/runs/**/events.jsonl.gz
+mean-reversion-bot/backend/data/
+.venv-mt5/
