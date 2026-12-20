@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -47,6 +48,18 @@ def _parse_created_at(status: dict) -> Optional[datetime]:
         return datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
     except ValueError:
         return None
+
+
+def _sanitize(value):
+    """Replace non-finite floats (JSON-illegal Infinity/NaN, emitted by Python's
+    json for e.g. an infinite profit_factor) — Postgres JSONB rejects them."""
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, dict):
+        return {k: _sanitize(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_sanitize(v) for v in value]
+    return value
 
 
 def mirror_run(
@@ -99,10 +112,10 @@ def mirror_run(
             row.status = status.get("status")
             row.symbol = status.get("symbol")
             row.created_at = _parse_created_at(status)
-            row.status_payload = status
-            row.config_snapshot = config_snapshot
-            row.results = results
-            row.charts = charts
+            row.status_payload = _sanitize(status)
+            row.config_snapshot = _sanitize(config_snapshot)
+            row.results = _sanitize(results)
+            row.charts = _sanitize(charts)
             row.report_md = report_md
             row.events_gz = events_gz
             row.signals_gz = signals_gz
