@@ -24,10 +24,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 from app.quant.lab import conditions as C
 from app.quant.lab import families as F
@@ -690,6 +693,16 @@ def persist_status(run: dict) -> None:
     d = run_dir(run["run_id"])
     d.mkdir(parents=True, exist_ok=True)
     (d / "status.json").write_text(json.dumps(run, indent=1, default=str), encoding="utf-8")
+    # Cloud mirror: run artifacts must be readable from Vercel, whose
+    # filesystem is ephemeral and never sees local run files. Never raises.
+    try:
+        from app.database.research_run_store import mirror_run
+        mirror_run(run["run_id"], "lab", d, run,
+                   results_file="results.json", charts_file="charts.json",
+                   report_file="report.md", events_file="events.jsonl.gz",
+                   signals_file="signals.jsonl.gz")
+    except Exception as exc:
+        logger.warning("Lab run DB mirror failed for %s: %s", run.get("run_id"), exc)
 
 
 # back-compat alias used by the router
@@ -750,6 +763,7 @@ def result_content_fingerprint(results: dict) -> str:
 
 def load_runs() -> list[dict]:
     out = []
+    seen_ids = set()
     if RUNS_DIR.exists():
         for d in sorted(RUNS_DIR.iterdir(), reverse=True):
             sp = d / "status.json"
@@ -759,27 +773,48 @@ def load_runs() -> list[dict]:
                     s = verify_run_integrity(d.name, s)
                     s["family"] = f"lab:{s.get('family', 'unknown')}"
                     s["family_label"] = f"Lab — {s.get('family_label', s.get('family'))}"
+                    seen_ids.add(d.name)
                     out.append(s)
                 except Exception:
                     continue
+    # Cloud mirror: include runs that exist only in the database (e.g. started
+    # from another deployment, or run before this clone existed).
+    try:
+        from app.database.research_run_store import load_status_payloads
+        for s in load_status_payloads("lab"):
+            if s.get("run_id") in seen_ids:
+                continue
+            s["family"] = f"lab:{s.get('family', 'unknown')}"
+            s["family_label"] = f"Lab — {s.get('family_label', s.get('family'))}"
+            out.append(s)
+    except Exception as exc:
+        logger.warning("Lab run DB read failed: %s", exc)
     return out
 
 
 def load_run(run_id: str, full: bool = False) -> Optional[dict]:
     d = run_dir(run_id)
     sp = d / "status.json"
-    if not sp.exists():
-        return None
-    status = json.loads(sp.read_text(encoding="utf-8"))
-    status = verify_run_integrity(run_id, status)
-    if full:
-        res_path = d / "results.json"
-        if res_path.exists():
-            status["results"] = json.loads(res_path.read_text(encoding="utf-8"))
-        cfg_path = d / "config.json"
-        if cfg_path.exists():
-            status["config_snapshot"] = json.loads(cfg_path.read_text(encoding="utf-8"))
-    return status
+    if sp.exists():
+        status = json.loads(sp.read_text(encoding="utf-8"))
+        status = verify_run_integrity(run_id, status)
+        if full:
+            res_path = d / "results.json"
+            if res_path.exists():
+                status["results"] = json.loads(res_path.read_text(encoding="utf-8"))
+            cfg_path = d / "config.json"
+            if cfg_path.exists():
+                status["config_snapshot"] = json.loads(cfg_path.read_text(encoding="utf-8"))
+        return status
+    # Cloud mirror fallback (files absent in this environment, e.g. Vercel)
+    try:
+        from app.database.research_run_store import load_snapshot, snapshot_to_status
+        row = load_snapshot(run_id)
+        if row is not None and row.source == "lab":
+            return snapshot_to_status(row, full=full)
+    except Exception as exc:
+        logger.warning("Lab run DB read failed for %s: %s", run_id, exc)
+    return None
 
 
 def find_duplicate_run(fingerprint: str) -> Optional[dict]:

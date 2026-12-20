@@ -23,8 +23,11 @@ predeclared families' convention; historical runs stay accessible forever.
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import gzip
+import io
+import os
 import threading
 import time
 import traceback
@@ -964,6 +967,29 @@ async def validate_batch(body: dict, db: AsyncSession = Depends(get_db)):
 
 # ── routes: runs ──────────────────────────────────────────────────────────────
 
+def _paged_gz_records(run_id: str, gz_bytes: bytes, offset: int, limit: int,
+                      expected_total, key: str) -> dict:
+    """Slice paginated JSON-lines records out of an in-memory gzip bundle
+    (mirrored run artifacts)."""
+    events = []
+    stop = offset + limit
+    complete_scan = expected_total is None or stop >= expected_total
+    actual_total = 0
+    try:
+        with gzip.open(io.BytesIO(gz_bytes), "rt", encoding="utf-8") as handle:
+            for index, line in enumerate(handle):
+                if not complete_scan and index >= stop:
+                    break
+                actual_total = index + 1
+                if offset <= index < stop:
+                    events.append(json.loads(line))
+    except (OSError, EOFError, json.JSONDecodeError) as exc:
+        raise HTTPException(500, f"Stored {key} records are unreadable: {exc}")
+    total = actual_total if expected_total is None else int(expected_total)
+    return {"run_id": run_id, "total": int(total or 0),
+            "offset": offset, "limit": limit, key: events}
+
+
 @router.get("/runs")
 async def get_runs():
     return {"runs": SVC.load_runs()}
@@ -982,10 +1008,20 @@ async def get_run_events(run_id: str, offset: int = 0, limit: int = 1000):
     if offset < 0 or not 1 <= limit <= 5000:
         raise HTTPException(422, "offset must be nonnegative and limit must be between 1 and 5,000")
     run_dir = SVC.run_dir(run_id)
-    if not (run_dir / "status.json").exists():
+    status = SVC.load_run(run_id)
+    if not status:
         raise HTTPException(404, "Lab run not found")
     compressed_path = run_dir / "events.jsonl.gz"
     events_path = run_dir / "events.json"
+    if not compressed_path.exists() and not events_path.exists():
+        # Cloud mirror fallback (no local files in this environment, e.g. Vercel)
+        from app.database.research_run_store import load_snapshot
+        row = load_snapshot(run_id)
+        if row is None or row.events_gz is None:
+            raise HTTPException(404, "Event records are not available for this run")
+        return _paged_gz_records(run_id, row.events_gz, offset, limit,
+                                 expected_total=status.get("event_records_n"),
+                                 key="events")
     if compressed_path.exists():
         status = json.loads((run_dir / "status.json").read_text(encoding="utf-8"))
         expected_hash = status.get("events_sha256")
@@ -1046,10 +1082,18 @@ async def download_run_events_file(run_id: str):
     run_dir = SVC.run_dir(run_id)
     status_path = run_dir / "status.json"
     events_path = run_dir / "events.jsonl.gz"
-    if not status_path.exists():
-        raise HTTPException(404, "Lab run not found")
     if not events_path.exists():
-        raise HTTPException(404, "Compressed event records are not available for this run")
+        # Cloud mirror fallback (no local files in this environment, e.g. Vercel)
+        from app.database.research_run_store import load_snapshot
+        row = load_snapshot(run_id)
+        if row is None or row.events_gz is None:
+            raise HTTPException(404, "Compressed event records are not available for this run")
+        from fastapi.responses import Response
+        return Response(
+            content=row.events_gz,
+            media_type="application/gzip",
+            headers={"Content-Disposition": f'attachment; filename="{run_id}-events.jsonl.gz"'},
+        )
     status = json.loads(status_path.read_text(encoding="utf-8"))
     _verify_payload_integrity(events_path, status.get("events_sha256"))
     return FileResponse(
@@ -1064,9 +1108,19 @@ async def get_run_signals(run_id: str, offset: int = 0, limit: int = 1000):
     if offset < 0 or not 1 <= limit <= 5000:
         raise HTTPException(422, "offset must be nonnegative and limit must be between 1 and 5,000")
     run_dir = SVC.run_dir(run_id)
-    if not (run_dir / "status.json").exists():
+    status = SVC.load_run(run_id)
+    if not status:
         raise HTTPException(404, "Lab run not found")
     path = run_dir / "signals.jsonl.gz"
+    if not path.exists():
+        # Cloud mirror fallback (no local files in this environment, e.g. Vercel)
+        from app.database.research_run_store import load_snapshot
+        row = load_snapshot(run_id)
+        if row is None or row.signals_gz is None:
+            raise HTTPException(404, "Signal records are not available for this run")
+        return _paged_gz_records(run_id, row.signals_gz, offset, limit,
+                                 expected_total=status.get("signals_records_n"),
+                                 key="signals")
     if not path.exists():
         raise HTTPException(404, "Signal records are not available for this run")
     status = json.loads((run_dir / "status.json").read_text(encoding="utf-8"))
@@ -1106,7 +1160,12 @@ async def get_run_signals(run_id: str, offset: int = 0, limit: int = 1000):
 async def get_report(run_id: str):
     path = SVC.run_dir(run_id) / "report.md"
     if not path.exists():
-        raise HTTPException(404, "Report not available for this run yet")
+        # Cloud mirror fallback (no local files in this environment, e.g. Vercel)
+        from app.database.research_run_store import load_snapshot
+        row = load_snapshot(run_id)
+        if row is None or row.report_md is None:
+            raise HTTPException(404, "Report not available for this run yet")
+        return {"report_md": row.report_md}
     return {"report_md": path.read_text(encoding="utf-8")}
 
 
@@ -1367,8 +1426,13 @@ async def start_run(body: RunRequest, db: AsyncSession = Depends(get_db)):
             _execute_run(run, records, body.determinism_check,
                          p["timeframe_sec"], p["desc"], release_lock=(i == len(runs) - 1))
 
-    threading.Thread(target=_worker, name=f"lab-batch-{batch_group}",
-                     daemon=True).start()
+    if os.environ.get("VERCEL") == "1":
+        # Serverless: a daemon thread dies when the request returns, so run
+        # synchronously inside the request (maxDuration must cover the batch).
+        await asyncio.to_thread(_worker)
+    else:
+        threading.Thread(target=_worker, name=f"lab-batch-{batch_group}",
+                         daemon=True).start()
     return {"runs": runs, "rejected": rejected, "batch_group": batch_group}
 
 

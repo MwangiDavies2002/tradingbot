@@ -16,9 +16,11 @@ Research-only: no orders, no runner activation, no eligibility promotion.
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import threading
 import time
@@ -111,9 +113,21 @@ def _status_path(run_id: str, family: str = "orb") -> Path:
 
 
 def _persist_status(run: dict) -> None:
-    p = _status_path(run["run_id"], _family_of(run))
+    family = _family_of(run)
+    p = _status_path(run["run_id"], family)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(run, indent=1, default=str), encoding="utf-8")
+    # Cloud mirror: run artifacts must be readable from Vercel, whose
+    # filesystem is ephemeral and never sees local run files. Never raises.
+    try:
+        from app.database.research_run_store import mirror_run
+        fam = FAMILIES.get(family, FAMILIES["orb"])
+        mirror_run(run["run_id"], "orb", p.parent, run,
+                   results_file=fam["results_file"],
+                   charts_file="charts.json",
+                   report_file=fam["report_file"])
+    except Exception:
+        pass
 
 
 def run_summary(run_id: str, dir_path: Path) -> Optional[dict]:
@@ -163,6 +177,20 @@ def list_runs() -> list[dict]:
         except Exception:
             pass
     out.sort(key=lambda s: str(s.get("created_at") or ""), reverse=True)
+    # Cloud mirror: include runs that exist only in the database (e.g. run
+    # before this clone existed). Local files win on run_id conflicts.
+    try:
+        from app.database.research_run_store import load_status_payloads
+        seen = {s.get("run_id") for s in out}
+        for s in load_status_payloads("orb"):
+            if s.get("run_id") not in seen:
+                fam = FAMILIES.get(s.get("family") or "orb", FAMILIES["orb"])
+                s.setdefault("family", "orb")
+                s["family_label"] = fam["label"]
+                out.append(s)
+        out.sort(key=lambda s: str(s.get("created_at") or ""), reverse=True)
+    except Exception:
+        pass
     return out
 
 
@@ -434,8 +462,13 @@ async def get_run(run_id: str, full: bool = False, family: str = "orb"):
             status = run_summary(run_id, f["runs_dir"] / run_id)
             if status:
                 break
-        if not status:
-            raise HTTPException(404, "Run not found")
+    if not status:
+        # Cloud mirror fallback (files absent in this environment, e.g. Vercel)
+        from app.database.research_run_store import load_snapshot, snapshot_to_status
+        row = load_snapshot(run_id)
+        if row is not None:
+            return snapshot_to_status(row, full=full)
+        raise HTTPException(404, "Run not found")
     if full:
         res_path = dir_path / fam["results_file"]
         if not res_path.exists():
@@ -453,6 +486,11 @@ async def get_report(run_id: str, family: str = "orb"):
         # older orb runs stored the report under the fixed ORB filename
         path = fam["runs_dir"] / run_id / "ORB_RESEARCH_REPORT.md"
     if not path.exists():
+        # Cloud mirror fallback (no local files in this environment, e.g. Vercel)
+        from app.database.research_run_store import load_snapshot
+        row = load_snapshot(run_id)
+        if row is not None and row.report_md is not None:
+            return {"report_md": row.report_md}
         raise HTTPException(404, "Report not available (the baseline run keeps its report "
                                 "in data/bench/ger40_asian/ORB_RESEARCH_REPORT.md)")
     return {"report_md": path.read_text(encoding="utf-8")}
@@ -521,6 +559,11 @@ async def start_run(body: OrbRunRequest, db: AsyncSession = Depends(get_db)):
     }
     _persist_status(run)
 
-    threading.Thread(target=_execute_run, args=(run, records, body.determinism_check),
-                     name=f"orb-run-{run_id}", daemon=True).start()
+    if os.environ.get("VERCEL") == "1":
+        # Serverless: a daemon thread dies when the request returns, so run
+        # synchronously inside the request (maxDuration must cover the study).
+        await asyncio.to_thread(_execute_run, run, records, body.determinism_check)
+    else:
+        threading.Thread(target=_execute_run, args=(run, records, body.determinism_check),
+                         name=f"orb-run-{run_id}", daemon=True).start()
     return run

@@ -32,7 +32,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     BigInteger, Boolean, Column, DateTime, Float, Index,
-    Integer, JSON, String, Text, UniqueConstraint, ForeignKey, DDL, event,
+    Integer, JSON, LargeBinary, String, Text, UniqueConstraint, ForeignKey, DDL, event,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped
 
@@ -590,3 +590,32 @@ class ExplorationRound(Base):
     total_candidates= Column(Integer, nullable=False, default=0)
     tested_count    = Column(Integer, nullable=False, default=0)
     created_at      = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+class ResearchRunSnapshot(Base):
+    """
+    Cloud mirror of file-persisted research runs (lab + ORB families).
+
+    Run artifacts live on the local filesystem (data/bench/...), which the
+    Vercel deployment cannot see. Every persist_status call mirrors the run
+    here so run history, results, charts and reports are readable from any
+    environment. Oversized artifacts are skipped (see artifacts_stored).
+    """
+    __tablename__ = "research_run_snapshots"
+
+    run_id          = Column(String(80), primary_key=True)
+    source          = Column(String(16), nullable=False, index=True)  # lab | orb
+    family          = Column(String(64), nullable=True, index=True)
+    status          = Column(String(16), nullable=True, index=True)
+    symbol          = Column(String(48), nullable=True)
+    created_at      = Column(DateTime, nullable=True, index=True)
+    status_payload  = Column(JSON, nullable=False)          # full status.json content
+    config_snapshot = Column(JSON, nullable=True)           # config.json
+    results         = Column(JSON, nullable=True)           # results.json (size-capped)
+    charts          = Column(JSON, nullable=True)           # charts.json (size-capped)
+    report_md       = Column(Text, nullable=True)           # report.md
+    events_gz       = Column(LargeBinary, nullable=True)    # events.jsonl.gz (size-capped)
+    signals_gz      = Column(LargeBinary, nullable=True)    # signals.jsonl.gz (size-capped)
+    artifacts_stored= Column(JSON, nullable=True)           # ["results","charts",...]
+    mirrored_at     = Column(DateTime, nullable=False, default=datetime.utcnow,
+                             onupdate=datetime.utcnow)
