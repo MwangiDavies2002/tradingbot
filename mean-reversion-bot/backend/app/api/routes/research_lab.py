@@ -1485,9 +1485,13 @@ def _integrity_warnings(records: list) -> dict:
 
 
 async def _load_records(db: AsyncSession, ds: CsvDataset) -> list:
+    # restrict to the dataset's declared window: imports keep first_ts/last_ts
+    # in sync with the upserted candle rows, and combined/windowed dataset rows
+    # (e.g. a 1-year slice over a longer candle history) load exactly their span
     result = await db.execute(
         select(Candle.ts, Candle.open, Candle.high, Candle.low, Candle.close, Candle.volume)
-        .where(Candle.symbol == ds.symbol, Candle.timeframe == ds.timeframe)
+        .where(Candle.symbol == ds.symbol, Candle.timeframe == ds.timeframe,
+               Candle.ts >= ds.first_ts, Candle.ts <= ds.last_ts)
         .order_by(Candle.ts))
     return [
         (int(r.ts.replace(tzinfo=timezone.utc).timestamp())

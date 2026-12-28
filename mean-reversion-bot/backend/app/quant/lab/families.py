@@ -174,6 +174,91 @@ CUSTOM_SCHEMA = [
     {"name": "bootstrap", "group": "Statistics", "type": "bootstrap"},
 ]
 
+LUXALGO_DEFAULT = {
+    "engine": "lab",
+    "family": "luxalgo_breaks",
+    "direction": "long",
+    "modes": ["trendline_break", "nw_envelope_reversion", "confluence"],
+    "trendline_pivot_windows": [20, 50],
+    "nw_lookback": 200,
+    "nw_relative_weight": 8.0,
+    "nw_envelope_multipliers": [2.0, 3.0],
+    # gold units: spread + costs are USD/oz; stop distance = atr_mult x ATR(atr_n)
+    # on the dataset bar timeframe (M1 gold: ATR(60) ~ $1.5-2.5, spread ~ $0.3)
+    "stop": {"mode": "atr", "atr_mult": 2.0, "atr_n": 60,
+             "buffer_atr": 0.25, "buffer_mode": "atr"},
+    "targets_R": [],
+    "exit_horizons_min": [30, 60, 120, "eod"],
+    "headline_exit": 60,
+    "entry_after_min": 0,
+    "entry_until_min": 1200,
+    "eod_min": 1395,
+    "max_trades_per_day": 3,
+    "cost_scenarios": {"zero": 0.0, "optimistic": 0.2, "snapshot": 0.35,
+                       "stressed": 0.6, "pessimistic": 1.0},
+    "slippage_pts": 0.02,
+    "split_fractions": [0.5, 0.25],
+    "embargo_days": 1,
+    "bootstrap": {"enabled": True, "n_boot": 1000, "block": 10, "seed": 4321},
+    "timezone": "Europe/Berlin",
+    "max_trades": 3000,
+}
+
+
+LUXALGO_SCHEMA = [
+    {"name": "direction", "group": "Signal", "type": "select",
+     "label": "Default trade direction (per-variant direction is fixed by mode)",
+     "default": "long",
+     "options": [{"value": "long", "label": "Long"}, {"value": "short", "label": "Short"}]},
+    {"name": "modes", "group": "Signal", "type": "multi_select",
+     "label": "Entry modes (each mode × parameter becomes its own cohort row)",
+     "default": ["trendline_break", "nw_envelope_reversion", "confluence"],
+     "options": [
+         {"value": "trendline_break",
+          "label": "Trendline break: close breaks the confirmed two-pivot trendline (long on resistance break, short on support break)"},
+         {"value": "nw_envelope_reversion",
+          "label": "NW envelope reversion: long when close re-crosses above the lower NW band, short when it re-crosses below the upper band"},
+         {"value": "confluence",
+          "label": "Confluence: trendline break aligned with the NW envelope side (close beyond the mid estimate)"}]},
+    {"name": "trendline_pivot_windows", "group": "Signal", "type": "float_list",
+     "label": "Trendline pivot windows (bars each side)",
+     "default": [20, 50],
+     "help": "Pivot needs this many completed bars on each side; the line only becomes tradable after confirmation (causal)."},
+    {"name": "nw_lookback", "group": "Signal", "type": "int",
+     "label": "Nadaraya-Watson lookback (bars)", "default": 200, "min": 10, "max": 1000},
+    {"name": "nw_relative_weight", "group": "Signal", "type": "float",
+     "label": "NW kernel relative weighting (alpha)", "default": 8.0, "min": 0.5, "max": 50.0},
+    {"name": "nw_envelope_multipliers", "group": "Signal", "type": "float_list",
+     "label": "NW envelope band multipliers (× MAE)",
+     "default": [2.0, 3.0]},
+    {"name": "stop", "group": "Exits & risk", "type": "stop", "help":
+     "Stop distance defines 1R. ATR stops scale with volatility."},
+    {"name": "exit_horizons_min", "group": "Exits & risk", "type": "int_list",
+     "label": "Exit horizons (minutes, plus 'eod')", "default": [30, 60, 120, "eod"]},
+    {"name": "headline_exit", "group": "Exits & risk", "type": "int",
+     "label": "Headline exit for the comparison table", "default": 60},
+    {"name": "eod_min", "group": "Exits & risk", "type": "int",
+     "label": "Session close (minutes-of-day, session tz)", "default": 1395},
+    {"name": "entry_after_min", "group": "Exits & risk", "type": "int",
+     "label": "Earliest entry minute-of-day", "default": 0},
+    {"name": "entry_until_min", "group": "Exits & risk", "type": "int",
+     "label": "Last entry minute-of-day", "default": 1200},
+    {"name": "max_trades_per_day", "group": "Exits & risk", "type": "int",
+     "label": "Max trades per day & variant", "default": 3, "min": 1, "max": 8},
+    {"name": "cost_scenarios", "group": "Costs", "type": "cost_scenarios", "help":
+     "Spread scenarios in the dataset's price units (USD/oz for gold). "
+     "Round-trip = (spread/2 + slippage) × 2, applied in R against the stop distance."},
+    {"name": "slippage_pts", "group": "Costs", "type": "float",
+     "label": "Slippage per fill (price units)", "default": 0.01},
+    {"name": "split_fractions", "group": "Statistics", "type": "frac_pair",
+     "label": "Chronological dev/val split (rest = OOS)", "default": [0.5, 0.25]},
+    {"name": "embargo_days", "group": "Statistics", "type": "int",
+     "label": "Embargo days around cohort boundaries", "default": 1, "min": 0, "max": 10},
+    {"name": "bootstrap", "group": "Statistics", "type": "bootstrap", "help":
+     "Stationary-block bootstrap CI on OOS mean R (seeded → reproducible)."},
+]
+
+
 # This model is intentionally constrained to the connected MT5 XAUUSD M1
 # source.  Its limit-order fill semantics need M1 bid/ask touch data and must
 # not be run through the generic OHLC event engine.
@@ -600,11 +685,141 @@ def drive_reversal_variants(config: dict, timeframe_sec: int) -> tuple[list[dict
     return out, usage
 
 
+def luxalgo_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict]:
+    """Expand the LuxAlgo-style config into the variant grid:
+    trendline-break × pivot window, NW-envelope reversion × band multiplier,
+    and confluence rows. Returns (variants, series_usage)."""
+    windows = config.get("trendline_pivot_windows") or [20]
+    if not isinstance(windows, list) or not windows:
+        raise ValueError("trendline_pivot_windows must be a non-empty list of integers")
+    try:
+        windows = sorted({int(w) for w in windows})
+    except (TypeError, ValueError):
+        raise ValueError("trendline_pivot_windows must contain integers")
+    bad = [w for w in windows if w < 2]
+    if bad:
+        raise ValueError(f"trendline_pivot_windows entries must be >= 2 bars, got {bad}")
+
+    nw_lookback = int(config.get("nw_lookback", 200))
+    if nw_lookback < 5:
+        raise ValueError(f"nw_lookback ({nw_lookback}) must be >= 5 bars")
+    nw_alpha = float(config.get("nw_relative_weight", 8.0))
+    if nw_alpha <= 0:
+        raise ValueError("nw_relative_weight must be > 0")
+    mults = config.get("nw_envelope_multipliers") or [2.0]
+    if not isinstance(mults, list) or not mults:
+        raise ValueError("nw_envelope_multipliers must be a non-empty list")
+    try:
+        mults = sorted({float(m) for m in mults})
+    except (TypeError, ValueError):
+        raise ValueError("nw_envelope_multipliers must contain numbers")
+    bad = [m for m in mults if m <= 0]
+    if bad:
+        raise ValueError(f"nw_envelope_multipliers entries must be > 0, got {bad}")
+
+    modes = list(config.get("modes") or
+                 ["trendline_break", "nw_envelope_reversion", "confluence"])
+    KNOWN_MODES = ("trendline_break", "nw_envelope_reversion", "confluence")
+    unknown = [m for m in modes if m not in KNOWN_MODES]
+    if unknown:
+        raise ValueError(f"unknown luxalgo_breaks mode(s) {unknown} — "
+                         f"allowed: {list(KNOWN_MODES)}")
+
+    usage: dict[str, dict] = {}
+    # the engine computes one params-set per series name, so each instance of
+    # the same indicator (two pivot windows, two envelope multipliers) gets a
+    # numbered alias registered in indicators.SERIES
+    for idx, w in enumerate(windows, start=1):
+        usage[f"trendline_upper_break_{idx}"] = {"pivot_window": w}
+        usage[f"trendline_lower_break_{idx}"] = {"pivot_window": w}
+        usage[f"trendline_upper_line_{idx}"] = {"pivot_window": w}
+        usage[f"trendline_lower_line_{idx}"] = {"pivot_window": w}
+    for idx, m in enumerate(mults, start=1):
+        usage[f"nw_envelope_lower_{idx}"] = {"lookback": nw_lookback,
+                                             "relative_weight": nw_alpha,
+                                             "mult": m}
+        usage[f"nw_envelope_upper_{idx}"] = {"lookback": nw_lookback,
+                                             "relative_weight": nw_alpha,
+                                             "mult": m}
+        usage[f"nw_envelope_mid_{idx}"] = {"lookback": nw_lookback,
+                                           "relative_weight": nw_alpha}
+
+    def brk_up(idx):
+        return {"op": "gt", "left": {"series": f"trendline_upper_break_{idx}"},
+                "right": {"const": 0.5}}
+
+    def brk_dn(idx):
+        return {"op": "lt", "left": {"series": f"trendline_lower_break_{idx}"},
+                "right": {"const": 0.5}}
+
+    rows = []
+    for w_idx, w in enumerate(windows, start=1):
+        if "trendline_break" in modes:
+            rows.append({
+                "key": f"tl_break_up@w{w}",
+                "label": f"Trendline break LONG (pivot window {w})",
+                "variant": "trendline_break", "multiplier": float(w),
+                "direction": "long", "entry_cond": brk_up(w_idx),
+            })
+            rows.append({
+                "key": f"tl_break_dn@w{w}",
+                "label": f"Trendline break SHORT (pivot window {w})",
+                "variant": "trendline_break", "multiplier": float(w),
+                "direction": "short", "entry_cond": brk_dn(w_idx),
+            })
+        if "nw_envelope_reversion" in modes:
+            for m_idx, m in enumerate(mults, start=1):
+                rows.append({
+                    "key": f"nw_rev_long@{m:g}",
+                    "label": f"NW envelope reversion LONG (lower band ×{m:g})",
+                    "variant": "nw_envelope_reversion", "multiplier": m,
+                    "direction": "long",
+                    "entry_cond": {"op": "crosses_above", "a": {"series": "close"},
+                                   "b": {"series": f"nw_envelope_lower_{m_idx}"}},
+                })
+                rows.append({
+                    "key": f"nw_rev_short@{m:g}",
+                    "label": f"NW envelope reversion SHORT (upper band ×{m:g})",
+                    "variant": "nw_envelope_reversion", "multiplier": m,
+                    "direction": "short",
+                    "entry_cond": {"op": "crosses_below", "a": {"series": "close"},
+                                   "b": {"series": f"nw_envelope_upper_{m_idx}"}},
+                })
+        if "confluence" in modes:
+            for m_idx, m in enumerate(mults, start=1):
+                rows.append({
+                    "key": f"conf_long@w{w}@{m:g}",
+                    "label": f"Confluence LONG (break w{w} + close > NW mid, bands ×{m:g})",
+                    "variant": "confluence", "multiplier": m,
+                    "direction": "long",
+                    "entry_cond": {"op": "and", "children": [
+                        brk_up(w_idx),
+                        {"op": "gt", "left": {"series": "close"},
+                         "right": {"series": f"nw_envelope_mid_{m_idx}"}},
+                    ]},
+                })
+                rows.append({
+                    "key": f"conf_short@w{w}@{m:g}",
+                    "label": f"Confluence SHORT (break w{w} + close < NW mid, bands ×{m:g})",
+                    "variant": "confluence", "multiplier": m,
+                    "direction": "short",
+                    "entry_cond": {"op": "and", "children": [
+                        brk_dn(w_idx),
+                        {"op": "lt", "left": {"series": "close"},
+                         "right": {"series": f"nw_envelope_mid_{m_idx}"}},
+                    ]},
+                })
+    return rows, usage
+
+
 def effective_variants(config: dict, timeframe_sec: int) -> dict:
     """Build variant rows and attach per-row simulation overrides."""
     fam = config.get("family")
     if fam == "drive_reversal":
         rows, usage = drive_reversal_variants(config, timeframe_sec)
+        return {"rows": rows, "usage": usage}
+    elif fam == "luxalgo_breaks":
+        rows, usage = luxalgo_variants(config, timeframe_sec)
         return {"rows": rows, "usage": usage}
     elif fam == "mean_reversion":
         return MR.build_mean_reversion_variants(config, timeframe_sec)
@@ -690,6 +905,24 @@ LAB_FAMILIES: dict[str, dict] = {
         "direction": "long|short",
         "params_schema": CUSTOM_SCHEMA,
         "default_config": CUSTOM_DEFAULT,
+        "requires_volume": False,
+        "timeframe_class": "intraday",
+        "max_timeframe_sec": 3600,
+    },
+    "luxalgo_breaks": {
+        "key": "luxalgo_breaks", "engine": "lab",
+        "label": "LuxAlgo Lab — Trendline Breaks × Nadaraya-Watson Envelope",
+        "description":
+            "Causal reimplementations of two popular LuxAlgo visuals — Trendline "
+            "with Breaks (confirmed two-pivot projected trendlines with close-"
+            "cross break events) and the Nadaraya-Watson Envelope (rational-"
+            "quadratic kernel regression with kernel-weighted MAE bands, non-"
+            "repainting) — evaluated as three entry modes: trendline break, "
+            "envelope reversion, and their confluence. Works on any intraday "
+            "OHLC dataset. Research only.",
+        "direction": "long|short",
+        "params_schema": LUXALGO_SCHEMA,
+        "default_config": LUXALGO_DEFAULT,
         "requires_volume": False,
         "timeframe_class": "intraday",
         "max_timeframe_sec": 3600,

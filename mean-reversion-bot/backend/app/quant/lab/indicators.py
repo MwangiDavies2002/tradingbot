@@ -420,6 +420,167 @@ def day_of_week(df):
     return dow.astype(float)
 
 
+# ── LuxAlgo-style: Nadaraya-Watson envelope (causal, non-repainting) ──────────
+
+
+def _nw_weights(lookback: int, relative_weight: float) -> np.ndarray:
+    j = np.arange(lookback, dtype=float)  # distance back from the current bar
+    w = (1.0 + (j ** 2) / (2.0 * relative_weight * lookback ** 2)) ** (-relative_weight)
+    return w / w.sum()
+
+
+def _nw_estimate(close: np.ndarray, lookback: int, relative_weight: float) -> np.ndarray:
+    """Causal kernel regression estimate: for bar i, the rational-quadratic
+    weighted mean of close[i-lookback+1 .. i]. Weights are fixed, so this is a
+    single convolution — no lookahead, no repainting."""
+    n = len(close)
+    out = np.full(n, np.nan)
+    if n < lookback:
+        return out
+    w = _nw_weights(lookback, relative_weight)
+    out[lookback - 1:] = np.convolve(close, w[::-1], mode="valid")
+    return out
+
+
+def _nw_band(close: np.ndarray, est: np.ndarray, lookback: int,
+             relative_weight: float, mult: float, side: str) -> np.ndarray:
+    """Kernel-weighted MAE of same-side errors over the trailing window,
+    applied to the estimate as est ± mult·MAE."""
+    n = len(close)
+    out = np.full(n, np.nan)
+    finite = np.isfinite(est)
+    if not finite.any():
+        return out
+    err = np.where(finite, close - est, 0.0)
+    if side == "upper":
+        dev = np.maximum(err, 0.0)
+    else:
+        dev = np.maximum(-err, 0.0)
+    w = _nw_weights(lookback, relative_weight)
+    num = np.convolve(dev, w[::-1], mode="valid")
+    den = np.convolve((dev > 0).astype(float), w[::-1], mode="valid")
+    mae = np.divide(num, den, out=np.zeros_like(num), where=den > 0)
+    sign = 1.0 if side == "upper" else -1.0
+    out[lookback - 1:] = est[lookback - 1:] + sign * mult * mae
+    return out
+
+
+def nw_envelope_mid(df, lookback=200, relative_weight=8.0):
+    close = df["close"].to_numpy(dtype=float)
+    return pd.Series(_nw_estimate(close, int(lookback), float(relative_weight)),
+                     index=df.index)
+
+
+def nw_envelope_upper(df, lookback=200, relative_weight=8.0, mult=2.0):
+    close = df["close"].to_numpy(dtype=float)
+    est = _nw_estimate(close, int(lookback), float(relative_weight))
+    return pd.Series(_nw_band(close, est, int(lookback), float(relative_weight),
+                              float(mult), "upper"), index=df.index)
+
+
+def nw_envelope_lower(df, lookback=200, relative_weight=8.0, mult=2.0):
+    close = df["close"].to_numpy(dtype=float)
+    est = _nw_estimate(close, int(lookback), float(relative_weight))
+    return pd.Series(_nw_band(close, est, int(lookback), float(relative_weight),
+                              float(mult), "lower"), index=df.index)
+
+
+# ── LuxAlgo-style: Trendline with Breaks (causal two-pivot projection) ────────
+
+
+def _trendline_with_breaks(high: list, low: list, close: list,
+                           pivot_window: int):
+    """Confirmed-pivot trendlines with break events.
+
+    A pivot high at bar c needs `pivot_window` bars on each side and is only
+    KNOWN at bar c + pivot_window (strictly causal). The line joins the last
+    two confirmed pivot highs when descending (resistance) / the last two
+    pivot lows when ascending (support), projected forward bar by bar. A break
+    is a close crossing the projected line; the line deactivates after its
+    break until the next pivot confirms. Returns
+    (up_line, up_break, dn_line, dn_break) as numpy arrays."""
+    n = len(close)
+    left = right = int(pivot_window)
+    up_line = np.full(n, np.nan)
+    up_break = np.zeros(n, dtype=bool)
+    dn_line = np.full(n, np.nan)
+    dn_break = np.zeros(n, dtype=bool)
+    ph: list[tuple[int, float]] = []   # last two confirmed pivot highs
+    pl: list[tuple[int, float]] = []   # last two confirmed pivot lows
+    up_armed = dn_armed = False
+    for i in range(n):
+        # confirm the pivot whose right shoulder completes at bar i
+        c = i - right
+        if c >= left:
+            seg_h = high[c - left:c + right + 1]
+            mh = max(seg_h)
+            if high[c] == mh and seg_h.count(mh) == 1:
+                ph.append((c, high[c]))
+                if len(ph) > 2:
+                    ph.pop(0)
+                up_armed = True
+            seg_l = low[c - left:c + right + 1]
+            ml = min(seg_l)
+            if low[c] == ml and seg_l.count(ml) == 1:
+                pl.append((c, low[c]))
+                if len(pl) > 2:
+                    pl.pop(0)
+                dn_armed = True
+        if up_armed and len(ph) == 2:
+            (i1, h1), (i2, h2) = ph
+            if h2 < h1 and i > i2:
+                slope = (h2 - h1) / (i2 - i1)
+                line = h2 + slope * (i - i2)
+                up_line[i] = line
+                if not np.isnan(up_line[i - 1]) and close[i] > line \
+                        and close[i - 1] <= up_line[i - 1]:
+                    up_break[i] = True
+                    up_armed = False
+            else:
+                up_armed = False
+        if dn_armed and len(pl) == 2:
+            (i1, l1), (i2, l2) = pl
+            if l2 > l1 and i > i2:
+                slope = (l2 - l1) / (i2 - i1)
+                line = l2 + slope * (i - i2)
+                dn_line[i] = line
+                if not np.isnan(dn_line[i - 1]) and close[i] < line \
+                        and close[i - 1] >= dn_line[i - 1]:
+                    dn_break[i] = True
+                    dn_armed = False
+            else:
+                dn_armed = False
+    return up_line, up_break, dn_line, dn_break
+
+
+def trendline_upper_line(df, pivot_window=20):
+    up_line, _, _, _ = _trendline_with_breaks(
+        df["high"].tolist(), df["low"].tolist(), df["close"].tolist(),
+        int(pivot_window))
+    return pd.Series(up_line, index=df.index)
+
+
+def trendline_upper_break(df, pivot_window=20):
+    _, up_break, _, _ = _trendline_with_breaks(
+        df["high"].tolist(), df["low"].tolist(), df["close"].tolist(),
+        int(pivot_window))
+    return pd.Series(up_break.astype(float), index=df.index)
+
+
+def trendline_lower_line(df, pivot_window=20):
+    _, _, dn_line, _ = _trendline_with_breaks(
+        df["high"].tolist(), df["low"].tolist(), df["close"].tolist(),
+        int(pivot_window))
+    return pd.Series(dn_line, index=df.index)
+
+
+def trendline_lower_break(df, pivot_window=20):
+    _, _, _, dn_break = _trendline_with_breaks(
+        df["high"].tolist(), df["low"].tolist(), df["close"].tolist(),
+        int(pivot_window))
+    return pd.Series(dn_break.astype(float), index=df.index)
+
+
 # ── registry ──────────────────────────────────────────────────────────────────
 # name -> (callable(df, **params) | callable(df) -> Series, params doc, needs)
 
@@ -440,6 +601,12 @@ SERIES: dict[str, callable] = {
     "previous_day_high": previous_day_high, "previous_day_low": previous_day_low,
     "swing_high": swing_high, "swing_low": swing_low,
     "minute_of_day": minute_of_day, "day_of_week": day_of_week,
+    "nw_envelope_mid": nw_envelope_mid, "nw_envelope_upper": nw_envelope_upper,
+    "nw_envelope_lower": nw_envelope_lower,
+    "trendline_upper_line": trendline_upper_line,
+    "trendline_upper_break": trendline_upper_break,
+    "trendline_lower_line": trendline_lower_line,
+    "trendline_lower_break": trendline_lower_break,
 }
 
 # series that may be referenced as a bare level in `swept_level_low`
@@ -488,6 +655,18 @@ PARAM_SPECS: dict[str, dict] = {
     "swing_low": {"lookback": {"type": "int", "default": 5, "min": 1},
                   "confirm": {"type": "int", "default": 1, "min": 1}},
     "minute_of_day": {}, "day_of_week": {},
+    "nw_envelope_mid": {"lookback": {"type": "int", "default": 200, "min": 5},
+                        "relative_weight": {"type": "float", "default": 8.0, "min": 0.5}},
+    "nw_envelope_upper": {"lookback": {"type": "int", "default": 200, "min": 5},
+                          "relative_weight": {"type": "float", "default": 8.0, "min": 0.5},
+                          "mult": {"type": "float", "default": 2.0, "min": 0.1}},
+    "nw_envelope_lower": {"lookback": {"type": "int", "default": 200, "min": 5},
+                          "relative_weight": {"type": "float", "default": 8.0, "min": 0.5},
+                          "mult": {"type": "float", "default": 2.0, "min": 0.1}},
+    "trendline_upper_line": {"pivot_window": {"type": "int", "default": 20, "min": 2}},
+    "trendline_upper_break": {"pivot_window": {"type": "int", "default": 20, "min": 2}},
+    "trendline_lower_line": {"pivot_window": {"type": "int", "default": 20, "min": 2}},
+    "trendline_lower_break": {"pivot_window": {"type": "int", "default": 20, "min": 2}},
 }
 
 INPUT_REQUIREMENTS: dict[str, str | None] = {
@@ -530,7 +709,26 @@ DOCS: dict[str, str] = {
     "swing_low": "Fractal swing low, lookahead-safe like swing_high.",
     "minute_of_day": "Minute-of-day of the bar in the session timezone (for time filters).",
     "day_of_week": "Day of week (Mon=0) of the session date (for calendar filters).",
+    "nw_envelope_mid": "Nadaraya-Watson kernel regression estimate of close (rational-quadratic kernel, causal trailing window — non-repainting).",
+    "nw_envelope_upper": "Upper NW envelope band: estimate + mult × kernel-weighted MAE of positive errors over the trailing window.",
+    "nw_envelope_lower": "Lower NW envelope band: estimate − mult × kernel-weighted MAE of negative errors over the trailing window.",
+    "trendline_upper_line": "Descending resistance trendline projected from the last two confirmed pivot highs (pivot_window bars each side, causal). NaN while no active line.",
+    "trendline_upper_break": "Boolean (1/0): close crossed above the projected descending trendline this bar; the line deactivates after its break.",
+    "trendline_lower_line": "Ascending support trendline projected from the last two confirmed pivot lows (causal). NaN while no active line.",
+    "trendline_lower_break": "Boolean (1/0): close crossed below the projected ascending support trendline this bar.",
 }
+
+# numbered instance aliases: the lab engine allows exactly one params-set per
+# series name, so multi-instance families (e.g. two envelope multipliers in one
+# run) reference these aliases — identical behavior and params to the base.
+for _n in (1, 2, 3, 4):
+    for _base in ("nw_envelope_mid", "nw_envelope_upper", "nw_envelope_lower",
+                  "trendline_upper_line", "trendline_upper_break",
+                  "trendline_lower_line", "trendline_lower_break"):
+        _alias = f"{_base}_{_n}"
+        SERIES[_alias] = SERIES[_base]
+        PARAM_SPECS[_alias] = PARAM_SPECS[_base]
+        DOCS[_alias] = DOCS[_base]
 
 
 def compute_series(name: str, df: pd.DataFrame, params: dict | None = None) -> pd.Series:
