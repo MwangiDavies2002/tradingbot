@@ -517,3 +517,166 @@ def test_regime_trend_split_not_degenerate_and_causal():
     for t in ledger[1:1200]:                    # well inside both windows
         if t["entry_ts"] in tags and t["entry_ts"] in tags_trunc:
             assert tags[t["entry_ts"]]["trend"] == tags_trunc[t["entry_ts"]]["trend"]
+
+
+# ── Experiment 004: frozen Short B validation grid + direction guard ─────────
+
+EXP004_CFG = dict(LUXALGO_DEFAULT, modes=["exp004_short_b_validation"],
+                  direction="long",          # deliberate wrong value: guard must fix it
+                  nw_envelope_multipliers=[2.0], profit_target_pips=1000,
+                  pip_size=0.10)
+
+
+def test_exp004_grid_expands_three_short_variants():
+    rows, usage = luxalgo_variants(EXP004_CFG, 60)
+    keys = {r["key"] for r in rows}
+    assert keys == {"exp004_b_control", "exp004_b@er_neg", "exp004_b@er_pos"}
+    for r in rows:
+        assert r["direction"] == "short", r["key"]
+        errs = C.validate(r["entry_cond"], set(usage) | {"close", "open", "high", "low"})
+        assert errs == [], (r["key"], errs)
+    # frozen knobs present in every variant: NY session + vol cap + 1/day cap
+    assert "efficiency_ratio" in usage
+    assert usage["efficiency_ratio"]["window"] == 240
+    assert "atr_rank" in usage and "utc_minute_of_day" in usage
+    # trendline series must not be computed (runtime saving, validation mode)
+    assert not any(k.startswith("trendline") for k in usage)
+
+
+def test_exp004_er_variants_narrow_the_control():
+    rows, _ = luxalgo_variants(EXP004_CFG, 60)
+    by_key = {r["key"]: r for r in rows}
+    # control = frozen base WITHOUT any ER filter
+    for k in ("exp004_b@er_neg", "exp004_b@er_pos"):
+        assert by_key[k]["sim_overrides"] == by_key["exp004_b_control"]["sim_overrides"]
+    # ER children are conjuncts on top of the same frozen condition
+    er_neg = by_key["exp004_b@er_neg"]["entry_cond"]
+    er_pos = by_key["exp004_b@er_pos"]["entry_cond"]
+    # ER children = [whole frozen control condition, ER conjunct]
+    control_cond = by_key["exp004_b_control"]["entry_cond"]
+    assert er_neg["children"][0] == control_cond
+    assert er_neg["children"][-1] == {"op": "lt", "left": {"series": "efficiency_ratio"},
+                                      "right": {"const": 0.0}}
+    assert er_pos["children"][-1] == {"op": "gt", "left": {"series": "efficiency_ratio"},
+                                      "right": {"const": 0.0}}
+
+
+def test_efficiency_ratio_causal_and_signed():
+    import math
+    from app.quant.lab.simulation import prepare_frame, compute_series
+    # uptrend then downtrend: ER must be positive in phase 1, negative in phase 2
+    n = 300
+    px = ([2000.0 + 0.10 * i for i in range(n)]
+          + [2030.0 - 0.10 * (i - n) for i in range(n)])
+    recs = [(i * 60, px[i], px[i] + 0.1, px[i] - 0.1, px[i], 10)
+            for i in range(len(px))]
+    df, _ = prepare_frame(recs)
+    computed, _ = compute_series({"efficiency_ratio": {"window": 100}}, df)
+    er = computed["efficiency_ratio"]
+    assert er.iloc[250] > 0.8          # clean uptrend → high positive ER
+    assert er.iloc[550] < -0.8         # clean downtrend → strongly negative ER
+    # causality: truncating the future must not change past values
+    df_trunc = df.iloc[:400].reset_index(drop=True)
+    trunc, _ = compute_series({"efficiency_ratio": {"window": 100}}, df_trunc)
+    assert er.iloc[:400].equals(trunc["efficiency_ratio"])
+
+
+# ── fixed-dollar-risk sizing scenarios ────────────────────────────────────────
+
+def _sizing_ledger():
+    # per-1.0-lot ledger rows with KNOWN stop distances (initial_risk_usd_per_lot
+    # = stop_dist * contract_size * fx). Chronological order.
+    return [
+        {"entry_ts": "2025-01-01 10:00:00", "exit_ts": "2025-01-01 10:30:00",
+         "net_usd_per_lot": 2000.0, "initial_risk_usd_per_lot": 1000.0,
+         "exit_reason": "target_1000pips", "side": "short"},
+        {"entry_ts": "2025-01-02 10:00:00", "exit_ts": "2025-01-02 10:20:00",
+         "net_usd_per_lot": -500.0, "initial_risk_usd_per_lot": 1000.0,
+         "exit_reason": "stop", "side": "short"},
+        {"entry_ts": "2025-01-03 10:00:00", "exit_ts": "2025-01-03 10:40:00",
+         "net_usd_per_lot": 1500.0, "initial_risk_usd_per_lot": 500.0,
+         "exit_reason": "target_1000pips", "side": "short"},
+        {"entry_ts": "2025-01-04 10:00:00", "exit_ts": "2025-01-04 11:00:00",
+         "net_usd_per_lot": 900.0, "initial_risk_usd_per_lot": None,
+         "exit_reason": "eod", "side": "short"},
+    ]
+
+
+def test_fixed_risk_sizing_known_math():
+    out = USD.fixed_risk_sizing(_sizing_ledger(),
+                                risks_usd=(25.0,),
+                                ruin_sims=200, ruin_seed=7)
+    s = out["scenarios"]["risk_25usd"]
+    assert s["n_trades"] == 3
+    assert s["skipped_unknown_stop"] == 1
+    # lots = risk / initial_risk: 25/1000=0.025, 25/1000=0.025, 25/500=0.05
+    assert s["avg_lots_per_trade"] == pytest.approx((0.025 + 0.025 + 0.05) / 3)
+    nets = [50.0, -12.5, 75.0]                       # net_usd = per_lot * lots
+    assert s["net_profit_usd"] == pytest.approx(sum(nets))
+    assert s["expectancy_usd_per_trade"] == pytest.approx(sum(nets) / 3)
+    assert s["expectancy_R"] == pytest.approx((2.0 - 0.5 + 3.0) / 3)
+    assert s["win_rate"] == pytest.approx(2 / 3)
+    assert s["profit_factor"] == pytest.approx(125.0 / 12.5)
+    assert s["gross_profit_usd"] == pytest.approx(125.0)
+    assert s["gross_loss_usd"] == pytest.approx(-12.5)
+    assert s["max_drawdown_usd"] == pytest.approx(12.5)   # eq 50 → 37.5 → 112.5
+    assert s["longest_losing_streak"] == 1
+    assert s["recovery_factor"] == pytest.approx(sum(nets) / 12.5)
+    assert s["target_hit_frequency"] == pytest.approx(2 / 3)
+    assert s["stop_hit_frequency"] == pytest.approx(1 / 3)
+    # trades lose at most 0.5R → ruin at 20R drawdown impossible
+    assert s["risk_of_ruin_estimate"]["probability"] == 0.0
+    assert s["final_equity_usd"] == pytest.approx(10000.0 + sum(nets))
+
+
+def test_fixed_risk_sizing_deterministic_and_ruin_possible():
+    # mixed R outcomes with a fat loss tail → ruin must be possible and the
+    # seeded MC must return identical probability on a second run.
+    ledger = []
+    for i in range(40):
+        win = i % 4 != 0
+        ledger.append({
+            "entry_ts": f"2025-01-{(i % 28) + 1:02d} 10:00:00",
+            "exit_ts": f"2025-01-{(i % 28) + 1:02d} 11:00:00",
+            "net_usd_per_lot": 1200.0 if win else -1100.0,
+            "initial_risk_usd_per_lot": 1000.0,
+            "exit_reason": "target_1000pips" if win else "stop",
+            "side": "short",
+        })
+    out1 = USD.fixed_risk_sizing(ledger, risks_usd=(50.0,), ruin_sims=500, ruin_seed=99)
+    out2 = USD.fixed_risk_sizing(ledger, risks_usd=(50.0,), ruin_sims=500, ruin_seed=99)
+    p1 = out1["scenarios"]["risk_50usd"]["risk_of_ruin_estimate"]["probability"]
+    p2 = out2["scenarios"]["risk_50usd"]["risk_of_ruin_estimate"]["probability"]
+    assert p1 == p2
+    # 75% winners at 1.2R, 25% losers at 1.1R: ruin needs a deep unlucky streak
+    assert 0.0 <= p1 < 0.5
+    # every trade risks exactly $50 on a stop-out: max loss per trade <= 50 + costs already in net
+    s = out1["scenarios"]["risk_50usd"]
+    assert s["expectancy_R"] == pytest.approx(0.75 * 1.2 - 0.25 * 1.1)
+    assert s["max_lots_used"] == pytest.approx(50.0 / 1000.0)
+
+
+def test_fixed_risk_sizing_empty_and_unknown_stops():
+    out = USD.fixed_risk_sizing([], risks_usd=(10.0, 100.0))
+    for k in ("risk_10usd", "risk_100usd"):
+        assert out["scenarios"][k]["n_trades"] == 0
+    only_unknown = USD.fixed_risk_sizing(
+        [{"entry_ts": "t", "exit_ts": "t", "net_usd_per_lot": 1.0,
+          "initial_risk_usd_per_lot": None, "exit_reason": "eod", "side": "short"}],
+        risks_usd=(10.0,))
+    s = only_unknown["scenarios"]["risk_10usd"]
+    assert s["n_trades"] == 0 and s["skipped_unknown_stop"] == 1
+
+
+def test_normalize_config_forces_short_on_short_only_modes():
+    # Exp004 audit: the persisted config snapshot must agree with execution.
+    # A stale direction "long" with a short-only mode must be normalised to
+    # "short" before validation, fingerprinting and snapshotting.
+    from app.quant.lab.service import normalize_config
+    cfg = normalize_config(dict(EXP004_CFG))
+    assert cfg["direction"] == "short"
+    cfg3 = normalize_config(dict(EXP003_CFG, direction="long"))
+    assert cfg3["direction"] == "short"
+    # non-short-only configs pass through untouched
+    cfg2 = normalize_config(dict(LUXALGO_DEFAULT, modes=[], direction="long"))
+    assert cfg2["direction"] == "long"

@@ -72,6 +72,13 @@ def normalize_config(config: dict) -> dict:
     merged.update({k: v for k, v in config.items() if v is not None})
     merged["engine"] = "lab"
     merged["family"] = fam["key"]
+    # Short-only modes (Exp003/Exp004 audit): the persisted config snapshot,
+    # fingerprint and validation summary must agree with actual execution.
+    # Every variant row carries an explicit "short" direction; a stale
+    # family-default "long" here contradicts it (regression-tested).
+    if any(m in ("exp003_short_ab", "exp004_short_b_validation")
+           for m in (merged.get("modes") or [])):
+        merged["direction"] = "short"
     return merged
 
 
@@ -520,8 +527,14 @@ def execute_experiment(config: dict, records: list, timeframe_sec: int,
         sim_params = dict(config)
         # per-variant direction wins over the family default (audit C1):
         # a family configured "both" expands to one long and one short row,
-        # and each must be simulated in its own direction.
-        sim_params["direction"] = row.get("direction") or config.get("direction", "long")
+        # and each must be simulated in its own direction. The exp003/exp004
+        # modes are SHORT-ONLY (Exp004 audit): the family-level fallback must
+        # never be able to flip them to long, whatever the config says.
+        short_only = any(m in ("exp003_short_ab", "exp004_short_b_validation")
+                         for m in (config.get("modes") or []))
+        fallback_dir = ("short" if short_only
+                        else config.get("direction", "long"))
+        sim_params["direction"] = row.get("direction") or fallback_dir
         # per-variant simulation overrides (session windows, frequency, stop
         # params — Exp003 filter grid). Deep-copied: variants must never share
         # mutable dicts with each other or with `config`.

@@ -230,7 +230,9 @@ LUXALGO_SCHEMA = [
          {"value": "exp002_nw_reversion",
           "label": "Experiment 002 — NW envelope reversion with a fixed pip target: SHORT upper-band + LONG control, entry confirmations A/B/C"},
          {"value": "exp003_short_ab",
-          "label": "Experiment 003 — Short A/B optimisation: baselines + independent session/volatility/frequency/stop filters + pre-registered improved combos (SHORT only)"}]},
+          "label": "Experiment 003 — Short A/B optimisation: baselines + independent session/volatility/frequency/stop filters + pre-registered improved combos (SHORT only)"},
+         {"value": "exp004_short_b_validation",
+          "label": "Experiment 004 — VALIDATION: frozen Short B improved control + separately-registered signed-ER direction hypothesis (SHORT only)"}]},
     {"name": "trendline_pivot_windows", "group": "Signal", "type": "float_list",
      "label": "Trendline pivot windows (bars each side)",
      "default": [20, 50],
@@ -792,7 +794,8 @@ def luxalgo_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict
     modes = list(config.get("modes") or
                  ["trendline_break", "nw_envelope_reversion", "confluence"])
     KNOWN_MODES = ("trendline_break", "nw_envelope_reversion", "confluence",
-                   "exp002_nw_reversion", "exp003_short_ab")
+                   "exp002_nw_reversion", "exp003_short_ab",
+                   "exp004_short_b_validation")
     unknown = [m for m in modes if m not in KNOWN_MODES]
     if unknown:
         raise ValueError(f"unknown luxalgo_breaks mode(s) {unknown} — "
@@ -923,6 +926,13 @@ def luxalgo_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict
                     "entry_cond": _conf_cond(conf, direction),
                 })
 
+    # Direction consistency guard (Exp004 audit): the exp003/exp004 modes are
+    # SHORT-ONLY and every row carries an explicit direction, but the shared
+    # family default says "long" — a contradiction that audit must not leave
+    # in the config. Force the effective family default to match execution.
+    if "exp003_short_ab" in modes or "exp004_short_b_validation" in modes:
+        config = dict(config, direction="short")
+
     if "exp003_short_ab" in modes:
         # Experiment 003: Short A / Short B optimisation on the extended
         # dataset. SHORT side only. Baselines are the Exp002 A/B definitions;
@@ -1012,6 +1022,69 @@ def luxalgo_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict
                 "variant": "exp003_short_ab", "multiplier": m,
                 "confirmation": conf, "direction": "short",
                 "entry_cond": _filtered(base, NY, VOL_OK),
+                "sim_overrides": dict(improved_over),
+            })
+
+    if "exp004_short_b_validation" in modes:
+        # Experiment 004 — VALIDATION, not optimisation. The frozen Exp003
+        # Short B IMPROVED config is the control. One separately-registered
+        # hypothesis (higher-timeframe direction at entry) is tested as two
+        # variants: signed 240-bar efficiency ratio negative vs positive.
+        # All operands causal; no parameter changes permitted here.
+        m = mults[0]
+        m_idx = 1
+        usage.setdefault(f"nw_envelope_upper_{m_idx}",
+                         {"lookback": nw_lookback, "relative_weight": nw_alpha, "mult": m})
+        usage.setdefault(f"nw_envelope_lower_{m_idx}",
+                         {"lookback": nw_lookback, "relative_weight": nw_alpha, "mult": m})
+        struct_w = int(config.get("exp002_structure_window", 5))
+        usage.setdefault("window_low", {"window": struct_w})
+        usage.setdefault("window_high", {"window": struct_w})
+        atr_n = int((config.get("stop") or {}).get("atr_n", 60))
+        usage["utc_minute_of_day"] = {}
+        usage["atr_rank"] = {"n": atr_n,
+                             "rank_window": int(config.get("exp003_atr_rank_window", 43200))}
+        vol_cap = float(config.get("exp003_atr_rank_max", 0.75))
+        er_window = int(config.get("exp004_er_window", 240))
+        usage["efficiency_ratio"] = {"window": er_window}
+
+        def _utc_between(lo: int, hi: int) -> dict:
+            return {"op": "and", "children": [
+                {"op": "gte", "left": {"series": "utc_minute_of_day"}, "right": {"const": lo}},
+                {"op": "lt", "left": {"series": "utc_minute_of_day"}, "right": {"const": hi}},
+            ]}
+
+        NY = _utc_between(13 * 60, 21 * 60)
+        VOL_OK = {"op": "lt", "left": {"series": "atr_rank"}, "right": {"const": vol_cap}}
+        improved_over = {"max_trades_per_day": 1}
+
+        def _filtered(base: dict, *extra: dict) -> dict:
+            kids = [base] + [e for e in extra if e is not None]
+            return kids[0] if len(kids) == 1 else {"op": "and", "children": kids}
+
+        base_b = _nw_confirmation_cond("close_back_inside", "short", m_idx)
+        frozen = _filtered(base_b, NY, VOL_OK)
+        tp = config.get("profit_target_pips")
+        rows.append({
+            "key": "exp004_b_control",
+            "label": f"Exp004 CONTROL — frozen Exp003 Short B improved, bands ×{m:g}, "
+                     f"fixed {tp} pip target (FROZEN parameters)",
+            "variant": "exp004_short_b_validation", "multiplier": m,
+            "confirmation": "close_back_inside", "direction": "short",
+            "entry_cond": frozen,
+            "sim_overrides": dict(improved_over),
+        })
+        for er_key, er_label, er_op in (("er_neg", "signed ER < 0 (down-drift)", "lt"),
+                                        ("er_pos", "signed ER > 0 (up-drift)", "gt")):
+            rows.append({
+                "key": f"exp004_b@{er_key}",
+                "label": f"Exp004 H1 Short B @improved + {er_label} "
+                         f"(ER({er_window}) at entry, causal)",
+                "variant": "exp004_short_b_validation", "multiplier": m,
+                "confirmation": "close_back_inside", "direction": "short",
+                "entry_cond": {"op": "and", "children": [frozen, {
+                    "op": er_op, "left": {"series": "efficiency_ratio"},
+                    "right": {"const": 0.0}}]},
                 "sim_overrides": dict(improved_over),
             })
     return rows, usage

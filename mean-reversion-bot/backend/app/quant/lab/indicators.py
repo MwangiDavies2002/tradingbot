@@ -433,6 +433,18 @@ def atr_rank(df, n=60, rank_window=43200):
         raw=True)
 
 
+def efficiency_ratio(df, window=240):
+    """SIGNED Kaufman efficiency ratio over the trailing `window` completed
+    bars: (close_t − close_{t−window}) / Σ|Δclose|. Positive = net up-move,
+    negative = net down-move, magnitude = path efficiency. Strictly causal —
+    uses bars ≤ t only."""
+    w = int(window)
+    s = df["close"]
+    net = s - s.shift(w)
+    path = s.diff().abs().rolling(w).sum()
+    return (net / path.replace(0, np.nan)).astype(float)
+
+
 def day_of_week(df):
     dow = pd.to_datetime(pd.Series(df["date"], index=df.index)).dt.dayofweek
     return dow.astype(float)
@@ -620,6 +632,7 @@ SERIES: dict[str, callable] = {
     "swing_high": swing_high, "swing_low": swing_low,
     "minute_of_day": minute_of_day, "day_of_week": day_of_week,
     "utc_minute_of_day": utc_minute_of_day, "atr_rank": atr_rank,
+    "efficiency_ratio": efficiency_ratio,
     "nw_envelope_mid": nw_envelope_mid, "nw_envelope_upper": nw_envelope_upper,
     "nw_envelope_lower": nw_envelope_lower,
     "trendline_upper_line": trendline_upper_line,
@@ -677,6 +690,7 @@ PARAM_SPECS: dict[str, dict] = {
     "utc_minute_of_day": {},
     "atr_rank": {"n": {"type": "int", "default": 60, "min": 2},
                  "rank_window": {"type": "int", "default": 43200, "min": 10}},
+    "efficiency_ratio": {"window": {"type": "int", "default": 240, "min": 2}},
     "nw_envelope_mid": {"lookback": {"type": "int", "default": 200, "min": 5},
                         "relative_weight": {"type": "float", "default": 8.0, "min": 0.5}},
     "nw_envelope_upper": {"lookback": {"type": "int", "default": 200, "min": 5},
@@ -732,6 +746,7 @@ DOCS: dict[str, str] = {
     "minute_of_day": "Minute-of-day of the bar in the session timezone (for time filters).",
     "utc_minute_of_day": "Minute-of-day of the bar in UTC — matches the USD accounting session tags (asian 00–07, london 07–13, new_york 13–21, late 21–24 UTC).",
     "atr_rank": "Causal percentile rank (0..1) of ATR(n) over the trailing rank_window bars inclusive of the current bar. High values = extreme-volatility entry bars.",
+    "efficiency_ratio": "SIGNED Kaufman efficiency ratio over the trailing window bars: net close displacement divided by the path length. Positive = up-drift, negative = down-drift. Strictly causal.",
     "day_of_week": "Day of week (Mon=0) of the session date (for calendar filters).",
     "nw_envelope_mid": "Nadaraya-Watson kernel regression estimate of close (rational-quadratic kernel, causal trailing window — non-repainting).",
     "nw_envelope_upper": "Upper NW envelope band: estimate + mult × kernel-weighted MAE of positive errors over the trailing window.",

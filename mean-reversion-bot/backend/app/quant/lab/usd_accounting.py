@@ -489,3 +489,152 @@ def variant_usd_block(trades: list, df: pd.DataFrame, spec, config: dict,
         "regimes": regime_breakdown(ledger, tags, 1.0),
         "equity_curves": equity_curves(ledger, 1.0),
     }
+
+
+# ── Fixed-dollar-risk position sizing (Exp004, reusable) ─────────────────────
+
+FIXED_RISK_PER_TRADE_USD = (10.0, 25.0, 50.0, 100.0)
+TARGET_REASONS_PREFIX = "target"
+DEFAULT_RUIN_DRAWDOWN_R = 20.0  # account depleted if cumulative loss hits 20R
+
+
+def _exit_bucket(exit_reason) -> str:
+    r = str(exit_reason or "")
+    if r == "stop":
+        return "stop"
+    if r.startswith(TARGET_REASONS_PREFIX):
+        return "target"
+    return r or "unknown"
+
+
+def fixed_risk_sizing(ledger: list,
+                      risks_usd: tuple = FIXED_RISK_PER_TRADE_USD,
+                      initial_capital: float = DEFAULT_INITIAL_CAPITAL_USD,
+                      ruin_drawdown_R: float = DEFAULT_RUIN_DRAWDOWN_R,
+                      ruin_sims: int = 2000,
+                      ruin_seed: int = 4321) -> dict:
+    """Fixed-dollar-risk sizing scenarios from the SAME per-1.0-lot ledger.
+
+    For each scenario, every trade's lots = risk_usd / initial_risk_usd_per_lot
+    (i.e. a full stop-out loses exactly `risk_usd` before costs). Trades whose
+    initial risk is unknown are excluded and counted. R multiples under this
+    sizing are net_usd / risk_usd. Risk-of-ruin is a seeded Monte-Carlo
+    resample of the scenario's per-trade R outcomes: the account is
+    "depleted" when cumulative R drawdown reaches `ruin_drawdown_R`."""
+    ledger_chrono = sorted(
+        [r for r in ledger if r.get("net_usd_per_lot") is not None],
+        key=lambda r: r["entry_ts"])
+    scenarios = {}
+    for risk in risks_usd:
+        trades_out = []
+        skipped = 0
+        for r in ledger_chrono:
+            ir = r.get("initial_risk_usd_per_lot")
+            if not ir or ir <= 0:
+                skipped += 1
+                continue
+            lots = risk / float(ir)
+            net = r["net_usd_per_lot"] * lots
+            trades_out.append({
+                "entry_ts": r["entry_ts"], "exit_ts": r["exit_ts"],
+                "lots": lots, "net_usd": net,
+                "net_R": net / risk,
+                "exit_reason": r.get("exit_reason"),
+                "nights_held": r.get("nights_held"),
+            })
+        n = len(trades_out)
+        if n == 0:
+            scenarios[f"risk_{risk:g}usd"] = {
+                "risk_per_trade_usd": risk, "n_trades": 0,
+                "skipped_unknown_stop": skipped, "note": "no trades with known stop distance"}
+            continue
+        nets = np.array([t["net_usd"] for t in trades_out])
+        rs = np.array([t["net_R"] for t in trades_out])
+        eq = np.cumsum(nets)
+        peak = np.maximum.accumulate(eq)
+        dd = peak - eq
+        max_dd = float(dd.max())
+        eq_path = initial_capital + eq
+        peak_path = np.maximum.accumulate(eq_path)
+        max_dd_pct = float(max_dd / peak_path.max()) if peak_path.max() > 0 else None
+        # time underwater: share of holding time with equity below running peak
+        underwater = 0.0
+        total_span = 0.0
+        for idx, (t, e_lvl) in enumerate(zip(trades_out, eq)):
+            try:
+                span = (pd.Timestamp(t["exit_ts"]) - pd.Timestamp(t["entry_ts"])).total_seconds()
+            except Exception:
+                span = 0.0
+            total_span += span
+            if e_lvl < peak[idx]:
+                underwater += span
+        time_underwater_pct = (underwater / total_span) if total_span > 0 else None
+        # risk of ruin: seeded MC resample of per-trade R outcomes
+        rng = np.random.default_rng(ruin_seed)
+        ruined = 0
+        for _ in range(ruin_sims):
+            cum = 0.0
+            dd_r = 0.0
+            peak_r = 0.0
+            for v in rng.choice(rs, size=n, replace=True):
+                cum += float(v)
+                peak_r = max(peak_r, cum)
+                dd_r = max(dd_r, peak_r - cum)
+                if dd_r >= ruin_drawdown_R:
+                    ruined += 1
+                    break
+        # recovery factor & streaks
+        wins = nets[nets > 0]
+        losses = nets[nets < 0]
+        cl = mw = 0
+        ml = cw = 0
+        for t in trades_out:
+            if t["net_usd"] > 0:
+                cw += 1; cl = 0
+            elif t["net_usd"] < 0:
+                cl += 1; cw = 0
+            mw, ml = max(mw, cw), max(ml, cl)
+        targets = sum(1 for t in trades_out
+                      if _exit_bucket(t["exit_reason"]) == "target")
+        stops = sum(1 for t in trades_out
+                    if _exit_bucket(t["exit_reason"]) == "stop")
+        scenarios[f"risk_{risk:g}usd"] = {
+            "risk_per_trade_usd": risk,
+            "n_trades": n,
+            "skipped_unknown_stop": skipped,
+            "avg_lots_per_trade": float(np.mean([t["lots"] for t in trades_out])),
+            "max_lots_used": float(np.max([t["lots"] for t in trades_out])),
+            "win_rate": float(len(wins) / n),
+            "avg_winner_usd": float(wins.mean()) if len(wins) else None,
+            "avg_loser_usd": float(losses.mean()) if len(losses) else None,
+            "expectancy_R": float(rs.mean()),
+            "expectancy_usd_per_trade": float(nets.mean()),
+            "gross_profit_usd": float(wins.sum()),
+            "gross_loss_usd": float(losses.sum()),
+            "net_profit_usd": float(nets.sum()),
+            "profit_factor": (float(wins.sum() / -losses.sum())
+                              if losses.sum() < 0 else None),
+            "max_drawdown_usd": max_dd,
+            "max_drawdown_pct_of_peak_equity": max_dd_pct,
+            "max_consecutive_losses": ml,
+            "longest_losing_streak": ml,
+            "recovery_factor": (float(nets.sum() / max_dd)
+                                if max_dd > 0 else None),
+            "target_hit_frequency": float(targets / n),
+            "stop_hit_frequency": float(stops / n),
+            "time_underwater_pct": time_underwater_pct,
+            "risk_of_ruin_estimate": {
+                "method": "monte_carlo_resample_of_per_trade_R",
+                "ruin_definition": f"cumulative R drawdown >= {ruin_drawdown_R:g}R",
+                "sims": ruin_sims, "seed": ruin_seed,
+                "probability": ruined / ruin_sims,
+            },
+            "final_equity_usd": float(initial_capital + nets.sum()),
+            "initial_capital_assumption_usd": initial_capital,
+        }
+    return {
+        "method": ("lots = risk_usd / (stop_distance * contract_size * fx); "
+                   "a full stop-out loses exactly risk_usd before costs"),
+        "ruin_drawdown_R": ruin_drawdown_R,
+        "scenarios": scenarios,
+    }
