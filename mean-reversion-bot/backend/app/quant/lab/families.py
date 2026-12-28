@@ -183,6 +183,13 @@ LUXALGO_DEFAULT = {
     "nw_lookback": 200,
     "nw_relative_weight": 8.0,
     "nw_envelope_multipliers": [2.0, 3.0],
+    # Experiment 002: fixed 1,000-pip target on the verified XAUUSD pip
+    # (1 pip = 0.10 USD/oz — see metadata.CURATED_SPECS.xauusd.pip_source).
+    # 1,000 pips = $100/oz. The pip size is EXPLICIT, never assumed.
+    "profit_target_pips": 1000,
+    "pip_size": 0.10,
+    "exp002_confirmations": ["immediate", "close_back_inside", "structure_shift"],
+    "exp002_structure_window": 5,
     # gold units: spread + costs are USD/oz; stop distance = atr_mult x ATR(atr_n)
     # on the dataset bar timeframe (M1 gold: ATR(60) ~ $1.5-2.5, spread ~ $0.3)
     "stop": {"mode": "atr", "atr_mult": 2.0, "atr_n": 60,
@@ -219,7 +226,9 @@ LUXALGO_SCHEMA = [
          {"value": "nw_envelope_reversion",
           "label": "NW envelope reversion: long when close re-crosses above the lower NW band, short when it re-crosses below the upper band"},
          {"value": "confluence",
-          "label": "Confluence: trendline break aligned with the NW envelope side (close beyond the mid estimate)"}]},
+          "label": "Confluence: trendline break aligned with the NW envelope side (close beyond the mid estimate)"},
+         {"value": "exp002_nw_reversion",
+          "label": "Experiment 002 — NW envelope reversion with a fixed pip target: SHORT upper-band + LONG control, entry confirmations A/B/C"}]},
     {"name": "trendline_pivot_windows", "group": "Signal", "type": "float_list",
      "label": "Trendline pivot windows (bars each side)",
      "default": [20, 50],
@@ -231,6 +240,25 @@ LUXALGO_SCHEMA = [
     {"name": "nw_envelope_multipliers", "group": "Signal", "type": "float_list",
      "label": "NW envelope band multipliers (× MAE)",
      "default": [2.0, 3.0]},
+    {"name": "exp002_confirmations", "group": "Signal", "type": "multi_select",
+     "label": "Experiment 002 entry confirmations (each becomes its own variant)",
+     "default": ["immediate", "close_back_inside", "structure_shift"],
+     "options": [
+         {"value": "immediate",
+          "label": "A — immediate: close beyond the band (breach state)"},
+         {"value": "close_back_inside",
+          "label": "B — close back inside the envelope after the breach"},
+         {"value": "structure_shift",
+          "label": "C — M1 micro-structure shift after the breach (close breaks the prior N-bar low/high)"}]},
+    {"name": "exp002_structure_window", "group": "Signal", "type": "int",
+     "label": "Experiment 002 structure-shift window (bars)",
+     "default": 5, "min": 2, "max": 60},
+    {"name": "profit_target_pips", "group": "Exits & risk", "type": "float",
+     "label": "Fixed profit target (pips; requires pip_size)",
+     "default": 1000, "min": 1},
+    {"name": "pip_size", "group": "Exits & risk", "type": "float",
+     "label": "Pip size in price units (XAUUSD verified: 0.10)",
+     "default": 0.10, "min": 0.0001},
     {"name": "stop", "group": "Exits & risk", "type": "stop", "help":
      "Stop distance defines 1R. ATR stops scale with volatility."},
     {"name": "exit_horizons_min", "group": "Exits & risk", "type": "int_list",
@@ -719,7 +747,8 @@ def luxalgo_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict
 
     modes = list(config.get("modes") or
                  ["trendline_break", "nw_envelope_reversion", "confluence"])
-    KNOWN_MODES = ("trendline_break", "nw_envelope_reversion", "confluence")
+    KNOWN_MODES = ("trendline_break", "nw_envelope_reversion", "confluence",
+                   "exp002_nw_reversion")
     unknown = [m for m in modes if m not in KNOWN_MODES]
     if unknown:
         raise ValueError(f"unknown luxalgo_breaks mode(s) {unknown} — "
@@ -808,6 +837,82 @@ def luxalgo_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict
                         {"op": "lt", "left": {"series": "close"},
                          "right": {"series": f"nw_envelope_mid_{m_idx}"}},
                     ]},
+                })
+    if "exp002_nw_reversion" in modes:
+        # Experiment 002: isolate the NW envelope reversion with a FIXED pip
+        # target (target/stop/pip come from the family config → simulation).
+        # Band multiplier = the FIRST configured multiplier (baseline 2.0).
+        m = mults[0]
+        m_idx = 1
+        usage.setdefault(f"nw_envelope_upper_{m_idx}",
+                         {"lookback": nw_lookback, "relative_weight": nw_alpha, "mult": m})
+        usage.setdefault(f"nw_envelope_lower_{m_idx}",
+                         {"lookback": nw_lookback, "relative_weight": nw_alpha, "mult": m})
+        struct_w = int(config.get("exp002_structure_window", 5))
+        if struct_w < 2:
+            raise ValueError(f"exp002_structure_window must be >= 2, got {struct_w}")
+        usage[f"window_low"] = {"window": struct_w}
+        usage[f"window_high"] = {"window": struct_w}
+
+        confirmations = list(config.get("exp002_confirmations") or
+                             ["immediate", "close_back_inside", "structure_shift"])
+        KNOWN_CONF = ("immediate", "close_back_inside", "structure_shift")
+        unknown_c = [c for c in confirmations if c not in KNOWN_CONF]
+        if unknown_c:
+            raise ValueError(f"unknown exp002 confirmation(s) {unknown_c} — allowed: {list(KNOWN_CONF)}")
+
+        def _conf_cond(conf: str, direction: str) -> dict:
+            # A — immediate: close beyond the band (breach state at bar close)
+            if conf == "immediate":
+                if direction == "short":
+                    return {"op": "gt", "left": {"series": "close"},
+                            "right": {"series": f"nw_envelope_upper_{m_idx}"}}
+                return {"op": "lt", "left": {"series": "close"},
+                        "right": {"series": f"nw_envelope_lower_{m_idx}"}}
+            # B — the breach bar COMPLETED and price closed back inside
+            if conf == "close_back_inside":
+                if direction == "short":
+                    return {"op": "and", "children": [
+                        {"op": "gt", "left": {"series": "close", "shift": 1},
+                         "right": {"series": f"nw_envelope_upper_{m_idx}", "shift": 1}},
+                        {"op": "lt", "left": {"series": "close"},
+                         "right": {"series": f"nw_envelope_upper_{m_idx}"}},
+                    ]}
+                return {"op": "and", "children": [
+                    {"op": "lt", "left": {"series": "close", "shift": 1},
+                     "right": {"series": f"nw_envelope_lower_{m_idx}", "shift": 1}},
+                    {"op": "gt", "left": {"series": "close"},
+                     "right": {"series": f"nw_envelope_lower_{m_idx}"}},
+                ]}
+            # C — M1 micro-structure shift after the breach: the close breaks
+            # the prior window's low (short) / high (long). The window level
+            # is SHIFTED one bar: it was fully formed before the signal bar.
+            if direction == "short":
+                return {"op": "and", "children": [
+                    {"op": "gt", "left": {"series": "close", "shift": 1},
+                     "right": {"series": f"nw_envelope_upper_{m_idx}", "shift": 1}},
+                    {"op": "lt", "left": {"series": "close"},
+                     "right": {"series": "window_low", "shift": 1}},
+                ]}
+            return {"op": "and", "children": [
+                {"op": "lt", "left": {"series": "close", "shift": 1},
+                 "right": {"series": f"nw_envelope_lower_{m_idx}", "shift": 1}},
+                {"op": "gt", "left": {"series": "close"},
+                 "right": {"series": "window_high", "shift": 1}},
+            ]}
+
+        conf_labels = {"immediate": "A immediate (close beyond band)",
+                       "close_back_inside": "B close back inside",
+                       "structure_shift": f"C structure shift ({struct_w}-bar)"}
+        for direction in ("short", "long"):
+            for conf in confirmations:
+                rows.append({
+                    "key": f"exp002_{direction}@{conf}",
+                    "label": f"Exp002 NW reversion {direction.upper()} — {conf_labels[conf]}, "
+                             f"bands ×{m:g}, fixed {config.get('profit_target_pips')} pip target",
+                    "variant": "exp002_nw_reversion", "multiplier": m,
+                    "confirmation": conf, "direction": direction,
+                    "entry_cond": _conf_cond(conf, direction),
                 })
     return rows, usage
 
@@ -1081,12 +1186,20 @@ def compute_verdict(variant_rows: list[dict], n_hypotheses: int) -> dict:
     exploratory for research runs (inspect-once discipline is enforced by
     the run metadata, not recreated here)."""
     best = None
+    best_exp = None
     for row in variant_rows:
         oos = (row.get("cohort_summary") or {}).get("cohorts", {}).get("snapshot", {}).get("oos", {})
         if not oos or oos.get("n", 0) == 0:
             continue
-        if best is None or (oos.get("expectancy_R") or 0) > ((best.get("oos") or {}).get("expectancy_R") or 0):
+        exp = oos.get("expectancy_R")
+        # FIX (audit): compare on the row's actual OOS expectancy. The old
+        # code compared against best.get("oos") — a key that never exists on
+        # variant rows — so the comparison always read 0 and the "best"
+        # variant silently became the LAST positive row, not the MAXIMUM
+        # (this is the +0.254R vs +0.509R reconciliation from Experiment 001).
+        if best is None or (exp or 0) > (best_exp or 0):
             best = row
+            best_exp = exp
     if best is None:
         return {"outcome": "insufficient_evidence",
                 "rationale": "No variant produced even one OOS event — the sample cannot support a claim."}

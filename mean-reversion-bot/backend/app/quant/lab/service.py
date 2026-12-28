@@ -38,6 +38,7 @@ from app.quant.lab import indicators as I
 from app.quant.lab import simulation as SIM
 from app.quant.lab import stats as S
 from app.quant.lab import supply_demand as SD_v
+from app.quant.lab import usd_accounting as USD
 from app.quant.lab.metadata import config_fingerprint, dataset_fingerprint, resolve_instrument
 
 BACKEND_ROOT = Path(__file__).resolve().parents[3]
@@ -511,6 +512,10 @@ def execute_experiment(config: dict, records: list, timeframe_sec: int,
 
     variant_rows = []
     horizon_block = {}
+    # PERMANENT USD accounting: every variant's trades are converted through
+    # the verified instrument spec — same trades, same cost scenario as the R
+    # statistics. A failure here is recorded but never blocks the R results.
+    usd_spec = resolve_instrument(dataset_desc["symbol"])
     for row in built["rows"]:
         sim_params = dict(config)
         # per-variant direction wins over the family default (audit C1):
@@ -520,6 +525,13 @@ def execute_experiment(config: dict, records: list, timeframe_sec: int,
         res = SIM.simulate_variant(df, computed, row["entry_cond"], sim_params)
         summary = SIM.summarize_trades(res["events"], res["trades"], sim_params,
                                        bootstrap=do_boot, seed=seed)
+        usd_block = None
+        usd_error = None
+        try:
+            usd_block = USD.variant_usd_block(res["trades"], df, usd_spec, config)
+        except Exception as exc:
+            usd_error = f"USD accounting failed: {exc}"
+            logger.warning("USD accounting failed for variant %s: %s", row["key"], exc)
         # per-horizon grid is already inside res["trades"] (each trade carries
         # its horizon); summarise per horizon for the full grid view
         horizon_results = {}
@@ -541,6 +553,7 @@ def execute_experiment(config: dict, records: list, timeframe_sec: int,
         sign = S.sign_consistency({
             "": {c: summary["cohorts"].get("snapshot", {}).get(c, {})
                  for c in ("dev", "val", "oos")}})["insufficient"] == []
+        usd_lot1 = (usd_block or {}).get("lot_scenarios", {}).get("1.0", {})
         variant_rows.append({
             "key": row["key"], "label": row["label"], "variant": row["variant"],
             "multiplier": row["multiplier"],
@@ -550,6 +563,11 @@ def execute_experiment(config: dict, records: list, timeframe_sec: int,
             "overlapping_trade_pairs": summary["overlapping_trade_pairs"],
             "cohort_summary": summary,
             "horizon_results": horizon_results,
+            "usd_accounting": usd_block,
+            "usd_error": usd_error,
+            "usd_net_per_lot": usd_lot1.get("net_profit_usd"),
+            "usd_expectancy_per_lot": usd_lot1.get("expectancy_usd"),
+            "usd_max_dd_per_lot": usd_lot1.get("max_drawdown_usd"),
             "oos_expectancy_R": oos.get("expectancy_R"),
             "oos_pf": oos.get("profit_factor"),
             "oos_max_dd_R": oos.get("max_dd_R"),
@@ -629,8 +647,15 @@ def execute_experiment(config: dict, records: list, timeframe_sec: int,
                 "oos_p": r["oos_p"],
                 "cost_sensitivity_R": r["cost_sensitivity_R"],
                 "evidence_quality": r["evidence_quality"],
+                "usd_net_per_lot": r.get("usd_net_per_lot"),
+                "usd_expectancy_per_lot": r.get("usd_expectancy_per_lot"),
+                "usd_max_dd_per_lot": r.get("usd_max_dd_per_lot"),
             } for r in variant_rows
         ],
+        "charts": {
+            r["key"]: (r.get("usd_accounting") or {}).get("equity_curves") or {}
+            for r in variant_rows
+        },
         "answers": answers_block(config, variant_rows, verdict),
         "verdict": verdict,
     }
@@ -733,6 +758,11 @@ def persist_run_results(run_id: str, results: dict) -> None:
     payload = (json.dumps(results, sort_keys=True, indent=1, default=str) + "\n")
     (d / "results.json").write_text(payload, encoding="utf-8")
     (d / "report.md").write_text(write_report_md(results), encoding="utf-8")
+    charts = {k: v for k, v in (results.get("charts") or {}).items() if v}
+    if charts:
+        (d / "charts.json").write_text(
+            json.dumps(charts, sort_keys=True, indent=1, default=str) + "\n",
+            encoding="utf-8")
 
 
 def verify_run_integrity(run_id: str, status: dict) -> dict:
@@ -971,7 +1001,7 @@ def write_report_md(results: dict) -> str:
         json.dumps(results.get("config", {}), indent=1, default=str)[:6000],
         "```",
         "",
-        "## Comparison (headline configurations, OOS exploratory)",
+        "## SECTION A: Statistical performance in R (OOS exploratory)",
         "",
         "| Experiment | Events (all) | Events (OOS) | OOS exp (R) | OOS PF | OOS maxDD (R) | Cost sensitivity Δ | Evidence |",
         "|---|---|---|---|---|---|---|---|",
@@ -981,6 +1011,7 @@ def write_report_md(results: dict) -> str:
             f"| {row['experiment']} | {row['independent_events_all']} | {row['independent_events_oos']} | "
             f"{_fmt(row['oos_expectancy_R'])} | {_fmt(row['oos_pf'], 3)} | {_fmt(row['oos_max_dd_R'])} | "
             f"{_fmt(row['cost_sensitivity_R'])} | {row['evidence_quality']} |")
+    lines += _usd_report_sections(results)
     zs = results.get("zones_summary")
     if zs:
         lines += [
@@ -1008,8 +1039,115 @@ def write_report_md(results: dict) -> str:
     lines += ["", "## Methodology", ""]
     for k, v in (results.get("methodology") or {}).items():
         lines.append(f"- **{k.replace('_', ' ')}**: `{json.dumps(v, default=str)[:300]}`")
+    lines += _usd_assumptions_section(results)
     lines += ["", "*Research only — no orders were placed by this run.*"]
     return "\n".join(lines)
+
+
+# ── permanent USD report sections (B–F) ───────────────────────────────────────
+
+def _usd_report_sections(results: dict) -> list[str]:
+    """Sections B (USD performance), C (by position size), D (monthly/session),
+    E (equity & drawdown) — rendered from the SAME trade ledger the R stats
+    use. USD values are per 1.0 lot at the snapshot cost scenario unless
+    stated; all lot scenarios are in Section C."""
+    out: list[str] = []
+    variants = [v for v in results.get("variants", []) if v.get("usd_accounting")]
+    if not variants:
+        return out
+    best_key = (results.get("verdict") or {}).get("best")
+    headline = next((v for v in variants if v["key"] == best_key), variants[0])
+
+    # SECTION B
+    out += ["", "## SECTION B: Financial performance in USD (per 1.0 lot, snapshot costs)", "",
+            "| Variant | Trades | Net USD | Expectancy USD | Gross profit | Gross loss | MaxDD USD | MaxDD % | Long net | Short net |",
+            "|---|---|---|---|---|---|---|---|---|---|"]
+    for v in variants:
+        s = v["usd_accounting"]["lot_scenarios"].get("1.0", {})
+        long_net = ((s.get("long_side") or {}).get("net_profit_usd"))
+        short_net = ((s.get("short_side") or {}).get("net_profit_usd"))
+        out.append(
+            f"| {v['label']} | {s.get('n_trades', 0)} | {_fmt(s.get('net_profit_usd'), 2)} | "
+            f"{_fmt(s.get('expectancy_usd'), 2)} | {_fmt(s.get('gross_profit_usd'), 2)} | "
+            f"{_fmt(s.get('gross_loss_usd'), 2)} | {_fmt(s.get('max_drawdown_usd'), 2)} | "
+            f"{_fmt(s.get('max_drawdown_pct'), 4)} | {_fmt(long_net, 2)} | {_fmt(short_net, 2)} |")
+    est = variants[0]["usd_accounting"].get("assumptions", {})
+    if est.get("is_estimate"):
+        out += ["", f"**USD results are ESTIMATES**: " + "; ".join(est.get("estimate_reasons", []))]
+
+    # SECTION C
+    out += ["", "## SECTION C: USD performance by position size (reporting scenarios only)", "",
+            "| Variant | Lots | Net USD | Expectancy USD/trade | MaxDD USD | MaxDD % |",
+            "|---|---|---|---|---|---|"]
+    for v in variants:
+        for lots_key, s in sorted(v["usd_accounting"]["lot_scenarios"].items(),
+                                  key=lambda kv: float(kv[0])):
+            out.append(
+                f"| {v['key']} | {lots_key} | {_fmt(s.get('net_profit_usd'), 2)} | "
+                f"{_fmt(s.get('expectancy_usd'), 2)} | {_fmt(s.get('max_drawdown_usd'), 2)} | "
+                f"{_fmt(s.get('max_drawdown_pct'), 4)} |")
+
+    # SECTION D (headline variant)
+    ua = headline["usd_accounting"]
+    out += ["", f"## SECTION D: Monthly and session-based USD — {headline['label']} (per 1.0 lot)", ""]
+    monthly = ua.get("monthly_usd") or []
+    if monthly:
+        out += ["| Month | Trades | Net USD | Expectancy USD |", "|---|---|---|---|"]
+        out += [f"| {m['month']} | {m['n']} | {_fmt(m['net_profit_usd'], 2)} | "
+                f"{_fmt(m['expectancy_usd'], 2)} |" for m in monthly]
+    out += ["", "| Session (UTC) | Trades | Net USD | Expectancy USD |", "|---|---|---|---|"]
+    out += [f"| {s['session']} | {s['n']} | {_fmt(s['net_profit_usd'], 2)} | "
+            f"{_fmt(s['expectancy_usd'], 2)} |" for s in (ua.get("session_usd") or [])]
+    regimes = ua.get("regimes") or {}
+    for dim, rows in regimes.items():
+        if not rows:
+            continue
+        out += ["", f"*Regime — {dim.replace('_', ' ')}* (descriptive, uncorrected):",
+                "| Regime | n | Net USD | Expectancy USD | Exp R |", "|---|---|---|---|---|"]
+        out += [f"| {r['regime']} | {r.get('n_usd', 0)} | {_fmt(r.get('net_profit_usd'), 2)} | "
+                f"{_fmt(r.get('expectancy_usd'), 2)} | {_fmt(r.get('expectancy_R'))} |" for r in rows]
+
+    # SECTION E
+    out += ["", "## SECTION E: Equity and drawdown (same ledger as R reporting)", "",
+            "| Variant | Trades | Final equity USD | Final equity R | MaxDD USD | MaxDD R |",
+            "|---|---|---|---|---|---|"]
+    for v in variants:
+        eq = (v["usd_accounting"].get("equity_curves") or {}).get("points") or []
+        if not eq:
+            continue
+        last = eq[-1]
+        dd_usd = max((p["drawdown_usd"] for p in eq), default=0.0)
+        dd_r = max((p["drawdown_R"] for p in eq), default=0.0)
+        out.append(f"| {v['key']} | {len(eq)} | {_fmt(last['equity_usd'], 2)} | "
+                   f"{_fmt(last['equity_R'], 3)} | {_fmt(dd_usd, 2)} | {_fmt(dd_r, 3)} |")
+    out += ["", "*Full cumulative equity/drawdown curves are stored per variant in "
+                 "`charts.json` (equity_usd, equity_R, drawdown_usd, drawdown_R) and in "
+                 "`results.json` under `variants[].usd_accounting.equity_curves`.*"]
+    return out
+
+
+def _usd_assumptions_section(results: dict) -> list[str]:
+    variants = [v for v in results.get("variants", []) if v.get("usd_accounting")]
+    out = ["", "## SECTION F: Assumptions and broker specifications", ""]
+    spec = ((results.get("data_quality") or {}).get("instrument_spec") or {})
+    out += [
+        f"- Instrument spec: `{json.dumps(spec, default=str)[:400]}`",
+        "- Pip definition: verified in metadata.CURATED_SPECS (XAUUSD: 1 pip = 0.10 USD/oz; "
+        "contract 100 oz/lot; 1,000 pips = $100/oz price move).",
+        "- Cost scenario: snapshot (see methodology cost_scenarios); round-trip = "
+        "(spread/2 + slippage) × 2, entry AND exit.",
+        "- Commission and swap are modelled as 0 unless a verified broker fee schedule is "
+        "configured; where unverified, USD results are flagged ESTIMATES in Section B.",
+        "- Drawdown % uses a 10,000 USD starting-capital reporting assumption scaled by lots.",
+        "- Same-bar stop/target ambiguity resolves conservatively (stop first) — no "
+        "lower-timeframe data available; documented limitation.",
+        "- Regime columns (session/volatility/trend/HTF bias) are descriptive breakdowns "
+        "with NO multiple-testing correction — treat as exploratory only.",
+    ]
+    if variants:
+        est = variants[0]["usd_accounting"].get("assumptions", {})
+        out.append(f"- USD estimate flags: {json.dumps(est.get('estimate_reasons', []))}")
+    return out
 
 
 def _fmt(x, digits: int = 3) -> str:

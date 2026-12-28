@@ -9,11 +9,13 @@ Execution model (enforced & unit-tested):
   * fill time       = bar i+1's open price; nothing same-bar is filled at
                       signal time — no same-bar future information
   * exits           = fixed holding horizons, end-of-session, structural
-                      stop (e.g. below the drive's low), ATR stop, and
-                      fixed R targets. Intrabar ambiguity resolves
+                      stop (e.g. below the drive's low), ATR stop, fixed R
+                      targets, and fixed pip targets (profit_target_pips ×
+                      explicit pip_size). Intrabar ambiguity resolves
                       CONSERVATIVELY: if a bar touches both the stop and a
-                      target, the stop wins; if the exit bar also breaches
-                      the stop, the stop exit is recorded.
+                      target, the stop wins (no lower-timeframe data to
+                      disambiguate — documented limitation); if the exit
+                      bar also breaches the stop, the stop exit is recorded.
 
 Cost model mirrors the repo's ORB/momentum convention: half-spread +
 slippage per fill, applied on entry AND exit, expressed in R via the
@@ -150,6 +152,23 @@ def simulate_variant(df: pd.DataFrame, computed: dict[str, pd.Series],
     cost_scenarios = config.get("cost_scenarios") or {"snapshot": 8.8, "zero": 0.0}
     slippage = float(config.get("slippage_pts", 0.01))
 
+    # fixed price target: profit_target_pips × pip_size (explicit, verified —
+    # never assumed). Falls back to the legacy key fixed_target_pips.
+    target_pips = config.get("profit_target_pips",
+                             config.get("fixed_target_pips"))
+    target_dist = None
+    pip_size = None
+    if target_pips is not None:
+        pip_size = config.get("pip_size")
+        if pip_size is None:
+            raise ValueError(
+                "profit_target_pips requires an explicit config['pip_size'] "
+                "(verified instrument pip definition) — refusing to assume one")
+        pip_size = float(pip_size)
+        if pip_size <= 0:
+            raise ValueError(f"pip_size must be > 0, got {pip_size}")
+        target_dist = float(target_pips) * pip_size
+
     if stop_mode == "structure":
         structure_level = stop_cfg.get("structure_series")
         if not structure_level:
@@ -238,6 +257,10 @@ def simulate_variant(df: pd.DataFrame, computed: dict[str, pd.Series],
         ev = {"date": str(d),
               "trigger_ts": str(ts.iloc[i]), "entry_ts": str(entry_ts),
               "entry_px": round(entry_px, 6), "stop_dist": round(stop_dist, 6)}
+        if target_dist is not None:
+            tgt_px = entry_px + target_dist * (1 if direction == "long" else -1)
+            ev["profit_target_pips"] = float(target_pips)
+            ev["target_px"] = round(tgt_px, 6)
         events.append(ev)
 
         # exits per horizon — all horizons belong to ONE trade event, so the
@@ -276,7 +299,25 @@ def simulate_variant(df: pd.DataFrame, computed: dict[str, pd.Series],
                     exit_reason = "stop"
                     stop_first = True
 
-            # fixed R target(s), judged before horizon but after stop (conservative)
+            # fixed targets: pip-based (profit_target_pips) and/or R-based
+            # (targets_R). The EARLIEST target touch wins. If a bar touches
+            # both the stop and a target, the STOP wins (conservative
+            # resolution — no lower-timeframe data available to
+            # disambiguate; documented limitation).
+            target_candidates = []
+            if target_dist is not None and not stop_first:
+                tp_px = entry_px + target_dist * (1 if direction == "long" else -1)
+                if direction == "long":
+                    seg = highs[j:e + 1]
+                    hit = np.flatnonzero(seg >= tp_px)
+                else:
+                    seg = lows[j:e + 1]
+                    hit = np.flatnonzero(seg <= tp_px)
+                if len(hit):
+                    m = j + int(hit[0])
+                    if m <= e:
+                        target_candidates.append(
+                            (m, tp_px, f"target_{float(target_pips):g}pips"))
             for tp_mult in (config.get("targets_R") or []):
                 if stop_first:
                     break
@@ -290,10 +331,12 @@ def simulate_variant(df: pd.DataFrame, computed: dict[str, pd.Series],
                 if len(hit):
                     m = j + int(hit[0])
                     if m <= e:
-                        exit_i = m
-                        exit_px = tp_px
-                        exit_reason = f"target_{tp_mult:g}R"
-                        break
+                        target_candidates.append((m, tp_px, f"target_{tp_mult:g}R"))
+            if target_candidates:
+                m, px, label = min(target_candidates, key=lambda c: c[0])
+                exit_i = m
+                exit_px = px
+                exit_reason = label
 
             raw = (exit_px - entry_px) if direction == "long" else (entry_px - exit_px)
             gross_R = raw / stop_dist
@@ -303,6 +346,7 @@ def simulate_variant(df: pd.DataFrame, computed: dict[str, pd.Series],
                 "horizon": h, "exit_reason": exit_reason,
                 "entry_px": round(entry_px, 6), "exit_px": round(exit_px, 6),
                 "gross_R": round(gross_R, 6),
+                "pip_movement": round(raw / pip_size, 2) if pip_size else None,
                 "side": direction, "stop_dist": round(stop_dist, 6),
             })
             busy_until_i = max(busy_until_i, exit_i)

@@ -46,6 +46,8 @@ class InstrumentSpec:
     volume_step: Optional[float] = None
     session_tz: Optional[str] = None              # tz name the instrument trades in
     eod_close_min: Optional[int] = None           # minutes-of-day of the session close (session tz)
+    pip_size: Optional[float] = None              # 1 pip expressed in price units (verified convention)
+    pip_source: Optional[str] = None              # where the pip definition comes from
     commission_model: Optional[dict] = None       # None = unverified / unknown
     spread_reference_pts: Optional[list] = None   # historical spread scenarios (index pts), if curated
     notes: list = field(default_factory=list)
@@ -97,10 +99,20 @@ CURATED_SPECS: dict[str, InstrumentSpec] = {
         notes=["see EURUSD notes"]),
     "xauusd": InstrumentSpec(
         symbol="XAUUSD", asset_class="metal", price_currency="USD",
-        tick_size=0.01, point_value=1.0, price_precision=2,
+        tick_size=0.01, point_value=1.0, contract_size=100.0, price_precision=2,
         session_tz="UTC", eod_close_min=23 * 60 + 59,
-        notes=["price units are USD per troy oz; contract size is broker-"
-               "specific and left unknown here"]),
+        pip_size=0.10,
+        pip_source="1 pip = 10 points = 0.10 USD/oz — the repository's established "
+                   "gold convention (gold_liquidity_trading_v3 pip_size_usd=0.10, "
+                   "point_usd=0.01); consistent with 2-digit XAUUSD quotes "
+                   "(dataset precision verified); contract 100 oz/lot matches the "
+                   "broker multiplier convention (DERIV_MULTIPLIER=100)",
+        notes=["price units are USD per troy oz; contract size 100 oz per 1.0 lot "
+               "follows the standard MT5/Deriv XAUUSD convention — treated as a "
+               "documented convention, not an exchange rule; tick value $1 per "
+               "0.01 move per 1.0 lot",
+               "commission and swap are NOT modelled (unverified) — USD results "
+               "are marked estimates until the broker's fee schedule is supplied"]),
 }
 
 _ASSET_HINTS = [
