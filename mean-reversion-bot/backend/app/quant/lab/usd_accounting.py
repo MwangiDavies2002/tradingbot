@@ -45,7 +45,9 @@ DEFAULT_SESSIONS_UTC = [
 # Volatility / trend regime parameters (causal: expanding stats only)
 VOL_LOOKBACK_BARS = 60          # ATR-style window for the volatility proxy
 TREND_WINDOW_BARS = 240         # efficiency-ratio window (4h on M1)
-TREND_ER_THRESHOLD = 0.30       # ER above this = trending
+TREND_ER_THRESHOLD = 0.30       # legacy fixed threshold (degenerate on M1;
+                                # the trend split now uses the causal
+                                # expanding-median of ER — see regime_tags)
 HTF_EMA_BARS = 50               # EMA length on the HOURLY grid for HTF bias
 
 
@@ -397,6 +399,14 @@ def regime_tags(df: pd.DataFrame, ledger: list) -> dict:
     path = s_diff.rolling(TREND_WINDOW_BARS).sum()
     er = (net_move / path.replace(0, np.nan)).to_numpy()
 
+    # Trend/range split: ER vs its EXPANDING median (strictly prior values,
+    # causal). A fixed threshold is degenerate on intraday data — on XAUUSD M1
+    # a 240-bar ER essentially never reaches 0.30, which tagged 100% of
+    # Experiment 003's trades "ranging". The median split adapts to the
+    # instrument/timeframe while remaining look-ahead-free.
+    er_med = (pd.Series(er).expanding(min_periods=500)
+              .median().shift(1).to_numpy())
+
     # HTF bias: hourly resample of completed hours, EMA, shifted 1 hour
     ts_utc = pd.to_datetime(df["ts"], utc=True)
     h_close = s_close.groupby(ts_utc.dt.floor("h")).last()
@@ -418,8 +428,8 @@ def regime_tags(df: pd.DataFrame, ledger: list) -> dict:
         session = next((name for name, lo, hi in sessions if lo <= mod < hi), "other")
         vol = ("unknown" if not np.isfinite(atr[i]) or not np.isfinite(atr_med[i])
                else ("high" if atr[i] > atr_med[i] else "low"))
-        trend = ("unknown" if not np.isfinite(er[i])
-                 else ("trending" if er[i] >= TREND_ER_THRESHOLD else "ranging"))
+        trend = ("unknown" if not np.isfinite(er[i]) or not np.isfinite(er_med[i])
+                 else ("trending" if er[i] >= er_med[i] else "ranging"))
         htf = ("unknown" if h_ema_val is None or i >= len(h_ema_val)
                or not np.isfinite(h_ema_val[i]) or not np.isfinite(closes[i])
                else ("bullish" if closes[i] > h_ema_val[i] else "bearish"))

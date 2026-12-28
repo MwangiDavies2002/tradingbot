@@ -489,3 +489,31 @@ def test_atr_rank_and_utc_minute_causal():
     import pandas as pd
     want = pd.to_datetime(df["ts"], utc=True).dt.hour * 60 + pd.to_datetime(df["ts"], utc=True).dt.minute
     assert computed["utc_minute_of_day"].equals(want.astype(float))
+
+
+def test_regime_trend_split_not_degenerate_and_causal():
+    # Regression: the fixed ER>=0.30 threshold tagged 100% of XAUUSD M1 trades
+    # "ranging" (240-bar ER never reaches 0.30 intraday). The causal
+    # expanding-median split must produce BOTH regimes, and the tag for a
+    # trade must be unchanged when future candles are dropped.
+    import numpy as np
+    # 3 phases: strong uptrend, sharp downtrend, sideways — clearly both regimes
+    n1, n2, n3 = 800, 800, 900
+    px = ([2000.0 + 0.05 * i for i in range(n1)]
+          + [2040.0 - 0.05 * (i - n1) for i in range(n2)]
+          + [2000.0 + 0.3 * np.sin((i - n1 - n2) / 7.0) for i in range(n3)])
+    recs = [(i * 60, px[i], px[i] + 0.2, px[i] - 0.2, px[i], 10)
+            for i in range(len(px))]
+    from app.quant.lab.simulation import prepare_frame
+    df, _ = prepare_frame(recs)
+    ledger = [{"entry_ts": str(t), "net_usd_per_lot": 1.0, "gross_R": 0.1}
+              for t in df["ts"]]
+    tags = USD.regime_tags(df, ledger)
+    kinds = {t["trend"] for t in tags.values()}
+    assert "trending" in kinds and "ranging" in kinds, kinds
+    # causality: truncating the future must not change past tags
+    df_trunc = df.iloc[:1600].reset_index(drop=True)
+    tags_trunc = USD.regime_tags(df_trunc, ledger[:1600])
+    for t in ledger[1:1200]:                    # well inside both windows
+        if t["entry_ts"] in tags and t["entry_ts"] in tags_trunc:
+            assert tags[t["entry_ts"]]["trend"] == tags_trunc[t["entry_ts"]]["trend"]
