@@ -1,0 +1,66 @@
+{
+  "stored_symbol_spec": {
+    "contract_size": 100.0,
+    "tick_size": 0.01,
+    "tick_value": 1.0,
+    "point": 0.01,
+    "digits": 2,
+    "volume_min": 0.01,
+    "volume_max": 10.0,
+    "volume_step": 0.01,
+    "profit_currency": "USD",
+    "calculation_mode": 0,
+    "order_mode": 63,
+    "trade_mode": 4,
+    "minimum_stop": 0.2,
+    "spread_points_snapshot": 59,
+    "specification_fingerprint": "8597680b79d9d33570fcaa5d59d91d034941f9660c24ea3573d350ba64949a18",
+    "asset_class": "metal",
+    "broker_group": "Metals\\XAUUSD"
+  },
+  "provenance": "Stored MT5 symbol specification snapshot; not live-reverified for this rerun",
+  "primary_margin_model": "Not assessed: leverage, margin-call and stop-out rules are unavailable",
+  "alternative_margin_model": "Explicit assumptions only: leverage 100/200/500, 100% margin-call threshold, stop-out at zero equity",
+  "contract_convention": "100 oz per 1.00 lot; established repository pip convention 0.10 USD/oz; do not mix with the unrelated 0.01 macro-study convention",
+  "commission": "Unverified and excluded in original ledgers; not asserted to be zero in live trading",
+  "swap": "Unverified and excluded in original ledgers; not asserted to be zero in live trading",
+  "spread_slippage": "Original snapshot spread/slippage ledgers preserved; 1.5x and 2x multiply modelled costs",
+  "specs": {
+    "stored_snapshot": {
+      "contract_size": 100.0,
+      "volume_min": 0.01,
+      "volume_max": 10.0,
+      "volume_step": 0.01,
+      "leverage": null,
+      "margin_call_ratio": null,
+      "stop_out_ratio": null
+    },
+    "assumed_leverage_100": {
+      "contract_size": 100.0,
+      "volume_min": 0.01,
+      "volume_max": 10.0,
+      "volume_step": 0.01,
+      "leverage": 100.0,
+      "margin_call_ratio": 1.0,
+      "stop_out_ratio": 0.0
+    },
+    "assumed_leverage_200": {
+      "contract_size": 100.0,
+      "volume_min": 0.01,
+      "volume_max": 10.0,
+      "volume_step": 0.01,
+      "leverage": 200.0,
+      "margin_call_ratio": 1.0,
+      "stop_out_ratio": 0.0
+    },
+    "assumed_leverage_500": {
+      "contract_size": 100.0,
+      "volume_min": 0.01,
+      "volume_max": 10.0,
+      "volume_step": 0.01,
+      "leverage": 500.0,
+      "margin_call_ratio": 1.0,
+      "stop_out_ratio": 0.0
+    }
+  }
+}

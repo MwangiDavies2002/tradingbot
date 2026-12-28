@@ -1,0 +1,90 @@
+[
+  {
+    "target_pips": 200,
+    "n_trades": 224,
+    "target_path_reached": 81,
+    "target_path_reached_pct": 36.160714285714285,
+    "tp_before_sl": 41,
+    "tp_before_sl_pct": 18.303571428571427,
+    "target_sl_ambiguous": 0,
+    "target_sl_ambiguous_pct": 0.0,
+    "median_minutes_to_target": 90.0
+  },
+  {
+    "target_pips": 300,
+    "n_trades": 224,
+    "target_path_reached": 53,
+    "target_path_reached_pct": 23.660714285714285,
+    "tp_before_sl": 26,
+    "tp_before_sl_pct": 11.607142857142858,
+    "target_sl_ambiguous": 0,
+    "target_sl_ambiguous_pct": 0.0,
+    "median_minutes_to_target": 121.0
+  },
+  {
+    "target_pips": 400,
+    "n_trades": 224,
+    "target_path_reached": 37,
+    "target_path_reached_pct": 16.517857142857142,
+    "tp_before_sl": 18,
+    "tp_before_sl_pct": 8.035714285714286,
+    "target_sl_ambiguous": 0,
+    "target_sl_ambiguous_pct": 0.0,
+    "median_minutes_to_target": 150.0
+  },
+  {
+    "target_pips": 500,
+    "n_trades": 224,
+    "target_path_reached": 22,
+    "target_path_reached_pct": 9.821428571428571,
+    "tp_before_sl": 11,
+    "tp_before_sl_pct": 4.910714285714286,
+    "target_sl_ambiguous": 0,
+    "target_sl_ambiguous_pct": 0.0,
+    "median_minutes_to_target": 165.5
+  },
+  {
+    "target_pips": 600,
+    "n_trades": 224,
+    "target_path_reached": 16,
+    "target_path_reached_pct": 7.142857142857143,
+    "tp_before_sl": 7,
+    "tp_before_sl_pct": 3.125,
+    "target_sl_ambiguous": 0,
+    "target_sl_ambiguous_pct": 0.0,
+    "median_minutes_to_target": 171.5
+  },
+  {
+    "target_pips": 700,
+    "n_trades": 224,
+    "target_path_reached": 11,
+    "target_path_reached_pct": 4.910714285714286,
+    "tp_before_sl": 5,
+    "tp_before_sl_pct": 2.232142857142857,
+    "target_sl_ambiguous": 0,
+    "target_sl_ambiguous_pct": 0.0,
+    "median_minutes_to_target": 167.0
+  },
+  {
+    "target_pips": 800,
+    "n_trades": 224,
+    "target_path_reached": 6,
+    "target_path_reached_pct": 2.6785714285714284,
+    "tp_before_sl": 1,
+    "tp_before_sl_pct": 0.44642857142857145,
+    "target_sl_ambiguous": 0,
+    "target_sl_ambiguous_pct": 0.0,
+    "median_minutes_to_target": 140.5
+  },
+  {
+    "target_pips": 900,
+    "n_trades": 224,
+    "target_path_reached": 6,
+    "target_path_reached_pct": 2.6785714285714284,
+    "tp_before_sl": 1,
+    "tp_before_sl_pct": 0.44642857142857145,
+    "target_sl_ambiguous": 0,
+    "target_sl_ambiguous_pct": 0.0,
+    "median_minutes_to_target": 179.0
+  }
+]

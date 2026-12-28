@@ -1,0 +1,32 @@
+{
+  "full_unit_suite": {
+    "status": "completed_with_failures",
+    "passed": 974,
+    "failed": 3,
+    "warnings": 42058,
+    "duration_seconds": 549.49,
+    "failures": [
+      "tests/unit/test_level_limit_gold.py::test_prior_levels_are_not_available_inside_their_source_period",
+      "tests/unit/test_level_limit_gold.py::test_expiry_rerolls_once_and_respects_cap",
+      "tests/unit/test_migrations.py::test_migration_builds_schema_without_drift"
+    ],
+    "note": "The same three unrelated failures were present in the earlier full run; they are outside the master-rerun files."
+  },
+  "focused_experiment_suite": {
+    "passed": 45,
+    "failed": 0
+  },
+  "compound_account_suite": {
+    "passed": 12,
+    "failed": 0
+  },
+  "artifact_validation": {
+    "variants": 52,
+    "account_scenarios": 6240,
+    "reconciliation_passed": 6240,
+    "monthly_rows": 149760,
+    "monthly_rows_per_variant_scenario": 24,
+    "charts": 80,
+    "primary_manifest_hash_check": "passed"
+  }
+}

@@ -1,0 +1,810 @@
+{
+  "passed": true,
+  "variant_counts": {
+    "003": 16,
+    "004": 3,
+    "005": 13,
+    "006": 9,
+    "007": 11
+  },
+  "expected_variant_counts": {
+    "003": 16,
+    "004": 3,
+    "005": 13,
+    "006": 9,
+    "007": 11
+  },
+  "cohort_audit": {
+    "003/exp003_short_a": {
+      "expected_unique_dates": {
+        "dev": 255,
+        "oos": 128,
+        "val": 127
+      },
+      "actual_unique_dates": {
+        "dev": 255,
+        "val": 127,
+        "oos": 128
+      },
+      "passed": true
+    },
+    "003/exp003_short_a@ny": {
+      "expected_unique_dates": {
+        "dev": 222,
+        "oos": 111,
+        "val": 111
+      },
+      "actual_unique_dates": {
+        "dev": 222,
+        "val": 111,
+        "oos": 111
+      },
+      "passed": true
+    },
+    "003/exp003_short_a@nolondon": {
+      "expected_unique_dates": {
+        "dev": 254,
+        "oos": 128,
+        "val": 127
+      },
+      "actual_unique_dates": {
+        "dev": 254,
+        "val": 127,
+        "oos": 128
+      },
+      "passed": true
+    },
+    "003/exp003_short_a@volmid": {
+      "expected_unique_dates": {
+        "dev": 228,
+        "oos": 114,
+        "val": 114
+      },
+      "actual_unique_dates": {
+        "dev": 228,
+        "val": 114,
+        "oos": 114
+      },
+      "passed": true
+    },
+    "003/exp003_short_a@1pd": {
+      "expected_unique_dates": {
+        "dev": 255,
+        "oos": 128,
+        "val": 127
+      },
+      "actual_unique_dates": {
+        "dev": 255,
+        "val": 127,
+        "oos": 128
+      },
+      "passed": true
+    },
+    "003/exp003_short_a@stop150": {
+      "expected_unique_dates": {
+        "dev": 255,
+        "oos": 128,
+        "val": 127
+      },
+      "actual_unique_dates": {
+        "dev": 255,
+        "val": 127,
+        "oos": 128
+      },
+      "passed": true
+    },
+    "003/exp003_short_a@stop300": {
+      "expected_unique_dates": {
+        "dev": 255,
+        "oos": 128,
+        "val": 127
+      },
+      "actual_unique_dates": {
+        "dev": 255,
+        "val": 127,
+        "oos": 128
+      },
+      "passed": true
+    },
+    "003/exp003_short_a@improved": {
+      "expected_unique_dates": {
+        "dev": 123,
+        "oos": 62,
+        "val": 61
+      },
+      "actual_unique_dates": {
+        "dev": 123,
+        "val": 61,
+        "oos": 62
+      },
+      "passed": true
+    },
+    "003/exp003_short_b": {
+      "expected_unique_dates": {
+        "dev": 255,
+        "oos": 128,
+        "val": 127
+      },
+      "actual_unique_dates": {
+        "dev": 255,
+        "val": 127,
+        "oos": 128
+      },
+      "passed": true
+    },
+    "003/exp003_short_b@ny": {
+      "expected_unique_dates": {
+        "dev": 222,
+        "oos": 111,
+        "val": 111
+      },
+      "actual_unique_dates": {
+        "dev": 222,
+        "val": 111,
+        "oos": 111
+      },
+      "passed": true
+    },
+    "003/exp003_short_b@nolondon": {
+      "expected_unique_dates": {
+        "dev": 254,
+        "oos": 127,
+        "val": 127
+      },
+      "actual_unique_dates": {
+        "dev": 254,
+        "val": 127,
+        "oos": 127
+      },
+      "passed": true
+    },
+    "003/exp003_short_b@volmid": {
+      "expected_unique_dates": {
+        "dev": 225,
+        "oos": 113,
+        "val": 112
+      },
+      "actual_unique_dates": {
+        "dev": 225,
+        "val": 112,
+        "oos": 113
+      },
+      "passed": true
+    },
+    "003/exp003_short_b@1pd": {
+      "expected_unique_dates": {
+        "dev": 255,
+        "oos": 128,
+        "val": 127
+      },
+      "actual_unique_dates": {
+        "dev": 255,
+        "val": 127,
+        "oos": 128
+      },
+      "passed": true
+    },
+    "003/exp003_short_b@stop150": {
+      "expected_unique_dates": {
+        "dev": 255,
+        "oos": 128,
+        "val": 127
+      },
+      "actual_unique_dates": {
+        "dev": 255,
+        "val": 127,
+        "oos": 128
+      },
+      "passed": true
+    },
+    "003/exp003_short_b@stop300": {
+      "expected_unique_dates": {
+        "dev": 255,
+        "oos": 128,
+        "val": 127
+      },
+      "actual_unique_dates": {
+        "dev": 255,
+        "val": 127,
+        "oos": 128
+      },
+      "passed": true
+    },
+    "003/exp003_short_b@improved": {
+      "expected_unique_dates": {
+        "dev": 112,
+        "oos": 56,
+        "val": 56
+      },
+      "actual_unique_dates": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "004/exp004_b_control": {
+      "expected_unique_dates": {
+        "dev": 112,
+        "oos": 56,
+        "val": 56
+      },
+      "actual_unique_dates": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "004/exp004_b@er_neg": {
+      "expected_unique_dates": {
+        "dev": 61,
+        "oos": 31,
+        "val": 30
+      },
+      "actual_unique_dates": {
+        "dev": 61,
+        "val": 30,
+        "oos": 31
+      },
+      "passed": true
+    },
+    "004/exp004_b@er_pos": {
+      "expected_unique_dates": {
+        "dev": 81,
+        "oos": 41,
+        "val": 41
+      },
+      "actual_unique_dates": {
+        "dev": 81,
+        "val": 41,
+        "oos": 41
+      },
+      "passed": true
+    },
+    "005/A_200pip_TP": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "005/B_EOD_only": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "005/C_1R_TP": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "005/C_2R_TP": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "005/C_3R_TP": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "005/D_trail_after1R_0.5R": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "005/D_trail_after1R_1R": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "005/D_trail_after2R_0.5R": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "005/D_trail_after2R_1R": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "005/E_30m": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "005/E_60m": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "005/E_120m": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "005/E_240m": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "006/B_EOD_only": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "006/TP_200pip": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "006/TP_300pip": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "006/TP_400pip": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "006/TP_500pip": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "006/TP_600pip": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "006/TP_700pip": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "006/TP_800pip": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "006/TP_900pip": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "007/B_EOD_only": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "007/TP_600pip": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "007/TP_700pip": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "007/P_25_200": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "007/P_25_300": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "007/P_50_200": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "007/P_50_300": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "007/P_25_200_25_400": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "007/BE_25_200": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "007/BE_50_200": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    },
+    "007/BE_25_200_25_400": {
+      "expected_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "actual_trade_counts": {
+        "dev": 112,
+        "val": 56,
+        "oos": 56
+      },
+      "passed": true
+    }
+  },
+  "cohort_audit_passed": true,
+  "variant_count_passed": true,
+  "dataset_fingerprints": {
+    "003": "34920a6029b14868bcd037c155f7b90549ed255db441bf3f5c9c314396792d34",
+    "004": "34920a6029b14868bcd037c155f7b90549ed255db441bf3f5c9c314396792d34",
+    "005": "34920a6029b14868bcd037c155f7b90549ed255db441bf3f5c9c314396792d34",
+    "006": "34920a6029b14868bcd037c155f7b90549ed255db441bf3f5c9c314396792d34",
+    "007": "34920a6029b14868bcd037c155f7b90549ed255db441bf3f5c9c314396792d34"
+  },
+  "dataset_fingerprint_passed": true,
+  "frozen_entry_chain": {
+    "exp003_short_b@improved": {
+      "matches_exp004_control": true,
+      "trades": 224
+    },
+    "005": {
+      "all_variants_match_exp004_control": true,
+      "variants": 13,
+      "trades_per_variant": [
+        224
+      ]
+    },
+    "006": {
+      "all_variants_match_exp004_control": true,
+      "variants": 9,
+      "trades_per_variant": [
+        224
+      ]
+    },
+    "007": {
+      "all_variants_match_exp004_control": true,
+      "variants": 11,
+      "trades_per_variant": [
+        224
+      ]
+    }
+  },
+  "nonoverlapping_trade_pairs": {
+    "003/exp003_short_a": 0,
+    "003/exp003_short_a@ny": 0,
+    "003/exp003_short_a@nolondon": 0,
+    "003/exp003_short_a@volmid": 0,
+    "003/exp003_short_a@1pd": 0,
+    "003/exp003_short_a@stop150": 0,
+    "003/exp003_short_a@stop300": 0,
+    "003/exp003_short_a@improved": 0,
+    "003/exp003_short_b": 0,
+    "003/exp003_short_b@ny": 0,
+    "003/exp003_short_b@nolondon": 0,
+    "003/exp003_short_b@volmid": 0,
+    "003/exp003_short_b@1pd": 0,
+    "003/exp003_short_b@stop150": 0,
+    "003/exp003_short_b@stop300": 0,
+    "003/exp003_short_b@improved": 0,
+    "004/exp004_b_control": 0,
+    "004/exp004_b@er_neg": 0,
+    "004/exp004_b@er_pos": 0,
+    "005/A_200pip_TP": 0,
+    "005/B_EOD_only": 0,
+    "005/C_1R_TP": 0,
+    "005/C_2R_TP": 0,
+    "005/C_3R_TP": 0,
+    "005/D_trail_after1R_0.5R": 0,
+    "005/D_trail_after1R_1R": 0,
+    "005/D_trail_after2R_0.5R": 0,
+    "005/D_trail_after2R_1R": 0,
+    "005/E_30m": 0,
+    "005/E_60m": 0,
+    "005/E_120m": 0,
+    "005/E_240m": 0,
+    "006/B_EOD_only": 0,
+    "006/TP_200pip": 0,
+    "006/TP_300pip": 0,
+    "006/TP_400pip": 0,
+    "006/TP_500pip": 0,
+    "006/TP_600pip": 0,
+    "006/TP_700pip": 0,
+    "006/TP_800pip": 0,
+    "006/TP_900pip": 0,
+    "007/B_EOD_only": 0,
+    "007/TP_600pip": 0,
+    "007/TP_700pip": 0,
+    "007/P_25_200": 0,
+    "007/P_25_300": 0,
+    "007/P_50_200": 0,
+    "007/P_50_300": 0,
+    "007/P_25_200_25_400": 0,
+    "007/BE_25_200": 0,
+    "007/BE_50_200": 0,
+    "007/BE_25_200_25_400": 0
+  },
+  "nonoverlap_passed": true,
+  "control_entry_count": 224,
+  "control_first_entry": "2025-01-20 18:29:00+00:00",
+  "control_last_entry": "2026-11-19 18:40:00+00:00",
+  "lineage": "XAUUSD Short A/B quant-lab lineage; unrelated cross_asset_macro studies excluded",
+  "frozen_replay": {
+    "passed": true,
+    "entry_audit": {
+      "stored_trades": 224,
+      "replayed_trades": 224,
+      "all_short": true,
+      "one_trade_per_day": true,
+      "mismatches": [],
+      "passed": true,
+      "source_config_direction": "long",
+      "effective_direction": "short",
+      "direction_resolution": "Exp004 short-only row/execution override; no entry rule changed"
+    },
+    "dataset_fingerprint": "34920a6029b14868bcd037c155f7b90549ed255db441bf3f5c9c314396792d34",
+    "expected_fingerprint": "34920a6029b14868bcd037c155f7b90549ed255db441bf3f5c9c314396792d34",
+    "bars": 699522,
+    "duplicates_removed": 0,
+    "series_warnings": []
+  }
+}

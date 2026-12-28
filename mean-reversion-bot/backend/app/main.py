@@ -244,8 +244,9 @@ def create_app() -> FastAPI:
     app.include_router(csv_data.router, prefix="/api/csv-data", tags=["CSV Data"])
     from app.api.routes import orb_research
     app.include_router(orb_research.router, prefix="/api/orb-research", tags=["ORB Experiments Lab"])
-    from app.api.routes import research_lab
+    from app.api.routes import research_lab, master_rerun
     app.include_router(research_lab.router, prefix="/api/research-lab", tags=["Research Lab"])
+    app.include_router(master_rerun.router, prefix="/api/research-lab", tags=["Research Lab"])
     app.include_router(news.router, prefix="/api/news", tags=["News"])
     app.include_router(strategies.router, prefix="/api/strategies", tags=["Strategies"])
     from app.cross_asset_macro.api.routes import router as macro_router

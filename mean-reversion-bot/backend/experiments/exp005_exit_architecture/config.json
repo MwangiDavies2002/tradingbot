@@ -1,0 +1,334 @@
+{
+  "experiment_id": "EXP005_EXIT_ARCHITECTURE",
+  "title": "Experiment 005 \u2014 Exit architecture validation for frozen Experiment 004 Short B",
+  "research_only": true,
+  "source_experiment": {
+    "run_results": "data/bench/lab/runs/lab_XAUUSD_20261228_150703_290e4f/results.json",
+    "control_key": "exp004_b_control",
+    "source_config": {
+      "bootstrap": {
+        "block": 10,
+        "enabled": true,
+        "n_boot": 1000,
+        "seed": 4321
+      },
+      "cost_scenarios": {
+        "optimistic": 0.2,
+        "pessimistic": 1.0,
+        "snapshot": 0.35,
+        "stressed": 0.6,
+        "zero": 0.0
+      },
+      "direction": "long",
+      "embargo_days": 1,
+      "engine": "lab",
+      "entry_after_min": 0,
+      "entry_until_min": 1200,
+      "eod_min": 1395,
+      "exit_horizons_min": [
+        "eod"
+      ],
+      "exp002_confirmations": [
+        "immediate",
+        "close_back_inside",
+        "structure_shift"
+      ],
+      "exp002_structure_window": 5,
+      "exp003_atr_rank_max": 0.75,
+      "exp003_atr_rank_window": 43200,
+      "exp004_er_window": 240,
+      "family": "luxalgo_breaks",
+      "headline_exit": 1440,
+      "max_trades": 5000,
+      "max_trades_per_day": 3,
+      "modes": [
+        "exp004_short_b_validation"
+      ],
+      "name": "Experiment 004 \u2014 Short B independent validation + HTF direction hypothesis, 3Y XAUUSD M1",
+      "nw_envelope_multipliers": [
+        2.0
+      ],
+      "nw_lookback": 200,
+      "nw_relative_weight": 8.0,
+      "pip_size": 0.1,
+      "profit_target_pips": 1000,
+      "slippage_pts": 0.02,
+      "split_fractions": [
+        0.5,
+        0.25
+      ],
+      "stop": {
+        "atr_mult": 2.0,
+        "atr_n": 60,
+        "buffer_atr": 0.25,
+        "buffer_mode": "atr",
+        "mode": "atr"
+      },
+      "targets_R": [],
+      "timezone": "Europe/Berlin",
+      "trendline_pivot_windows": [
+        20
+      ]
+    },
+    "source_dataset_fingerprint": "34920a6029b14868bcd037c155f7b90549ed255db441bf3f5c9c314396792d34"
+  },
+  "frozen_entry": {
+    "mode": "exp004_short_b_validation",
+    "control_key": "exp004_b_control",
+    "entry_condition": {
+      "op": "and",
+      "children": [
+        {
+          "op": "and",
+          "children": [
+            {
+              "op": "gt",
+              "left": {
+                "series": "close",
+                "shift": 1
+              },
+              "right": {
+                "series": "nw_envelope_upper_1",
+                "shift": 1
+              }
+            },
+            {
+              "op": "lt",
+              "left": {
+                "series": "close"
+              },
+              "right": {
+                "series": "nw_envelope_upper_1"
+              }
+            }
+          ]
+        },
+        {
+          "op": "and",
+          "children": [
+            {
+              "op": "gte",
+              "left": {
+                "series": "utc_minute_of_day"
+              },
+              "right": {
+                "const": 780
+              }
+            },
+            {
+              "op": "lt",
+              "left": {
+                "series": "utc_minute_of_day"
+              },
+              "right": {
+                "const": 1260
+              }
+            }
+          ]
+        },
+        {
+          "op": "lt",
+          "left": {
+            "series": "atr_rank"
+          },
+          "right": {
+            "const": 0.75
+          }
+        }
+      ]
+    },
+    "sim_overrides": {
+      "max_trades_per_day": 1
+    },
+    "effective_direction": "short",
+    "direction_audit": {
+      "stored_trades": 224,
+      "replayed_trades": 224,
+      "all_short": true,
+      "one_trade_per_day": true,
+      "mismatches": [],
+      "passed": true,
+      "source_config_direction": "long",
+      "effective_direction": "short",
+      "direction_resolution": "Exp004 short-only row/execution override; no entry rule changed"
+    },
+    "nw_lookback": 200,
+    "nw_relative_weight": 8.0,
+    "nw_envelope_multipliers": [
+      2.0
+    ],
+    "exp002_structure_window": 5,
+    "exp003_atr_rank_max": 0.75,
+    "exp003_atr_rank_window": 43200,
+    "stop": {
+      "atr_mult": 2.0,
+      "atr_n": 60,
+      "buffer_atr": 0.25,
+      "buffer_mode": "atr",
+      "mode": "atr"
+    },
+    "ny_session_utc": "13:00 <= signal time < 21:00",
+    "one_trade_per_day": true,
+    "entry_timing": "signal bar completes; entry at next valid bar open in the same session",
+    "entry_after_min": 0,
+    "entry_until_min": 1200,
+    "eod_min": 1395,
+    "eod_definition": "Last available M1 bar on the Exp004 Europe/Berlin session date with minute-of-day <= 1395 (23:15); if the feed ends earlier, that last bar is used",
+    "timezone": "Europe/Berlin",
+    "entries_replayed": 224
+  },
+  "exit_variants": [
+    {
+      "key": "A_200pip_TP",
+      "architecture": "A",
+      "label": "Fixed 200-pip TP",
+      "target_pips": 200
+    },
+    {
+      "key": "B_EOD_only",
+      "architecture": "B",
+      "label": "EOD-only"
+    },
+    {
+      "key": "C_1R_TP",
+      "architecture": "C",
+      "label": "Fixed 1R target",
+      "target_r": 1.0
+    },
+    {
+      "key": "C_2R_TP",
+      "architecture": "C",
+      "label": "Fixed 2R target",
+      "target_r": 2.0
+    },
+    {
+      "key": "C_3R_TP",
+      "architecture": "C",
+      "label": "Fixed 3R target",
+      "target_r": 3.0
+    },
+    {
+      "key": "D_trail_after1R_0.5R",
+      "architecture": "D",
+      "label": "Trail after 1R by 0.5R",
+      "trail_after_r": 1.0,
+      "trail_distance_r": 0.5
+    },
+    {
+      "key": "D_trail_after1R_1R",
+      "architecture": "D",
+      "label": "Trail after 1R by 1R",
+      "trail_after_r": 1.0,
+      "trail_distance_r": 1.0
+    },
+    {
+      "key": "D_trail_after2R_0.5R",
+      "architecture": "D",
+      "label": "Trail after 2R by 0.5R",
+      "trail_after_r": 2.0,
+      "trail_distance_r": 0.5
+    },
+    {
+      "key": "D_trail_after2R_1R",
+      "architecture": "D",
+      "label": "Trail after 2R by 1R",
+      "trail_after_r": 2.0,
+      "trail_distance_r": 1.0
+    },
+    {
+      "key": "E_30m",
+      "architecture": "E",
+      "label": "Time exit 30 minutes",
+      "time_exit_min": 30
+    },
+    {
+      "key": "E_60m",
+      "architecture": "E",
+      "label": "Time exit 60 minutes",
+      "time_exit_min": 60
+    },
+    {
+      "key": "E_120m",
+      "architecture": "E",
+      "label": "Time exit 120 minutes",
+      "time_exit_min": 120
+    },
+    {
+      "key": "E_240m",
+      "architecture": "E",
+      "label": "Time exit 240 minutes",
+      "time_exit_min": 240
+    }
+  ],
+  "exit_definitions": {
+    "A": "Initial ATR stop + fixed 200-pip target + EOD",
+    "B": "Initial ATR stop + EOD, no target",
+    "C": "Initial ATR stop + 1R/2R/3R target + EOD",
+    "D": "Initial ATR stop; after 1R or 2R, trail by 0.5R or 1R. Activation is known at M1 close and effective next bar; initial stop remains active; same-bar initial/trailing touches use initial stop conservatively",
+    "E": "Initial ATR stop + exit at 30/60/120/240 minutes or EOD, whichever comes first",
+    "intrabar": "M1 OHLC cannot order two touches in one candle. Stop-first is conservative and every such event is flagged",
+    "time_exit": "Last M1 bar fully inside the requested horizon, matching the existing Lab convention; EOD caps the holding window",
+    "path_statistics": "MFE/MAE and target touches use the hypothetical entry-to-EOD path, not the truncated exit path"
+  },
+  "contract_and_usd": {
+    "symbol": "XAUUSD",
+    "price_currency": "USD",
+    "fx_quote_to_usd": 1.0,
+    "pip_size_price_units": 0.1,
+    "pip_definition": "1 pip = 0.10 USD/troy oz",
+    "tick_size_price_units": 0.01,
+    "contract_size_oz_per_lot": 100.0,
+    "usd_per_0.01_move_per_1_lot": 1.0,
+    "contract_caveat": "100 oz/lot is the repository's documented MT5/Deriv convention, not an exchange rule; broker verification required",
+    "lot_scenarios": [
+      0.01,
+      0.05,
+      0.1,
+      0.5,
+      1.0
+    ],
+    "fixed_risk_scenarios_usd": [
+      10.0,
+      25.0,
+      50.0,
+      100.0
+    ],
+    "initial_capital_for_drawdown_pct_usd": 10000.0
+  },
+  "costs": {
+    "snapshot_spread_price_units": 0.35,
+    "snapshot_slippage_price_units_per_fill": 0.02,
+    "roundtrip_formula": "spread + 2 \u00d7 slippage (half-spread + slippage on each fill)",
+    "snapshot_roundtrip_price_units": 0.38999999999999996,
+    "commission_per_lot_roundtrip": null,
+    "swap_per_lot_night": null,
+    "commission_verified": false,
+    "swap_verified": false,
+    "unverified_cost_treatment": "Commission and swap are excluded from modelled arithmetic, not asserted to be zero; all USD results are estimates until a broker schedule is supplied",
+    "cost_sensitivity_multipliers": [
+      1.5,
+      2.0
+    ]
+  },
+  "splits": {
+    "method": "Exp004 chronological unique string-date split: 50% dev / 25% validation / 25% OOS",
+    "fractions": [
+      0.5,
+      0.25
+    ],
+    "embargo_days": 1,
+    "boundary_embargo_note": "Preserved exactly for comparability: Exp004's purge_boundaries is a no-op for its string dates, yielding 112/56/56 rather than an embargoed split",
+    "oos_status": "inspected in Exp004 and inspected again here; not untouched independent confirmation"
+  },
+  "bootstrap": {
+    "repetitions": 2000,
+    "block_trades": 10,
+    "seed": 4321,
+    "method": "circular moving-block bootstrap"
+  },
+  "multiple_testing": {
+    "oos_variant_family": "Bonferroni across 13 variants",
+    "paired_exit_family": "Holm across 12 variants versus EOD-only"
+  },
+  "config_fingerprint": "8eebe3f8e3b565af071c25ca23db727d8ff3538914337d222ad687aa6cc77969"
+}

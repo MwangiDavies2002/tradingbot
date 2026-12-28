@@ -1,0 +1,3548 @@
+{
+  "cohorts": {
+    "B_EOD_only": {
+      "dev": {
+        "n": 112,
+        "mean": -0.10424865486454397,
+        "t_ci95": [
+          -0.5749311491763688,
+          0.3664338394472808
+        ],
+        "p_value": 0.6615976933381613,
+        "block_bootstrap": {
+          "n": 112,
+          "mean": -0.10424865486454397,
+          "ci95": [
+            -0.675300951506432,
+            0.5947009512573053
+          ],
+          "p_negative": 0.646,
+          "p_positive": 0.354,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "val": {
+        "n": 56,
+        "mean": 0.13074040475365067,
+        "t_ci95": [
+          -0.7444319929587407,
+          1.005912802466042
+        ],
+        "p_value": 0.7657781097343496,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.13074040475365067,
+          "ci95": [
+            -0.6932432929889745,
+            1.0303819070696623
+          ],
+          "p_negative": 0.388,
+          "p_positive": 0.612,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "oos": {
+        "n": 56,
+        "mean": 1.0080187416048616,
+        "t_ci95": [
+          -0.13725823062245723,
+          2.1532957138321804
+        ],
+        "p_value": 0.08330831425234884,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 1.0080187416048616,
+          "ci95": [
+            0.24498298671783725,
+            1.7891425805621415
+          ],
+          "p_negative": 0.0015,
+          "p_positive": 0.9985,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "full": {
+        "n": 224,
+        "mean": 0.23256545915735607,
+        "t_ci95": [
+          -0.19411051949319022,
+          0.6592414378079023
+        ],
+        "p_value": 0.2839234743090856,
+        "block_bootstrap": {
+          "n": 224,
+          "mean": 0.23256545915735607,
+          "ci95": [
+            -0.18215955084288768,
+            0.7132921465135175
+          ],
+          "p_negative": 0.14,
+          "p_positive": 0.86,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      }
+    },
+    "TP_600pip": {
+      "dev": {
+        "n": 112,
+        "mean": -0.051927884504696306,
+        "t_ci95": [
+          -0.5660829363997827,
+          0.46222716739039005
+        ],
+        "p_value": 0.8417440199710181,
+        "block_bootstrap": {
+          "n": 112,
+          "mean": -0.051927884504696306,
+          "ci95": [
+            -0.675300951506432,
+            0.7225468671170694
+          ],
+          "p_negative": 0.5875,
+          "p_positive": 0.4125,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "val": {
+        "n": 56,
+        "mean": 0.009326486493475419,
+        "t_ci95": [
+          -0.7100583223265386,
+          0.7287112953134895
+        ],
+        "p_value": 0.9793661350941426,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.009326486493475419,
+          "ci95": [
+            -0.6935342697701152,
+            0.725378802967181
+          ],
+          "p_negative": 0.4825,
+          "p_positive": 0.5175,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "oos": {
+        "n": 56,
+        "mean": 1.0923023482943444,
+        "t_ci95": [
+          -0.13226832323054838,
+          2.316873019819237
+        ],
+        "p_value": 0.07935315148336679,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 1.0923023482943444,
+          "ci95": [
+            0.2490242916639104,
+            1.9639856335296828
+          ],
+          "p_negative": 0.0015,
+          "p_positive": 0.9985,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        },
+        "bonferroni_p_value": 0.7935315148336679
+      },
+      "full": {
+        "n": 224,
+        "mean": 0.24944326644460682,
+        "t_ci95": [
+          -0.18583547088737148,
+          0.6847220037765851
+        ],
+        "p_value": 0.2599775359025586,
+        "block_bootstrap": {
+          "n": 224,
+          "mean": 0.24944326644460682,
+          "ci95": [
+            -0.18570963429356954,
+            0.7620057874660261
+          ],
+          "p_negative": 0.1385,
+          "p_positive": 0.8615,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      }
+    },
+    "TP_700pip": {
+      "dev": {
+        "n": 112,
+        "mean": -0.014357886584538135,
+        "t_ci95": [
+          -0.5631172994554895,
+          0.5344015262864131
+        ],
+        "p_value": 0.9587444011687372,
+        "block_bootstrap": {
+          "n": 112,
+          "mean": -0.014357886584538135,
+          "ci95": [
+            -0.675300951506432,
+            0.8275176613174607
+          ],
+          "p_negative": 0.5485,
+          "p_positive": 0.4515,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "val": {
+        "n": 56,
+        "mean": 0.06485962058724641,
+        "t_ci95": [
+          -0.7099924617009059,
+          0.8397117028753986
+        ],
+        "p_value": 0.8673951171051572,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.06485962058724641,
+          "ci95": [
+            -0.6935342697701152,
+            0.8520457377714423
+          ],
+          "p_negative": 0.4365,
+          "p_positive": 0.5635,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "oos": {
+        "n": 56,
+        "mean": 1.0508592473723861,
+        "t_ci95": [
+          -0.1367542790445937,
+          2.2384727737893657
+        ],
+        "p_value": 0.0817195233254388,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 1.0508592473723861,
+          "ci95": [
+            0.2665026536721816,
+            1.8557590028461028
+          ],
+          "p_negative": 0.0015,
+          "p_positive": 0.9985,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        },
+        "bonferroni_p_value": 0.817195233254388
+      },
+      "full": {
+        "n": 224,
+        "mean": 0.27175077369763906,
+        "t_ci95": [
+          -0.17272047832913906,
+          0.7162220257244172
+        ],
+        "p_value": 0.22953230858453372,
+        "block_bootstrap": {
+          "n": 224,
+          "mean": 0.27175077369763906,
+          "ci95": [
+            -0.17527922462352052,
+            0.805506941555498
+          ],
+          "p_negative": 0.127,
+          "p_positive": 0.873,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      }
+    },
+    "P_25_200": {
+      "dev": {
+        "n": 112,
+        "mean": -0.10522884384237541,
+        "t_ci95": [
+          -0.5465732173302849,
+          0.336115529645534
+        ],
+        "p_value": 0.6375254125715679,
+        "block_bootstrap": {
+          "n": 112,
+          "mean": -0.10522884384237541,
+          "ci95": [
+            -0.6263181287670291,
+            0.5367457594171131
+          ],
+          "p_negative": 0.655,
+          "p_positive": 0.345,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "val": {
+        "n": 56,
+        "mean": 0.16158340528381537,
+        "t_ci95": [
+          -0.5819844504418239,
+          0.9051512610094545
+        ],
+        "p_value": 0.6649072422091319,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.16158340528381537,
+          "ci95": [
+            -0.5131654539890909,
+            0.9206765300896993
+          ],
+          "p_negative": 0.336,
+          "p_positive": 0.664,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "oos": {
+        "n": 56,
+        "mean": 0.8417448835008532,
+        "t_ci95": [
+          -0.16585312750960934,
+          1.8493428945113157
+        ],
+        "p_value": 0.09977463884010591,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.8417448835008532,
+          "ci95": [
+            0.1723630754046148,
+            1.5017951796550186
+          ],
+          "p_negative": 0.0035,
+          "p_positive": 0.9965,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        },
+        "bonferroni_p_value": 0.9977463884010591
+      },
+      "full": {
+        "n": 224,
+        "mean": 0.19821765027497948,
+        "t_ci95": [
+          -0.18132435736173172,
+          0.5777596579116907
+        ],
+        "p_value": 0.30450717960149193,
+        "block_bootstrap": {
+          "n": 224,
+          "mean": 0.19821765027497948,
+          "ci95": [
+            -0.1744245630499421,
+            0.6312721214419629
+          ],
+          "p_negative": 0.1525,
+          "p_positive": 0.8475,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      }
+    },
+    "P_25_300": {
+      "dev": {
+        "n": 112,
+        "mean": -0.11310903799425176,
+        "t_ci95": [
+          -0.5732745284527583,
+          0.3470564524642548
+        ],
+        "p_value": 0.6271687264697213,
+        "block_bootstrap": {
+          "n": 112,
+          "mean": -0.11310903799425176,
+          "ci95": [
+            -0.6735780934799082,
+            0.5668782500552357
+          ],
+          "p_negative": 0.6595,
+          "p_positive": 0.3405,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "val": {
+        "n": 56,
+        "mean": 0.12668721555709125,
+        "t_ci95": [
+          -0.6539563788096446,
+          0.9073308099238272
+        ],
+        "p_value": 0.7462427916048738,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.12668721555709125,
+          "ci95": [
+            -0.6121953377037805,
+            0.9434518782538979
+          ],
+          "p_negative": 0.379,
+          "p_positive": 0.621,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "oos": {
+        "n": 56,
+        "mean": 0.9325578032818439,
+        "t_ci95": [
+          -0.12719647193513983,
+          1.9923120784988275
+        ],
+        "p_value": 0.08336879167676063,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.9325578032818439,
+          "ci95": [
+            0.23737717668325256,
+            1.6147046536961864
+          ],
+          "p_negative": 0.0015,
+          "p_positive": 0.9985,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        },
+        "bonferroni_p_value": 0.8336879167676063
+      },
+      "full": {
+        "n": 224,
+        "mean": 0.20825673571260794,
+        "t_ci95": [
+          -0.19002495318173424,
+          0.6065384246069501
+        ],
+        "p_value": 0.30392260232334883,
+        "block_bootstrap": {
+          "n": 224,
+          "mean": 0.20825673571260794,
+          "ci95": [
+            -0.18116433196253098,
+            0.6595358480578526
+          ],
+          "p_negative": 0.1565,
+          "p_positive": 0.8435,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      }
+    },
+    "P_50_200": {
+      "dev": {
+        "n": 112,
+        "mean": -0.10620903282020681,
+        "t_ci95": [
+          -0.5300185899645284,
+          0.31760052432411484
+        ],
+        "p_value": 0.6204590759355372,
+        "block_bootstrap": {
+          "n": 112,
+          "mean": -0.10620903282020681,
+          "ci95": [
+            -0.6071085102910998,
+            0.46919439510929284
+          ],
+          "p_negative": 0.6605,
+          "p_positive": 0.3395,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "val": {
+        "n": 56,
+        "mean": 0.1924264058139801,
+        "t_ci95": [
+          -0.4471494413495154,
+          0.8320022529774755
+        ],
+        "p_value": 0.5490214261161412,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.1924264058139801,
+          "ci95": [
+            -0.404934487678767,
+            0.8186867815559916
+          ],
+          "p_negative": 0.2665,
+          "p_positive": 0.7335,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "oos": {
+        "n": 56,
+        "mean": 0.6754710253968447,
+        "t_ci95": [
+          -0.2011922781490908,
+          1.5521343289427803
+        ],
+        "p_value": 0.12829387021727032,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.6754710253968447,
+          "ci95": [
+            0.1218728525123605,
+            1.2246907759657917
+          ],
+          "p_negative": 0.006,
+          "p_positive": 0.994,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        },
+        "bonferroni_p_value": 1.0
+      },
+      "full": {
+        "n": 224,
+        "mean": 0.16386984139260274,
+        "t_ci95": [
+          -0.1770116875727923,
+          0.5047513703579978
+        ],
+        "p_value": 0.34448969037241894,
+        "block_bootstrap": {
+          "n": 224,
+          "mean": 0.16386984139260274,
+          "ci95": [
+            -0.1677074567278439,
+            0.5428724757422713
+          ],
+          "p_negative": 0.166,
+          "p_positive": 0.834,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      }
+    },
+    "P_50_300": {
+      "dev": {
+        "n": 112,
+        "mean": -0.1219694211239595,
+        "t_ci95": [
+          -0.5733323224525461,
+          0.329393480204627
+        ],
+        "p_value": 0.593397269373318,
+        "block_bootstrap": {
+          "n": 112,
+          "mean": -0.1219694211239595,
+          "ci95": [
+            -0.6702093746201858,
+            0.5319018480453382
+          ],
+          "p_negative": 0.67,
+          "p_positive": 0.33,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "val": {
+        "n": 56,
+        "mean": 0.12263402636053188,
+        "t_ci95": [
+          -0.5857341887331727,
+          0.8310022414542365
+        ],
+        "p_value": 0.72995742656111,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.12263402636053188,
+          "ci95": [
+            -0.5667582521103788,
+            0.8392884223885734
+          ],
+          "p_negative": 0.3775,
+          "p_positive": 0.6225,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "oos": {
+        "n": 56,
+        "mean": 0.8570968649588261,
+        "t_ci95": [
+          -0.12404147580799785,
+          1.83823520572565
+        ],
+        "p_value": 0.08557695488037859,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.8570968649588261,
+          "ci95": [
+            0.2443665720175452,
+            1.4615536621752743
+          ],
+          "p_negative": 0.001,
+          "p_positive": 0.999,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        },
+        "bonferroni_p_value": 0.8557695488037859
+      },
+      "full": {
+        "n": 224,
+        "mean": 0.18394801226785976,
+        "t_ci95": [
+          -0.1905683354379993,
+          0.5584643599737188
+        ],
+        "p_value": 0.3341369784349671,
+        "block_bootstrap": {
+          "n": 224,
+          "mean": 0.18394801226785976,
+          "ci95": [
+            -0.18293298565586855,
+            0.6114457141840574
+          ],
+          "p_negative": 0.174,
+          "p_positive": 0.826,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      }
+    },
+    "P_25_200_25_400": {
+      "dev": {
+        "n": 112,
+        "mean": -0.09001321409476097,
+        "t_ci95": [
+          -0.5380291604045873,
+          0.35800273221506534
+        ],
+        "p_value": 0.691301366254002,
+        "block_bootstrap": {
+          "n": 112,
+          "mean": -0.09001321409476097,
+          "ci95": [
+            -0.6209080703858297,
+            0.5588209140611161
+          ],
+          "p_negative": 0.6375,
+          "p_positive": 0.3625,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "val": {
+        "n": 56,
+        "mean": 0.1314499464539062,
+        "t_ci95": [
+          -0.5477023120125408,
+          0.8106022049203532
+        ],
+        "p_value": 0.6995998584213113,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.1314499464539062,
+          "ci95": [
+            -0.5027163017142329,
+            0.8100581366712352
+          ],
+          "p_negative": 0.3535,
+          "p_positive": 0.6465,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "oos": {
+        "n": 56,
+        "mean": 0.7920155182518229,
+        "t_ci95": [
+          -0.16973654804372773,
+          1.7537675845473735
+        ],
+        "p_value": 0.10456978199713945,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.7920155182518229,
+          "ci95": [
+            0.1633095206258429,
+            1.3921980813412191
+          ],
+          "p_negative": 0.0035,
+          "p_positive": 0.9965,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        },
+        "bonferroni_p_value": 1.0
+      },
+      "full": {
+        "n": 224,
+        "mean": 0.18585975912905178,
+        "t_ci95": [
+          -0.18065097226278942,
+          0.552370490520893
+        ],
+        "p_value": 0.3187166258811927,
+        "block_bootstrap": {
+          "n": 224,
+          "mean": 0.18585975912905178,
+          "ci95": [
+            -0.1756662043659344,
+            0.6079027184373128
+          ],
+          "p_negative": 0.161,
+          "p_positive": 0.839,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      }
+    },
+    "BE_25_200": {
+      "dev": {
+        "n": 112,
+        "mean": -0.10474561033241413,
+        "t_ci95": [
+          -0.5460520337578271,
+          0.3365608130929988
+        ],
+        "p_value": 0.639040853349817,
+        "block_bootstrap": {
+          "n": 112,
+          "mean": -0.10474561033241413,
+          "ci95": [
+            -0.620338235312825,
+            0.5300619111087723
+          ],
+          "p_negative": 0.653,
+          "p_positive": 0.347,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "val": {
+        "n": 56,
+        "mean": 0.02058042096740333,
+        "t_ci95": [
+          -0.5344184589616991,
+          0.5755793008965058
+        ],
+        "p_value": 0.9410303112210348,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.02058042096740333,
+          "ci95": [
+            -0.49866116917746034,
+            0.5409511141209695
+          ],
+          "p_negative": 0.463,
+          "p_positive": 0.537,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "oos": {
+        "n": 56,
+        "mean": 0.8417448835008532,
+        "t_ci95": [
+          -0.16585312750960934,
+          1.8493428945113157
+        ],
+        "p_value": 0.09977463884010591,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.8417448835008532,
+          "ci95": [
+            0.1723630754046148,
+            1.5017951796550186
+          ],
+          "p_negative": 0.0035,
+          "p_positive": 0.9965,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        },
+        "bonferroni_p_value": 0.9977463884010591
+      },
+      "full": {
+        "n": 224,
+        "mean": 0.16320852095085714,
+        "t_ci95": [
+          -0.19672473605344543,
+          0.5231417779551597
+        ],
+        "p_value": 0.37251121234348583,
+        "block_bootstrap": {
+          "n": 224,
+          "mean": 0.16320852095085714,
+          "ci95": [
+            -0.18110173234825266,
+            0.5578593171248617
+          ],
+          "p_negative": 0.1855,
+          "p_positive": 0.8145,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      }
+    },
+    "BE_50_200": {
+      "dev": {
+        "n": 112,
+        "mean": -0.10588687714689933,
+        "t_ci95": [
+          -0.5307697743786906,
+          0.31899602008489186
+        ],
+        "p_value": 0.622398707783501,
+        "block_bootstrap": {
+          "n": 112,
+          "mean": -0.10588687714689933,
+          "ci95": [
+            -0.6051749766920157,
+            0.48225587285198446
+          ],
+          "p_negative": 0.659,
+          "p_positive": 0.341,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "val": {
+        "n": 56,
+        "mean": 0.0984244162697054,
+        "t_ci95": [
+          -0.4363845595258407,
+          0.6332333920652515
+        ],
+        "p_value": 0.7136796997273706,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.0984244162697054,
+          "ci95": [
+            -0.4238257848191065,
+            0.5779040821201995
+          ],
+          "p_negative": 0.339,
+          "p_positive": 0.661,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "oos": {
+        "n": 56,
+        "mean": 0.6754710253968447,
+        "t_ci95": [
+          -0.2011922781490908,
+          1.5521343289427803
+        ],
+        "p_value": 0.12829387021727032,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.6754710253968447,
+          "ci95": [
+            0.1218728525123605,
+            1.2246907759657917
+          ],
+          "p_negative": 0.006,
+          "p_positive": 0.994,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        },
+        "bonferroni_p_value": 1.0
+      },
+      "full": {
+        "n": 224,
+        "mean": 0.14053042184318784,
+        "t_ci95": [
+          -0.18976165705809891,
+          0.4708225007444746
+        ],
+        "p_value": 0.40266880674102096,
+        "block_bootstrap": {
+          "n": 224,
+          "mean": 0.14053042184318784,
+          "ci95": [
+            -0.1723830712857091,
+            0.49640400973963394
+          ],
+          "p_negative": 0.2005,
+          "p_positive": 0.7995,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      }
+    },
+    "BE_25_200_25_400": {
+      "dev": {
+        "n": 112,
+        "mean": -0.08952998058479969,
+        "t_ci95": [
+          -0.5375079613982708,
+          0.3584480002286714
+        ],
+        "p_value": 0.6928481859780105,
+        "block_bootstrap": {
+          "n": 112,
+          "mean": -0.08952998058479969,
+          "ci95": [
+            -0.612773562343446,
+            0.5490325324475702
+          ],
+          "p_negative": 0.635,
+          "p_positive": 0.365,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "val": {
+        "n": 56,
+        "mean": 0.03245242300131496,
+        "t_ci95": [
+          -0.5183139842939313,
+          0.5832188302965613
+        ],
+        "p_value": 0.9064321519952813,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.03245242300131496,
+          "ci95": [
+            -0.49501303944995323,
+            0.5491223823253732
+          ],
+          "p_negative": 0.449,
+          "p_positive": 0.551,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      },
+      "oos": {
+        "n": 56,
+        "mean": 0.7920155182518229,
+        "t_ci95": [
+          -0.16973654804372773,
+          1.7537675845473735
+        ],
+        "p_value": 0.10456978199713945,
+        "block_bootstrap": {
+          "n": 56,
+          "mean": 0.7920155182518229,
+          "ci95": [
+            0.1633095206258429,
+            1.3921980813412191
+          ],
+          "p_negative": 0.0035,
+          "p_positive": 0.9965,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        },
+        "bonferroni_p_value": 1.0
+      },
+      "full": {
+        "n": 224,
+        "mean": 0.16135199502088457,
+        "t_ci95": [
+          -0.19217874698180035,
+          0.5148827370235695
+        ],
+        "p_value": 0.36940347549980884,
+        "block_bootstrap": {
+          "n": 224,
+          "mean": 0.16135199502088457,
+          "ci95": [
+            -0.17640105272054338,
+            0.5532877266240388
+          ],
+          "p_negative": 0.1895,
+          "p_positive": 0.8105,
+          "n_boot": 2000,
+          "block": 10,
+          "seed": 4321,
+          "method": "circular moving-block bootstrap of chronological trades"
+        }
+      }
+    }
+  },
+  "cost_sensitivity": {
+    "B_EOD_only": {
+      "x1.5": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 47086.70030000084,
+          "gross_profit_usd": 113053.7000000003,
+          "gross_loss_usd": -65966.99969999943,
+          "net_profit_usd": 110187.70000000026,
+          "net_loss_usd": -76204.99969999942,
+          "net_usd": 33982.70030000084,
+          "expectancy_usd": 151.70848348214662,
+          "expectancy_R": 0.16995805229852182,
+          "profit_factor": 1.4459379362742928,
+          "win_rate": 0.21428571428571427,
+          "max_drawdown_usd": 17012.86989999965,
+          "max_drawdown_pct": 1.0931163299999889,
+          "longest_losing_streak": 26,
+          "average_holding_minutes": 96.66517857142857,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 0,
+          "trades_with_partial": 0,
+          "stop_exit_count": 175,
+          "eod_exit_count": 49,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 24365.220100000395,
+          "gross_profit_usd": 39372.30000000027,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 38377.80000000027,
+          "net_loss_usd": -17288.579899999873,
+          "net_usd": 21089.220100000395,
+          "expectancy_usd": 376.5932160714356,
+          "expectancy_R": 0.9541681271312188,
+          "profit_factor": 2.2198353029562914,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 2826.1699999998036,
+          "max_drawdown_pct": 0.18248022016089452,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 0,
+          "trades_with_partial": 0,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        }
+      },
+      "x2": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 47086.70030000084,
+          "gross_profit_usd": 113053.7000000003,
+          "gross_loss_usd": -65966.99969999943,
+          "net_profit_usd": 109251.70000000026,
+          "net_loss_usd": -79636.99969999942,
+          "net_usd": 29614.70030000084,
+          "expectancy_usd": 132.20848348214662,
+          "expectancy_R": 0.10735064543968763,
+          "profit_factor": 1.3718711203531322,
+          "win_rate": 0.21428571428571427,
+          "max_drawdown_usd": 17851.36989999965,
+          "max_drawdown_pct": 1.2393663299999889,
+          "longest_losing_streak": 26,
+          "average_holding_minutes": 96.66517857142857,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 0,
+          "trades_with_partial": 0,
+          "stop_exit_count": 175,
+          "eod_exit_count": 49,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 24365.220100000395,
+          "gross_profit_usd": 39372.30000000027,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 38046.30000000027,
+          "net_loss_usd": -18049.079899999873,
+          "net_usd": 19997.220100000395,
+          "expectancy_usd": 357.0932160714356,
+          "expectancy_R": 0.9003175126575759,
+          "profit_factor": 2.1079357070163196,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 3157.6699999998036,
+          "max_drawdown_pct": 0.1929285110886357,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 0,
+          "trades_with_partial": 0,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        }
+      }
+    },
+    "TP_600pip": {
+      "x1.5": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 47440.7003000008,
+          "gross_profit_usd": 113407.70000000024,
+          "gross_loss_usd": -65966.99969999943,
+          "net_profit_usd": 110541.70000000022,
+          "net_loss_usd": -76204.99969999942,
+          "net_usd": 34336.7003000008,
+          "expectancy_usd": 153.28884062500356,
+          "expectancy_R": 0.1868358595857725,
+          "profit_factor": 1.4505833007699764,
+          "win_rate": 0.21428571428571427,
+          "max_drawdown_usd": 17012.86989999965,
+          "max_drawdown_pct": 1.0931163299999889,
+          "longest_losing_streak": 26,
+          "average_holding_minutes": 89.37053571428571,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 0,
+          "trades_with_partial": 0,
+          "stop_exit_count": 175,
+          "eod_exit_count": 42,
+          "break_even_exit_count": 0,
+          "target_exit_count": 7,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 25867.220100000395,
+          "gross_profit_usd": 40874.300000000265,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 39879.800000000265,
+          "net_loss_usd": -17288.579899999873,
+          "net_usd": 22591.220100000395,
+          "expectancy_usd": 403.4146446428642,
+          "expectancy_R": 1.0384517338207016,
+          "profit_factor": 2.306713462335941,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 2826.1699999998036,
+          "max_drawdown_pct": 0.18248022016089452,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 105.41071428571429,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 0,
+          "trades_with_partial": 0,
+          "stop_exit_count": 39,
+          "eod_exit_count": 14,
+          "break_even_exit_count": 0,
+          "target_exit_count": 3,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        }
+      },
+      "x2": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 47440.7003000008,
+          "gross_profit_usd": 113407.70000000024,
+          "gross_loss_usd": -65966.99969999943,
+          "net_profit_usd": 109605.70000000022,
+          "net_loss_usd": -79636.99969999942,
+          "net_usd": 29968.700300000797,
+          "expectancy_usd": 133.78884062500356,
+          "expectancy_R": 0.12422845272693836,
+          "profit_factor": 1.3763162903285646,
+          "win_rate": 0.21428571428571427,
+          "max_drawdown_usd": 17851.36989999965,
+          "max_drawdown_pct": 1.2393663299999889,
+          "longest_losing_streak": 26,
+          "average_holding_minutes": 89.37053571428571,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 0,
+          "trades_with_partial": 0,
+          "stop_exit_count": 175,
+          "eod_exit_count": 42,
+          "break_even_exit_count": 0,
+          "target_exit_count": 7,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 25867.220100000395,
+          "gross_profit_usd": 40874.300000000265,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 39548.300000000265,
+          "net_loss_usd": -18049.079899999873,
+          "net_usd": 21499.220100000395,
+          "expectancy_usd": 383.9146446428642,
+          "expectancy_R": 0.9846011193470586,
+          "profit_factor": 2.1911532454349953,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 3157.6699999998036,
+          "max_drawdown_pct": 0.1929285110886357,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 105.41071428571429,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 0,
+          "trades_with_partial": 0,
+          "stop_exit_count": 39,
+          "eod_exit_count": 14,
+          "break_even_exit_count": 0,
+          "target_exit_count": 3,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        }
+      }
+    },
+    "TP_700pip": {
+      "x1.5": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 50865.7003000008,
+          "gross_profit_usd": 116832.70000000024,
+          "gross_loss_usd": -65966.99969999943,
+          "net_profit_usd": 113966.70000000022,
+          "net_loss_usd": -76204.99969999942,
+          "net_usd": 37761.7003000008,
+          "expectancy_usd": 168.57901919643214,
+          "expectancy_R": 0.20914336683880475,
+          "profit_factor": 1.4955278583906495,
+          "win_rate": 0.21428571428571427,
+          "max_drawdown_usd": 17012.86989999965,
+          "max_drawdown_pct": 1.0931163299999889,
+          "longest_losing_streak": 26,
+          "average_holding_minutes": 91.39732142857143,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 0,
+          "trades_with_partial": 0,
+          "stop_exit_count": 175,
+          "eod_exit_count": 44,
+          "break_even_exit_count": 0,
+          "target_exit_count": 5,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 25292.220100000395,
+          "gross_profit_usd": 40299.300000000265,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 39304.800000000265,
+          "net_loss_usd": -17288.579899999873,
+          "net_usd": 22016.220100000395,
+          "expectancy_usd": 393.14678750000706,
+          "expectancy_R": 0.997008632898743,
+          "profit_factor": 2.2734545131726263,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 2826.1699999998036,
+          "max_drawdown_pct": 0.18248022016089452,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 113.39285714285714,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 0,
+          "trades_with_partial": 0,
+          "stop_exit_count": 39,
+          "eod_exit_count": 16,
+          "break_even_exit_count": 0,
+          "target_exit_count": 1,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        }
+      },
+      "x2": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 50865.7003000008,
+          "gross_profit_usd": 116832.70000000024,
+          "gross_loss_usd": -65966.99969999943,
+          "net_profit_usd": 113030.70000000022,
+          "net_loss_usd": -79636.99969999942,
+          "net_usd": 33393.7003000008,
+          "expectancy_usd": 149.07901919643214,
+          "expectancy_R": 0.14653595997997054,
+          "profit_factor": 1.419323937689745,
+          "win_rate": 0.21428571428571427,
+          "max_drawdown_usd": 17851.36989999965,
+          "max_drawdown_pct": 1.2393663299999889,
+          "longest_losing_streak": 26,
+          "average_holding_minutes": 91.39732142857143,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 0,
+          "trades_with_partial": 0,
+          "stop_exit_count": 175,
+          "eod_exit_count": 44,
+          "break_even_exit_count": 0,
+          "target_exit_count": 5,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 25292.220100000395,
+          "gross_profit_usd": 40299.300000000265,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 38973.300000000265,
+          "net_loss_usd": -18049.079899999873,
+          "net_usd": 20924.220100000395,
+          "expectancy_usd": 373.64678750000706,
+          "expectancy_R": 0.9431580184251002,
+          "profit_factor": 2.1592956658139975,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 3157.6699999998036,
+          "max_drawdown_pct": 0.1929285110886357,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 113.39285714285714,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 0,
+          "trades_with_partial": 0,
+          "stop_exit_count": 39,
+          "eod_exit_count": 16,
+          "break_even_exit_count": 0,
+          "target_exit_count": 1,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        }
+      }
+    },
+    "P_25_200": {
+      "x1.5": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 42972.74280000085,
+          "gross_profit_usd": 104476.59250000029,
+          "gross_loss_usd": -61503.849699999424,
+          "net_profit_usd": 101318.09250000023,
+          "net_loss_usd": -71449.34969999938,
+          "net_usd": 29868.74280000085,
+          "expectancy_usd": 133.34260178571807,
+          "expectancy_R": 0.1356102434161452,
+          "profit_factor": 1.4180407928891354,
+          "win_rate": 0.23660714285714285,
+          "max_drawdown_usd": 13520.141574999641,
+          "max_drawdown_pct": 0.9909999124999876,
+          "longest_losing_streak": 18,
+          "average_holding_minutes": 96.66517857142857,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 41,
+          "trades_with_partial": 41,
+          "stop_exit_count": 175,
+          "eod_exit_count": 49,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 20948.89510000038,
+          "gross_profit_usd": 35955.97500000025,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 34961.47500000025,
+          "net_loss_usd": -17288.579899999873,
+          "net_usd": 17672.89510000038,
+          "expectancy_usd": 315.5874125000068,
+          "expectancy_R": 0.7878942690272103,
+          "profit_factor": 2.0222294255643583,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 2884.9199999998127,
+          "max_drawdown_pct": 0.18583557106700493,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 11,
+          "trades_with_partial": 11,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        }
+      },
+      "x2": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 42972.74280000085,
+          "gross_profit_usd": 104476.59250000029,
+          "gross_loss_usd": -61503.849699999424,
+          "net_profit_usd": 100284.59250000023,
+          "net_loss_usd": -74783.84969999938,
+          "net_usd": 25500.74280000085,
+          "expectancy_usd": 113.84260178571809,
+          "expectancy_R": 0.07300283655731099,
+          "profit_factor": 1.3409926461702475,
+          "win_rate": 0.23660714285714285,
+          "max_drawdown_usd": 14358.641574999641,
+          "max_drawdown_pct": 1.1372499124999877,
+          "longest_losing_streak": 18,
+          "average_holding_minutes": 96.66517857142857,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 41,
+          "trades_with_partial": 41,
+          "stop_exit_count": 175,
+          "eod_exit_count": 49,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 20948.89510000038,
+          "gross_profit_usd": 35955.97500000025,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 34629.97500000025,
+          "net_loss_usd": -18049.079899999873,
+          "net_usd": 16580.89510000038,
+          "expectancy_usd": 296.0874125000068,
+          "expectancy_R": 0.7340436545535675,
+          "profit_factor": 1.918655975366395,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 3216.4199999998127,
+          "max_drawdown_pct": 0.19653130313358796,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 11,
+          "trades_with_partial": 11,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        }
+      }
+    },
+    "P_25_300": {
+      "x1.5": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 44767.45115000084,
+          "gross_profit_usd": 109619.64745000031,
+          "gross_loss_usd": -64852.196299999465,
+          "net_profit_usd": 106636.64745000028,
+          "net_loss_usd": -74973.19629999943,
+          "net_usd": 31663.45115000084,
+          "expectancy_usd": 141.35469263393233,
+          "expectancy_R": 0.14564932885377366,
+          "profit_factor": 1.4223302821891441,
+          "win_rate": 0.22321428571428573,
+          "max_drawdown_usd": 15402.569049999649,
+          "max_drawdown_pct": 1.0709663299999885,
+          "longest_losing_streak": 21,
+          "average_holding_minutes": 96.66517857142857,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 26,
+          "trades_with_partial": 26,
+          "stop_exit_count": 175,
+          "eod_exit_count": 49,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 23007.395100000384,
+          "gross_profit_usd": 38014.47500000026,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 37019.97500000025,
+          "net_loss_usd": -17288.579899999873,
+          "net_usd": 19731.395100000384,
+          "expectancy_usd": 352.3463410714354,
+          "expectancy_R": 0.8787071888082009,
+          "profit_factor": 2.1412964635690246,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 2786.806700000103,
+          "max_drawdown_pct": 0.17879573690454684,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 8,
+          "trades_with_partial": 8,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        }
+      },
+      "x2": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 44767.45115000084,
+          "gross_profit_usd": 109619.64745000031,
+          "gross_loss_usd": -64852.196299999465,
+          "net_profit_usd": 105661.64745000028,
+          "net_loss_usd": -78366.19629999943,
+          "net_usd": 27295.45115000084,
+          "expectancy_usd": 121.85469263393233,
+          "expectancy_R": 0.08304192199493945,
+          "profit_factor": 1.3483064438333732,
+          "win_rate": 0.22321428571428573,
+          "max_drawdown_usd": 16241.069049999649,
+          "max_drawdown_pct": 1.2172163299999885,
+          "longest_losing_streak": 21,
+          "average_holding_minutes": 96.66517857142857,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 26,
+          "trades_with_partial": 26,
+          "stop_exit_count": 175,
+          "eod_exit_count": 49,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 23007.395100000384,
+          "gross_profit_usd": 38014.47500000026,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 36688.47500000025,
+          "net_loss_usd": -18049.079899999873,
+          "net_usd": 18639.395100000384,
+          "expectancy_usd": 332.8463410714354,
+          "expectancy_R": 0.8248565743345581,
+          "profit_factor": 2.032706110409568,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 2966.4199999998127,
+          "max_drawdown_pct": 0.18897465060373966,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 8,
+          "trades_with_partial": 8,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        }
+      }
+    },
+    "P_50_200": {
+      "x1.5": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 38858.78530000086,
+          "gross_profit_usd": 99959.81500000025,
+          "gross_loss_usd": -61101.02969999939,
+          "net_profit_usd": 96567.31500000022,
+          "net_loss_usd": -70812.52969999934,
+          "net_usd": 25754.78530000086,
+          "expectancy_usd": 114.97672008928956,
+          "expectancy_R": 0.10126243453376851,
+          "profit_factor": 1.3637037881447287,
+          "win_rate": 0.2544642857142857,
+          "max_drawdown_usd": 11588.593249999612,
+          "max_drawdown_pct": 0.8888834949999864,
+          "longest_losing_streak": 15,
+          "average_holding_minutes": 96.66517857142857,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 41,
+          "trades_with_partial": 41,
+          "stop_exit_count": 175,
+          "eod_exit_count": 49,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 17532.57010000036,
+          "gross_profit_usd": 32539.65000000023,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 31545.15000000023,
+          "net_loss_usd": -17288.579899999873,
+          "net_usd": 14256.570100000361,
+          "expectancy_usd": 254.58160892857788,
+          "expectancy_R": 0.6216204109232016,
+          "profit_factor": 1.8246235481724247,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 2943.669999999822,
+          "max_drawdown_pct": 0.1893166262346171,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 11,
+          "trades_with_partial": 11,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        }
+      },
+      "x2": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 38858.78530000086,
+          "gross_profit_usd": 99959.81500000025,
+          "gross_loss_usd": -61101.02969999939,
+          "net_profit_usd": 95455.81500000022,
+          "net_loss_usd": -74069.02969999934,
+          "net_usd": 21386.78530000086,
+          "expectancy_usd": 95.47672008928956,
+          "expectancy_R": 0.03865502767493429,
+          "profit_factor": 1.2887412645558265,
+          "win_rate": 0.2544642857142857,
+          "max_drawdown_usd": 12385.306549999576,
+          "max_drawdown_pct": 1.0351334949999864,
+          "longest_losing_streak": 15,
+          "average_holding_minutes": 96.66517857142857,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 41,
+          "trades_with_partial": 41,
+          "stop_exit_count": 175,
+          "eod_exit_count": 49,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 17532.57010000036,
+          "gross_profit_usd": 32539.65000000023,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 31213.65000000023,
+          "net_loss_usd": -18049.079899999873,
+          "net_usd": 13164.570100000361,
+          "expectancy_usd": 235.08160892857788,
+          "expectancy_R": 0.5677697964495588,
+          "profit_factor": 1.7293762437164706,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 3275.169999999822,
+          "max_drawdown_pct": 0.20027121453648838,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 11,
+          "trades_with_partial": 11,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        }
+      }
+    },
+    "P_50_300": {
+      "x1.5": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 42448.202000000834,
+          "gross_profit_usd": 107300.3983000003,
+          "gross_loss_usd": -64852.196299999465,
+          "net_profit_usd": 104317.39830000025,
+          "net_loss_usd": -74973.19629999943,
+          "net_usd": 29344.202000000834,
+          "expectancy_usd": 131.000901785718,
+          "expectancy_R": 0.12134060540902546,
+          "profit_factor": 1.3913959047788529,
+          "win_rate": 0.22321428571428573,
+          "max_drawdown_usd": 14006.62984999966,
+          "max_drawdown_pct": 1.0488163299999884,
+          "longest_losing_streak": 21,
+          "average_holding_minutes": 96.66517857142857,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 26,
+          "trades_with_partial": 26,
+          "stop_exit_count": 175,
+          "eod_exit_count": 49,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 21649.57010000037,
+          "gross_profit_usd": 36656.65000000024,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 35662.15000000024,
+          "net_loss_usd": -17288.579899999873,
+          "net_usd": 18373.57010000037,
+          "expectancy_usd": 328.09946607143513,
+          "expectancy_R": 0.8032462504851832,
+          "profit_factor": 2.0627576241817582,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 2786.806700000103,
+          "max_drawdown_pct": 0.17525709672819353,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 8,
+          "trades_with_partial": 8,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        }
+      },
+      "x2": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 42448.202000000834,
+          "gross_profit_usd": 107300.3983000003,
+          "gross_loss_usd": -64852.196299999465,
+          "net_profit_usd": 103342.39830000025,
+          "net_loss_usd": -78366.19629999943,
+          "net_usd": 24976.202000000834,
+          "expectancy_usd": 111.50090178571801,
+          "expectancy_R": 0.05873319855019126,
+          "profit_factor": 1.3187114237928248,
+          "win_rate": 0.22321428571428573,
+          "max_drawdown_usd": 14806.12984999966,
+          "max_drawdown_pct": 1.1950663299999884,
+          "longest_losing_streak": 21,
+          "average_holding_minutes": 96.66517857142857,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 26,
+          "trades_with_partial": 26,
+          "stop_exit_count": 175,
+          "eod_exit_count": 49,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 21649.57010000037,
+          "gross_profit_usd": 36656.65000000024,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 35330.65000000024,
+          "net_loss_usd": -18049.079899999873,
+          "net_usd": 17281.57010000037,
+          "expectancy_usd": 308.59946607143513,
+          "expectancy_R": 0.7493956360115401,
+          "profit_factor": 1.9574765138028165,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 2957.5067000000236,
+          "max_drawdown_pct": 0.1851795957306318,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 8,
+          "trades_with_partial": 8,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        }
+      }
+    },
+    "P_25_200_25_400": {
+      "x1.5": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 41962.13197500087,
+          "gross_profit_usd": 103383.9391500003,
+          "gross_loss_usd": -61421.80717499941,
+          "net_profit_usd": 100166.93915000027,
+          "net_loss_usd": -71308.80717499937,
+          "net_usd": 28858.131975000877,
+          "expectancy_usd": 128.8309463169682,
+          "expectancy_R": 0.12325235227021751,
+          "profit_factor": 1.404692395206948,
+          "win_rate": 0.24107142857142858,
+          "max_drawdown_usd": 13154.041549999634,
+          "max_drawdown_pct": 0.9909999124999876,
+          "longest_losing_streak": 16,
+          "average_holding_minutes": 96.66517857142857,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 59,
+          "trades_with_partial": 41,
+          "stop_exit_count": 175,
+          "eod_exit_count": 49,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 19959.89510000038,
+          "gross_profit_usd": 34966.97500000025,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 33972.47500000025,
+          "net_loss_usd": -17288.579899999873,
+          "net_usd": 16683.89510000038,
+          "expectancy_usd": 297.9266982142925,
+          "expectancy_R": 0.7381649037781798,
+          "profit_factor": 1.965024033003457,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 2884.9199999998127,
+          "max_drawdown_pct": 0.1834269731477906,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 16,
+          "trades_with_partial": 11,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        }
+      },
+      "x2": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 41962.13197500087,
+          "gross_profit_usd": 103383.9391500003,
+          "gross_loss_usd": -61421.80717499941,
+          "net_profit_usd": 99113.93915000027,
+          "net_loss_usd": -74623.80717499937,
+          "net_usd": 24490.131975000877,
+          "expectancy_usd": 109.3309463169682,
+          "expectancy_R": 0.060644945411383225,
+          "profit_factor": 1.3281812185964914,
+          "win_rate": 0.24107142857142858,
+          "max_drawdown_usd": 13953.541549999634,
+          "max_drawdown_pct": 1.1372499124999877,
+          "longest_losing_streak": 16,
+          "average_holding_minutes": 96.66517857142857,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 59,
+          "trades_with_partial": 41,
+          "stop_exit_count": 175,
+          "eod_exit_count": 49,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 19959.89510000038,
+          "gross_profit_usd": 34966.97500000025,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 33640.97500000025,
+          "net_loss_usd": -18049.079899999873,
+          "net_usd": 15591.89510000038,
+          "expectancy_usd": 278.4266982142925,
+          "expectancy_R": 0.684314289304537,
+          "profit_factor": 1.8638609384182785,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 3216.4199999998127,
+          "max_drawdown_pct": 0.19394487716060593,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 16,
+          "trades_with_partial": 11,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        }
+      }
+    },
+    "BE_25_200": {
+      "x1.5": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 38425.69530000088,
+          "gross_profit_usd": 99526.72500000027,
+          "gross_loss_usd": -61101.02969999939,
+          "net_profit_usd": 96134.22500000024,
+          "net_loss_usd": -70812.52969999934,
+          "net_usd": 25321.69530000088,
+          "expectancy_usd": 113.04328258928965,
+          "expectancy_R": 0.1006011140920228,
+          "profit_factor": 1.3575877801185392,
+          "win_rate": 0.2544642857142857,
+          "max_drawdown_usd": 12111.25659999963,
+          "max_drawdown_pct": 0.9760781599999871,
+          "longest_losing_streak": 15,
+          "average_holding_minutes": 93.56696428571429,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 41,
+          "trades_with_partial": 41,
+          "stop_exit_count": 166,
+          "eod_exit_count": 47,
+          "break_even_exit_count": 11,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 20948.89510000038,
+          "gross_profit_usd": 35955.97500000025,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 34961.47500000025,
+          "net_loss_usd": -17288.579899999873,
+          "net_usd": 17672.89510000038,
+          "expectancy_usd": 315.5874125000068,
+          "expectancy_R": 0.7878942690272103,
+          "profit_factor": 2.0222294255643583,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 2884.9199999998127,
+          "max_drawdown_pct": 0.18583557106700493,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 11,
+          "trades_with_partial": 11,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        }
+      },
+      "x2": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 38425.69530000088,
+          "gross_profit_usd": 99526.72500000027,
+          "gross_loss_usd": -61101.02969999939,
+          "net_profit_usd": 95022.72500000024,
+          "net_loss_usd": -74069.02969999934,
+          "net_usd": 20953.69530000088,
+          "expectancy_usd": 93.54328258928965,
+          "expectancy_R": 0.03799370723318856,
+          "profit_factor": 1.2828941513729737,
+          "win_rate": 0.2544642857142857,
+          "max_drawdown_usd": 12891.25659999963,
+          "max_drawdown_pct": 1.122328159999987,
+          "longest_losing_streak": 15,
+          "average_holding_minutes": 93.56696428571429,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 41,
+          "trades_with_partial": 41,
+          "stop_exit_count": 166,
+          "eod_exit_count": 47,
+          "break_even_exit_count": 11,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 20948.89510000038,
+          "gross_profit_usd": 35955.97500000025,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 34629.97500000025,
+          "net_loss_usd": -18049.079899999873,
+          "net_usd": 16580.89510000038,
+          "expectancy_usd": 296.0874125000068,
+          "expectancy_R": 0.7340436545535675,
+          "profit_factor": 1.918655975366395,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 3216.4199999998127,
+          "max_drawdown_pct": 0.19653130313358796,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 11,
+          "trades_with_partial": 11,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        }
+      }
+    },
+    "BE_50_200": {
+      "x1.5": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 35827.42030000088,
+          "gross_profit_usd": 96928.45000000026,
+          "gross_loss_usd": -61101.02969999939,
+          "net_profit_usd": 93535.95000000023,
+          "net_loss_usd": -70812.52969999934,
+          "net_usd": 22723.420300000882,
+          "expectancy_usd": 101.44384062500394,
+          "expectancy_R": 0.07792301498435363,
+          "profit_factor": 1.320895474236971,
+          "win_rate": 0.2544642857142857,
+          "max_drawdown_usd": 11029.656599999626,
+          "max_drawdown_pct": 0.8789356599999861,
+          "longest_losing_streak": 15,
+          "average_holding_minutes": 93.56696428571429,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 41,
+          "trades_with_partial": 41,
+          "stop_exit_count": 166,
+          "eod_exit_count": 47,
+          "break_even_exit_count": 11,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 17532.57010000036,
+          "gross_profit_usd": 32539.65000000023,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 31545.15000000023,
+          "net_loss_usd": -17288.579899999873,
+          "net_usd": 14256.570100000361,
+          "expectancy_usd": 254.58160892857788,
+          "expectancy_R": 0.6216204109232016,
+          "profit_factor": 1.8246235481724247,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 2943.669999999822,
+          "max_drawdown_pct": 0.1893166262346171,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 11,
+          "trades_with_partial": 11,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        }
+      },
+      "x2": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 35827.42030000088,
+          "gross_profit_usd": 96928.45000000026,
+          "gross_loss_usd": -61101.02969999939,
+          "net_profit_usd": 92424.45000000023,
+          "net_loss_usd": -74069.02969999934,
+          "net_usd": 18355.420300000882,
+          "expectancy_usd": 81.94384062500394,
+          "expectancy_R": 0.015315608125519384,
+          "profit_factor": 1.2478150500194962,
+          "win_rate": 0.2544642857142857,
+          "max_drawdown_usd": 11826.369899999589,
+          "max_drawdown_pct": 1.025185659999986,
+          "longest_losing_streak": 15,
+          "average_holding_minutes": 93.56696428571429,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 41,
+          "trades_with_partial": 41,
+          "stop_exit_count": 166,
+          "eod_exit_count": 47,
+          "break_even_exit_count": 11,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 17532.57010000036,
+          "gross_profit_usd": 32539.65000000023,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 31213.65000000023,
+          "net_loss_usd": -18049.079899999873,
+          "net_usd": 13164.570100000361,
+          "expectancy_usd": 235.08160892857788,
+          "expectancy_R": 0.5677697964495588,
+          "profit_factor": 1.7293762437164706,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 3275.169999999822,
+          "max_drawdown_pct": 0.20027121453648838,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 11,
+          "trades_with_partial": 11,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        }
+      }
+    },
+    "BE_25_200_25_400": {
+      "x1.5": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 38683.2453000009,
+          "gross_profit_usd": 99784.2750000003,
+          "gross_loss_usd": -61101.02969999939,
+          "net_profit_usd": 96391.77500000026,
+          "net_loss_usd": -70812.52969999934,
+          "net_usd": 25579.245300000897,
+          "expectancy_usd": 114.19305937500401,
+          "expectancy_R": 0.09874458816205034,
+          "profit_factor": 1.3612248483194798,
+          "win_rate": 0.2544642857142857,
+          "max_drawdown_usd": 12029.656599999626,
+          "max_drawdown_pct": 0.9760781599999871,
+          "longest_losing_streak": 15,
+          "average_holding_minutes": 93.56696428571429,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 58,
+          "trades_with_partial": 41,
+          "stop_exit_count": 166,
+          "eod_exit_count": 47,
+          "break_even_exit_count": 11,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 19959.89510000038,
+          "gross_profit_usd": 34966.97500000025,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 33972.47500000025,
+          "net_loss_usd": -17288.579899999873,
+          "net_usd": 16683.89510000038,
+          "expectancy_usd": 297.9266982142925,
+          "expectancy_R": 0.7381649037781798,
+          "profit_factor": 1.965024033003457,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 2884.9199999998127,
+          "max_drawdown_pct": 0.1834269731477906,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 16,
+          "trades_with_partial": 11,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 1.5,
+          "position_sizing": "fixed_lots"
+        }
+      },
+      "x2": {
+        "full": {
+          "n_trades": 224,
+          "gross_pnl_usd": 38683.2453000009,
+          "gross_profit_usd": 99784.2750000003,
+          "gross_loss_usd": -61101.02969999939,
+          "net_profit_usd": 95280.27500000026,
+          "net_loss_usd": -74069.02969999934,
+          "net_usd": 21211.245300000897,
+          "expectancy_usd": 94.69305937500401,
+          "expectancy_R": 0.036137181303216116,
+          "profit_factor": 1.2863713131643886,
+          "win_rate": 0.2544642857142857,
+          "max_drawdown_usd": 12809.656599999626,
+          "max_drawdown_pct": 1.122328159999987,
+          "longest_losing_streak": 15,
+          "average_holding_minutes": 93.56696428571429,
+          "median_holding_minutes": 19.0,
+          "partial_targets_reached": 58,
+          "trades_with_partial": 41,
+          "stop_exit_count": 166,
+          "eod_exit_count": 47,
+          "break_even_exit_count": 11,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        },
+        "oos": {
+          "n_trades": 56,
+          "gross_pnl_usd": 19959.89510000038,
+          "gross_profit_usd": 34966.97500000025,
+          "gross_loss_usd": -15007.079899999871,
+          "net_profit_usd": 33640.97500000025,
+          "net_loss_usd": -18049.079899999873,
+          "net_usd": 15591.89510000038,
+          "expectancy_usd": 278.4266982142925,
+          "expectancy_R": 0.684314289304537,
+          "profit_factor": 1.8638609384182785,
+          "win_rate": 0.30357142857142855,
+          "max_drawdown_usd": 3216.4199999998127,
+          "max_drawdown_pct": 0.19394487716060593,
+          "longest_losing_streak": 6,
+          "average_holding_minutes": 118.125,
+          "median_holding_minutes": 33.5,
+          "partial_targets_reached": 16,
+          "trades_with_partial": 11,
+          "stop_exit_count": 39,
+          "eod_exit_count": 17,
+          "break_even_exit_count": 0,
+          "target_exit_count": 0,
+          "intrabar_ambiguous_rate": 0.0,
+          "average_lots_per_trade": 1.0,
+          "max_lots_used": 1.0,
+          "initial_capital_usd": 10000.0,
+          "cost_multiplier": 2.0,
+          "position_sizing": "fixed_lots"
+        }
+      }
+    }
+  },
+  "paired_vs_eod": {
+    "TP_600pip": {
+      "n": 224,
+      "mean": 0.01687780728725071,
+      "t_ci95": [
+        -0.06698903867052328,
+        0.10074465324502471
+      ],
+      "p_value": 0.6920521532894446,
+      "block_bootstrap": {
+        "n": 224,
+        "mean": 0.01687780728725071,
+        "ci95": [
+          -0.06998953702276074,
+          0.10042301945921507
+        ],
+        "p_negative": 0.354,
+        "p_positive": 0.642,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "paired_usd_per_lot_mean_difference": 1.580357142856948,
+      "paired_usd_per_lot_bootstrap": {
+        "n": 224,
+        "mean": 1.580357142856948,
+        "ci95": [
+          -44.42905133928556,
+          40.031874999999424
+        ],
+        "p_negative": 0.4465,
+        "p_positive": 0.5495,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "by_cohort": {
+        "dev": {
+          "n": 112,
+          "mean": 0.05232077035984765,
+          "t_ci95": [
+            -0.028519222060598003,
+            0.1331607627802933
+          ],
+          "p_value": 0.20233993256789298,
+          "block_bootstrap": {
+            "n": 112,
+            "mean": 0.05232077035984765,
+            "ci95": [
+              0.0,
+              0.15696231107954292
+            ],
+            "p_negative": 0.0,
+            "p_positive": 0.7305,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "val": {
+          "n": 56,
+          "mean": -0.12141391826017524,
+          "t_ci95": [
+            -0.36658119930873,
+            0.12375336278837952
+          ],
+          "p_value": 0.3253191342034532,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.12141391826017524,
+            "ci95": [
+              -0.36604689810890656,
+              0.0018051433283808077
+            ],
+            "p_negative": 0.6735,
+            "p_positive": 0.143,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "oos": {
+          "n": 56,
+          "mean": 0.08428360668948279,
+          "t_ci95": [
+            -0.08592862726814107,
+            0.2544958406471066
+          ],
+          "p_value": 0.3253783458678896,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": 0.08428360668948279,
+            "ci95": [
+              -0.006760370969314799,
+              0.2601223580424542
+            ],
+            "p_negative": 0.2405,
+            "p_positive": 0.7005,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        }
+      },
+      "holm_p_value": 1.0
+    },
+    "TP_700pip": {
+      "n": 224,
+      "mean": 0.039185314540282935,
+      "t_ci95": [
+        -0.044052312027417585,
+        0.12242294110798346
+      ],
+      "p_value": 0.35455783430492605,
+      "block_bootstrap": {
+        "n": 224,
+        "mean": 0.039185314540282935,
+        "ci95": [
+          -0.04486407607390481,
+          0.1455462788618898
+        ],
+        "p_negative": 0.206,
+        "p_positive": 0.776,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "paired_usd_per_lot_mean_difference": 16.870535714285516,
+      "paired_usd_per_lot_bootstrap": {
+        "n": 224,
+        "mean": 16.870535714285516,
+        "ci95": [
+          -24.73161830357162,
+          66.5852678571422
+        ],
+        "p_negative": 0.2095,
+        "p_positive": 0.7725,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "by_cohort": {
+        "dev": {
+          "n": 112,
+          "mean": 0.08989076828000582,
+          "t_ci95": [
+            -0.04213961518643432,
+            0.22192115174644594
+          ],
+          "p_value": 0.18004472448125988,
+          "block_bootstrap": {
+            "n": 112,
+            "mean": 0.08989076828000582,
+            "ci95": [
+              0.0,
+              0.2696723048400175
+            ],
+            "p_negative": 0.0,
+            "p_positive": 0.7305,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "val": {
+          "n": 56,
+          "mean": -0.06588078416640426,
+          "t_ci95": [
+            -0.2547893999085627,
+            0.12302783157575418
+          ],
+          "p_value": 0.4875601853408717,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.06588078416640426,
+            "ci95": [
+              -0.24695126762707442,
+              0.049308915127861654
+            ],
+            "p_negative": 0.672,
+            "p_positive": 0.1445,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "oos": {
+          "n": 56,
+          "mean": 0.04284050576752436,
+          "t_ci95": [
+            -0.043013786329351385,
+            0.1286947978644001
+          ],
+          "p_value": 0.321689917720528,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": 0.04284050576752436,
+            "ci95": [
+              0.0,
+              0.12852151730257308
+            ],
+            "p_negative": 0.0,
+            "p_positive": 0.659,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        }
+      },
+      "holm_p_value": 1.0
+    },
+    "P_25_200": {
+      "n": 224,
+      "mean": -0.034347808882376644,
+      "t_ci95": [
+        -0.1055810048845787,
+        0.0368853871198254
+      ],
+      "p_value": 0.3430248250747759,
+      "block_bootstrap": {
+        "n": 224,
+        "mean": -0.034347808882376644,
+        "ci95": [
+          -0.11251185402059638,
+          0.03742831074404472
+        ],
+        "p_negative": 0.8345,
+        "p_positive": 0.1655,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "paired_usd_per_lot_mean_difference": -18.365881696428517,
+      "paired_usd_per_lot_bootstrap": {
+        "n": 224,
+        "mean": -18.365881696428517,
+        "ci95": [
+          -49.99293606584798,
+          10.814078775111746
+        ],
+        "p_negative": 0.887,
+        "p_positive": 0.113,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "by_cohort": {
+        "dev": {
+          "n": 112,
+          "mean": -0.0009801889778314357,
+          "t_ci95": [
+            -0.07709470520041688,
+            0.07513432724475401
+          ],
+          "p_value": 0.979687405045011,
+          "block_bootstrap": {
+            "n": 112,
+            "mean": -0.0009801889778314357,
+            "ci95": [
+              -0.08017687655479194,
+              0.07476310743203947
+            ],
+            "p_negative": 0.516,
+            "p_positive": 0.484,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "val": {
+          "n": 56,
+          "mean": 0.030843000530164748,
+          "t_ci95": [
+            -0.15516463083977342,
+            0.21685063190010292
+          ],
+          "p_value": 0.7409242150383517,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": 0.030843000530164748,
+            "ci95": [
+              -0.13785466138016278,
+              0.21119073100364663
+            ],
+            "p_negative": 0.3765,
+            "p_positive": 0.6235,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "oos": {
+          "n": 56,
+          "mean": -0.16627385810400844,
+          "t_ci95": [
+            -0.3238974402764866,
+            -0.00865027593153031
+          ],
+          "p_value": 0.0390618361549241,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.16627385810400844,
+            "ci95": [
+              -0.30206254872388844,
+              -0.0504395444151217
+            ],
+            "p_negative": 1.0,
+            "p_positive": 0.0,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        }
+      },
+      "holm_p_value": 1.0
+    },
+    "P_25_300": {
+      "n": 224,
+      "mean": -0.024308723444748177,
+      "t_ci95": [
+        -0.07459926947120447,
+        0.025981822581708124
+      ],
+      "p_value": 0.34185000405915106,
+      "block_bootstrap": {
+        "n": 224,
+        "mean": -0.024308723444748177,
+        "ci95": [
+          -0.07787157109519435,
+          0.018241511260274203
+        ],
+        "p_negative": 0.86,
+        "p_positive": 0.14,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "paired_usd_per_lot_mean_difference": -10.3537908482143,
+      "paired_usd_per_lot_bootstrap": {
+        "n": 224,
+        "mean": -10.3537908482143,
+        "ci95": [
+          -34.00686473214301,
+          8.323985175781102
+        ],
+        "p_negative": 0.8555,
+        "p_positive": 0.1445,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "by_cohort": {
+        "dev": {
+          "n": 112,
+          "mean": -0.008860383129707786,
+          "t_ci95": [
+            -0.03857504221848543,
+            0.02085427595906986
+          ],
+          "p_value": 0.5558101001761692,
+          "block_bootstrap": {
+            "n": 112,
+            "mean": -0.008860383129707786,
+            "ci95": [
+              -0.03396073184803363,
+              0.010436552681051271
+            ],
+            "p_negative": 0.7555,
+            "p_positive": 0.2445,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "val": {
+          "n": 56,
+          "mean": -0.0040531891965594,
+          "t_ci95": [
+            -0.1604236004338896,
+            0.1523172220407708
+          ],
+          "p_value": 0.9587601573760526,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.0040531891965594,
+            "ci95": [
+              -0.14345747875957446,
+              0.1225771464253821
+            ],
+            "p_negative": 0.5285,
+            "p_positive": 0.4715,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "oos": {
+          "n": 56,
+          "mean": -0.07546093832301773,
+          "t_ci95": [
+            -0.19406435133357047,
+            0.04314247468753503
+          ],
+          "p_value": 0.2076461362240385,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.07546093832301773,
+            "ci95": [
+              -0.17896494822973044,
+              0.017948659214510977
+            ],
+            "p_negative": 0.935,
+            "p_positive": 0.065,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        }
+      },
+      "holm_p_value": 1.0
+    },
+    "P_50_200": {
+      "n": 224,
+      "mean": -0.06869561776475333,
+      "t_ci95": [
+        -0.21116200976915744,
+        0.07377077423965078
+      ],
+      "p_value": 0.3430248250747756,
+      "block_bootstrap": {
+        "n": 224,
+        "mean": -0.06869561776475333,
+        "ci95": [
+          -0.22502370804119276,
+          0.0748566214880894
+        ],
+        "p_negative": 0.8345,
+        "p_positive": 0.1655,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "paired_usd_per_lot_mean_difference": -36.73176339285705,
+      "paired_usd_per_lot_bootstrap": {
+        "n": 224,
+        "mean": -36.73176339285705,
+        "ci95": [
+          -99.98587213169601,
+          21.628157550223488
+        ],
+        "p_negative": 0.887,
+        "p_positive": 0.113,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "by_cohort": {
+        "dev": {
+          "n": 112,
+          "mean": -0.0019603779556628714,
+          "t_ci95": [
+            -0.15418941040083375,
+            0.15026865448950802
+          ],
+          "p_value": 0.979687405045011,
+          "block_bootstrap": {
+            "n": 112,
+            "mean": -0.0019603779556628714,
+            "ci95": [
+              -0.16035375310958386,
+              0.1495262148640789
+            ],
+            "p_negative": 0.516,
+            "p_positive": 0.484,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "val": {
+          "n": 56,
+          "mean": 0.061686001060329454,
+          "t_ci95": [
+            -0.3103292616795469,
+            0.4337012638002058
+          ],
+          "p_value": 0.7409242150383519,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": 0.061686001060329454,
+            "ci95": [
+              -0.27570932276032567,
+              0.42238146200729326
+            ],
+            "p_negative": 0.3765,
+            "p_positive": 0.6235,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "oos": {
+          "n": 56,
+          "mean": -0.332547716208017,
+          "t_ci95": [
+            -0.6477948805529734,
+            -0.01730055186306062
+          ],
+          "p_value": 0.0390618361549241,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.332547716208017,
+            "ci95": [
+              -0.6041250974477771,
+              -0.10087908883024335
+            ],
+            "p_negative": 1.0,
+            "p_positive": 0.0,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        }
+      },
+      "holm_p_value": 1.0
+    },
+    "P_50_300": {
+      "n": 224,
+      "mean": -0.04861744688949637,
+      "t_ci95": [
+        -0.14919853894240898,
+        0.05196364516341625
+      ],
+      "p_value": 0.34185000405915106,
+      "block_bootstrap": {
+        "n": 224,
+        "mean": -0.04861744688949637,
+        "ci95": [
+          -0.1557431421903887,
+          0.03648302252054842
+        ],
+        "p_negative": 0.86,
+        "p_positive": 0.14,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "paired_usd_per_lot_mean_difference": -20.707581696428615,
+      "paired_usd_per_lot_bootstrap": {
+        "n": 224,
+        "mean": -20.707581696428615,
+        "ci95": [
+          -68.01372946428603,
+          16.647970351562186
+        ],
+        "p_negative": 0.8555,
+        "p_positive": 0.1445,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "by_cohort": {
+        "dev": {
+          "n": 112,
+          "mean": -0.017720766259415547,
+          "t_ci95": [
+            -0.07715008443697083,
+            0.04170855191813974
+          ],
+          "p_value": 0.5558101001761696,
+          "block_bootstrap": {
+            "n": 112,
+            "mean": -0.017720766259415547,
+            "ci95": [
+              -0.06792146369606723,
+              0.020873105362102563
+            ],
+            "p_negative": 0.7555,
+            "p_positive": 0.2445,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "val": {
+          "n": 56,
+          "mean": -0.008106378393118776,
+          "t_ci95": [
+            -0.3208472008677792,
+            0.3046344440815416
+          ],
+          "p_value": 0.9587601573760527,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.008106378393118776,
+            "ci95": [
+              -0.2869149575191489,
+              0.2451542928507643
+            ],
+            "p_negative": 0.5285,
+            "p_positive": 0.4715,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "oos": {
+          "n": 56,
+          "mean": -0.15092187664603562,
+          "t_ci95": [
+            -0.38812870266714133,
+            0.08628494937507009
+          ],
+          "p_value": 0.2076461362240383,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.15092187664603562,
+            "ci95": [
+              -0.3579298964594611,
+              0.03589731842902199
+            ],
+            "p_negative": 0.935,
+            "p_positive": 0.065,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        }
+      },
+      "holm_p_value": 1.0
+    },
+    "P_25_200_25_400": {
+      "n": 224,
+      "mean": -0.04670570002830432,
+      "t_ci95": [
+        -0.14230560024399325,
+        0.04889420018738462
+      ],
+      "p_value": 0.33670425594038295,
+      "block_bootstrap": {
+        "n": 224,
+        "mean": -0.04670570002830432,
+        "ci95": [
+          -0.14713726147299422,
+          0.0392993421791646
+        ],
+        "p_negative": 0.844,
+        "p_positive": 0.156,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "paired_usd_per_lot_mean_difference": -22.877537165178428,
+      "paired_usd_per_lot_bootstrap": {
+        "n": 224,
+        "mean": -22.877537165178428,
+        "ci95": [
+          -68.09034929408517,
+          16.488799182477962
+        ],
+        "p_negative": 0.874,
+        "p_positive": 0.126,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "by_cohort": {
+        "dev": {
+          "n": 112,
+          "mean": 0.014235440769782995,
+          "t_ci95": [
+            -0.06336457310548363,
+            0.09183545464504961
+          ],
+          "p_value": 0.7169144329358351,
+          "block_bootstrap": {
+            "n": 112,
+            "mean": 0.014235440769782995,
+            "ci95": [
+              -0.059466683030005275,
+              0.0847593375990929
+            ],
+            "p_negative": 0.337,
+            "p_positive": 0.663,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "val": {
+          "n": 56,
+          "mean": 0.0007095417002555797,
+          "t_ci95": [
+            -0.276067232185221,
+            0.2774863155857321
+          ],
+          "p_value": 0.9959194391091979,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": 0.0007095417002555797,
+            "ci95": [
+              -0.25055879972979456,
+              0.22719287825286164
+            ],
+            "p_negative": 0.492,
+            "p_positive": 0.508,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "oos": {
+          "n": 56,
+          "mean": -0.21600322335303887,
+          "t_ci95": [
+            -0.4374142444258201,
+            0.005407797719742369
+          ],
+          "p_value": 0.055660815626882895,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.21600322335303887,
+            "ci95": [
+              -0.4046190365537632,
+              -0.04790873413510574
+            ],
+            "p_negative": 1.0,
+            "p_positive": 0.0,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        }
+      },
+      "holm_p_value": 1.0
+    },
+    "BE_25_200": {
+      "n": 224,
+      "mean": -0.069356938206499,
+      "t_ci95": [
+        -0.23531156404954723,
+        0.0965976876365492
+      ],
+      "p_value": 0.4110514523330427,
+      "block_bootstrap": {
+        "n": 224,
+        "mean": -0.069356938206499,
+        "ci95": [
+          -0.24351255574665887,
+          0.05826808464562518
+        ],
+        "p_negative": 0.836,
+        "p_positive": 0.164,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "paired_usd_per_lot_mean_difference": -38.665200892856966,
+      "paired_usd_per_lot_bootstrap": {
+        "n": 224,
+        "mean": -38.665200892856966,
+        "ci95": [
+          -124.87219437499971,
+          20.06718773437553
+        ],
+        "p_negative": 0.8785,
+        "p_positive": 0.1215,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "by_cohort": {
+        "dev": {
+          "n": 112,
+          "mean": -0.0004969554678701606,
+          "t_ci95": [
+            -0.09294951302467518,
+            0.09195560208893484
+          ],
+          "p_value": 0.9915206824548716,
+          "block_bootstrap": {
+            "n": 112,
+            "mean": -0.0004969554678701606,
+            "ci95": [
+              -0.10235560510683123,
+              0.09651244499832719
+            ],
+            "p_negative": 0.5045,
+            "p_positive": 0.4955,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "val": {
+          "n": 56,
+          "mean": -0.11015998378624728,
+          "t_ci95": [
+            -0.7428474105062449,
+            0.5225274429337504
+          ],
+          "p_value": 0.7284719108187805,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.11015998378624728,
+            "ci95": [
+              -0.7178442735715221,
+              0.3254638977598217
+            ],
+            "p_negative": 0.6355,
+            "p_positive": 0.3645,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "oos": {
+          "n": 56,
+          "mean": -0.16627385810400844,
+          "t_ci95": [
+            -0.3238974402764866,
+            -0.00865027593153031
+          ],
+          "p_value": 0.0390618361549241,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.16627385810400844,
+            "ci95": [
+              -0.30206254872388844,
+              -0.0504395444151217
+            ],
+            "p_negative": 1.0,
+            "p_positive": 0.0,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        }
+      },
+      "holm_p_value": 1.0
+    },
+    "BE_50_200": {
+      "n": 224,
+      "mean": -0.09203503731416826,
+      "t_ci95": [
+        -0.28654455012018226,
+        0.10247447549184574
+      ],
+      "p_value": 0.35211437970281,
+      "block_bootstrap": {
+        "n": 224,
+        "mean": -0.09203503731416826,
+        "ci95": [
+          -0.30233162177421186,
+          0.08079686558203379
+        ],
+        "p_negative": 0.846,
+        "p_positive": 0.154,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "paired_usd_per_lot_mean_difference": -50.26464285714269,
+      "paired_usd_per_lot_bootstrap": {
+        "n": 224,
+        "mean": -50.26464285714269,
+        "ci95": [
+          -144.3598203124987,
+          25.155257154018372
+        ],
+        "p_negative": 0.9015,
+        "p_positive": 0.0985,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "by_cohort": {
+        "dev": {
+          "n": 112,
+          "mean": -0.0016382222823553322,
+          "t_ci95": [
+            -0.16270647572482838,
+            0.15943003116011772
+          ],
+          "p_value": 0.9839563250228736,
+          "block_bootstrap": {
+            "n": 112,
+            "mean": -0.0016382222823553322,
+            "ci95": [
+              -0.17511324283246765,
+              0.16315247065106464
+            ],
+            "p_negative": 0.5155,
+            "p_positive": 0.4845,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "val": {
+          "n": 56,
+          "mean": -0.0323159884839453,
+          "t_ci95": [
+            -0.6822401063057006,
+            0.61760812933781
+          ],
+          "p_value": 0.9209872701487393,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.0323159884839453,
+            "ci95": [
+              -0.6470043151051478,
+              0.48763477584764187
+            ],
+            "p_negative": 0.534,
+            "p_positive": 0.466,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "oos": {
+          "n": 56,
+          "mean": -0.332547716208017,
+          "t_ci95": [
+            -0.6477948805529734,
+            -0.01730055186306062
+          ],
+          "p_value": 0.0390618361549241,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.332547716208017,
+            "ci95": [
+              -0.6041250974477771,
+              -0.10087908883024335
+            ],
+            "p_negative": 1.0,
+            "p_positive": 0.0,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        }
+      },
+      "holm_p_value": 1.0
+    },
+    "BE_25_200_25_400": {
+      "n": 224,
+      "mean": -0.07121346413647148,
+      "t_ci95": [
+        -0.24366646767949743,
+        0.10123953940655447
+      ],
+      "p_value": 0.4166435561508476,
+      "block_bootstrap": {
+        "n": 224,
+        "mean": -0.07121346413647148,
+        "ci95": [
+          -0.2503672385218877,
+          0.06326848596715358
+        ],
+        "p_negative": 0.823,
+        "p_positive": 0.177,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "paired_usd_per_lot_mean_difference": -37.51542410714262,
+      "paired_usd_per_lot_bootstrap": {
+        "n": 224,
+        "mean": -37.51542410714262,
+        "ci95": [
+          -125.50192998883956,
+          24.927824687499918
+        ],
+        "p_negative": 0.8625,
+        "p_positive": 0.1375,
+        "n_boot": 2000,
+        "block": 10,
+        "seed": 4321,
+        "method": "circular moving-block bootstrap of chronological trades"
+      },
+      "by_cohort": {
+        "dev": {
+          "n": 112,
+          "mean": 0.01471867427974427,
+          "t_ci95": [
+            -0.07895788506766499,
+            0.10839523362715353
+          ],
+          "p_value": 0.7561198543892691,
+          "block_bootstrap": {
+            "n": 112,
+            "mean": 0.01471867427974427,
+            "ci95": [
+              -0.08515888342348386,
+              0.1063481109880291
+            ],
+            "p_negative": 0.366,
+            "p_positive": 0.634,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "val": {
+          "n": 56,
+          "mean": -0.0982879817523356,
+          "t_ci95": [
+            -0.7393000208623681,
+            0.542724057357697
+          ],
+          "p_value": 0.759786825994546,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.0982879817523356,
+            "ci95": [
+              -0.6961170623898317,
+              0.3400408580295237
+            ],
+            "p_negative": 0.616,
+            "p_positive": 0.384,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        },
+        "oos": {
+          "n": 56,
+          "mean": -0.21600322335303887,
+          "t_ci95": [
+            -0.4374142444258201,
+            0.005407797719742369
+          ],
+          "p_value": 0.055660815626882895,
+          "block_bootstrap": {
+            "n": 56,
+            "mean": -0.21600322335303887,
+            "ci95": [
+              -0.4046190365537632,
+              -0.04790873413510574
+            ],
+            "p_negative": 1.0,
+            "p_positive": 0.0,
+            "n_boot": 2000,
+            "block": 10,
+            "seed": 4321,
+            "method": "circular moving-block bootstrap of chronological trades"
+          }
+        }
+      },
+      "holm_p_value": 1.0
+    }
+  },
+  "multiple_testing": {
+    "method": "Holm across every non-EOD architecture versus EOD-only",
+    "n_comparisons": 10,
+    "oos_zero": "Bonferroni across the same non-EOD family for descriptive context"
+  },
+  "primary_comparison": {
+    "comparison": "all non-EOD architectures versus EOD-only",
+    "result": null,
+    "interpretation": "positive paired R favours the candidate; Holm-adjusted p is required for an improvement claim"
+  }
+}

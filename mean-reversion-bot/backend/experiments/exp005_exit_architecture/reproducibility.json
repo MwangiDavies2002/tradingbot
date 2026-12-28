@@ -1,0 +1,13 @@
+{
+  "primary_results_content_sha256": "9d232807731ae00eb9ee1b98491ef51c85a64e009388d5850185cc8703c0b23c",
+  "repeat_results_content_sha256": "9d232807731ae00eb9ee1b98491ef51c85a64e009388d5850185cc8703c0b23c",
+  "results_content_match": true,
+  "config_fingerprint_match": true,
+  "dataset_fingerprint_match": true,
+  "repeat_command": "PYTHONPATH=mean-reversion-bot/backend mean-reversion-bot/backend/.venv/Scripts/python.exe -u mean-reversion-bot/backend/scripts/run_exp005_exit_architecture.py --output-dir .scratch/exp005_repeat --no-charts",
+  "regression_tests": {
+    "command": "PYTHONPATH=mean-reversion-bot/backend mean-reversion-bot/backend/.venv/Scripts/python.exe -m pytest -q mean-reversion-bot/backend/tests/unit/test_lab_usd_accounting.py mean-reversion-bot/backend/tests/unit/test_exp005_exit_architecture.py",
+    "passed": 45
+  },
+  "ledger_reconciliation": "passed: identical entries, net USD/R, MFE thresholds, drawdowns, lot scaling and fixed-risk sizing"
+}

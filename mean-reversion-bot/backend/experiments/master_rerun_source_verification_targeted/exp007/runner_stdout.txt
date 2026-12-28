@@ -1,0 +1,25 @@
+loaded 699,522 bars and audited 224 frozen entries
+simulated B_EOD_only
+simulated TP_600pip
+simulated TP_700pip
+simulated P_25_200
+simulated P_25_300
+simulated P_50_200
+simulated P_50_300
+simulated P_25_200_25_400
+simulated BE_25_200
+simulated BE_50_200
+simulated BE_25_200_25_400
+Wrote Experiment 007 outputs to C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\experiments\master_rerun_source_verification_targeted\exp007
+B_EOD_only: net=$38,350.70/lot OOS=+1.008R verdict=False
+TP_600pip: net=$38,704.70/lot OOS=+1.092R verdict=False
+TP_700pip: net=$42,129.70/lot OOS=+1.051R verdict=False
+P_25_200: net=$34,236.74/lot OOS=+0.842R verdict=False
+P_25_300: net=$36,031.45/lot OOS=+0.933R verdict=False
+P_50_200: net=$30,122.79/lot OOS=+0.675R verdict=False
+P_50_300: net=$33,712.20/lot OOS=+0.857R verdict=False
+P_25_200_25_400: net=$33,226.13/lot OOS=+0.792R verdict=False
+BE_25_200: net=$29,689.70/lot OOS=+0.842R verdict=False
+BE_50_200: net=$27,091.42/lot OOS=+0.675R verdict=False
+BE_25_200_25_400: net=$29,947.25/lot OOS=+0.792R verdict=False
+Verdict: no_robust_improvement

@@ -1,0 +1,77 @@
+{
+  "passed": true,
+  "partial": true,
+  "results": [
+    {
+      "experiment": "004",
+      "passed": true,
+      "variants": [
+        {
+          "label": "exp004_b_control",
+          "passed": true,
+          "old_rows": 224,
+          "new_rows": 224,
+          "mismatches": []
+        },
+        {
+          "label": "exp004_b@er_neg",
+          "passed": true,
+          "old_rows": 122,
+          "new_rows": 122,
+          "mismatches": []
+        },
+        {
+          "label": "exp004_b@er_pos",
+          "passed": true,
+          "old_rows": 163,
+          "new_rows": 163,
+          "mismatches": []
+        }
+      ],
+      "regenerated_results": "C:\\Users\\win\\Desktop\\mean-reversion-bot_2\\mean-reversion-bot\\backend\\experiments\\master_rerun_source_verification_targeted\\exp004\\results.json",
+      "bootstrap": "disabled for trade-ledger replay; original statistical artifacts preserved separately"
+    },
+    {
+      "experiment": "005",
+      "passed": true,
+      "comparison": {
+        "label": "trades_all_variants",
+        "passed": true,
+        "old_rows": 2912,
+        "new_rows": 2912,
+        "mismatches": []
+      },
+      "regenerated_directory": "C:\\Users\\win\\Desktop\\mean-reversion-bot_2\\mean-reversion-bot\\backend\\experiments\\master_rerun_source_verification_targeted\\exp005"
+    },
+    {
+      "experiment": "006",
+      "passed": true,
+      "comparison": {
+        "label": "trades_all_variants",
+        "passed": true,
+        "old_rows": 2016,
+        "new_rows": 2016,
+        "mismatches": []
+      },
+      "regenerated_directory": "C:\\Users\\win\\Desktop\\mean-reversion-bot_2\\mean-reversion-bot\\backend\\experiments\\master_rerun_source_verification_targeted\\exp006"
+    },
+    {
+      "experiment": "007",
+      "passed": true,
+      "comparison": {
+        "label": "trades_all_variants",
+        "passed": true,
+        "old_rows": 2464,
+        "new_rows": 2464,
+        "mismatches": []
+      },
+      "regenerated_directory": "C:\\Users\\win\\Desktop\\mean-reversion-bot_2\\mean-reversion-bot\\backend\\experiments\\master_rerun_source_verification_targeted\\exp007"
+    }
+  ],
+  "exp003": {
+    "passed": null,
+    "status": "Full Experiment 003 grid not regenerated; immutable ledger and frozen entry-chain audits passed.",
+    "source_audit_passed": true
+  },
+  "scope": "Exp004 and Exp005-007 original engines replayed into separate directories. Exp003 full bootstrap/grid replay was not completed; master account inputs remain frozen original ledgers."
+}

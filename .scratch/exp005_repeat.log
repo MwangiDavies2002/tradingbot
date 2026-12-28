@@ -1,0 +1,33 @@
+loaded 699,522 bars
+prepared frame: 699,522 bars
+replayed 224 frozen entries
+simulated A_200pip_TP
+simulated B_EOD_only
+simulated C_1R_TP
+simulated C_2R_TP
+simulated C_3R_TP
+simulated D_trail_after1R_0.5R
+simulated D_trail_after1R_1R
+simulated D_trail_after2R_0.5R
+simulated D_trail_after2R_1R
+simulated E_30m
+simulated E_60m
+simulated E_120m
+simulated E_240m
+computed statistical validation; split audit passed
+added causal regimes
+computed summaries and USD/regime tables
+Wrote Experiment 005 outputs to C:\Users\win\Desktop\mean-reversion-bot_2\.scratch\exp005_repeat
+A_200pip_TP: n=224 net=$21,894.87/lot OOS=+0.343R
+B_EOD_only: n=224 net=$38,350.70/lot OOS=+1.008R
+C_1R_TP: n=224 net=$-3,795.16/lot OOS=-0.001R
+C_2R_TP: n=224 net=$3,244.11/lot OOS=+0.232R
+C_3R_TP: n=224 net=$7,802.91/lot OOS=+0.107R
+D_trail_after1R_0.5R: n=224 net=$24.85/lot OOS=+0.074R
+D_trail_after1R_1R: n=224 net=$-4,916.02/lot OOS=+0.102R
+D_trail_after2R_0.5R: n=224 net=$6,782.10/lot OOS=+0.254R
+D_trail_after2R_1R: n=224 net=$7,455.96/lot OOS=+0.291R
+E_30m: n=224 net=$2,836.69/lot OOS=+0.301R
+E_60m: n=224 net=$17,091.33/lot OOS=+0.575R
+E_120m: n=224 net=$21,559.29/lot OOS=+0.646R
+E_240m: n=224 net=$30,477.80/lot OOS=+1.121R

@@ -1,0 +1,22 @@
+loaded 699,522 bars
+prepared frame: 699,522 bars
+replayed 224 frozen entries
+simulated B_EOD_only
+simulated TP_200pip
+simulated TP_300pip
+simulated TP_400pip
+simulated TP_500pip
+simulated TP_600pip
+simulated TP_700pip
+simulated TP_800pip
+simulated TP_900pip
+Wrote Experiment 006 outputs to C:\Users\win\Desktop\mean-reversion-bot_2\mean-reversion-bot\backend\experiments\master_rerun_source_verification_targeted\exp006
+B_EOD_only: n=224 net=$38,350.70/lot OOS=+1.008R
+TP_200pip: n=224 net=$21,894.87/lot OOS=+0.343R
+TP_300pip: n=224 net=$29,073.70/lot OOS=+0.706R
+TP_400pip: n=224 net=$34,308.26/lot OOS=+0.809R
+TP_500pip: n=224 net=$38,021.70/lot OOS=+0.940R
+TP_600pip: n=224 net=$38,704.70/lot OOS=+1.092R
+TP_700pip: n=224 net=$42,129.70/lot OOS=+1.051R
+TP_800pip: n=224 net=$36,502.00/lot OOS=+1.008R
+TP_900pip: n=224 net=$37,502.00/lot OOS=+1.008R

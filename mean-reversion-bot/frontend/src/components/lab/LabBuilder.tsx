@@ -84,6 +84,7 @@ function VerdictChip({ verdict }: { verdict?: { outcome?: string } | null }) {
     interesting_statistical_signal: { cls: 'text-amber-300 bg-amber-900/30 border-amber-700', icon: <Info className="w-3.5 h-3.5" />, label: 'Interesting statistical signal' },
     no_meaningful_evidence: { cls: 'text-red-300 bg-red-900/30 border-red-700', icon: <XCircle className="w-3.5 h-3.5" />, label: 'No meaningful evidence' },
     insufficient_evidence: { cls: 'text-slate-300 bg-slate-800/60 border-slate-600', icon: <Info className="w-3.5 h-3.5" />, label: 'Insufficient evidence' },
+    no_robust_improvement: { cls: 'text-slate-300 bg-slate-800/60 border-slate-600', icon: <Info className="w-3.5 h-3.5" />, label: 'No robust improvement' },
   }
   const st = map[outcome] ?? map.insufficient_evidence
   return <span className={`${chipCls} ${st.cls}`}>{st.icon} {st.label}</span>

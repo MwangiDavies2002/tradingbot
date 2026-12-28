@@ -1,0 +1,5 @@
+experiment,variant,risk_mode,risk_percentage,broker_scenario,minimum_equity_for_all_signals_usd,basis
+004,exp004_b_control,percent,0.005,stored_snapshot,1939.95,max(volume_min × original stop risk per lot / risk percentage); margin and partial-leg constraints additional
+004,exp004_b_control,percent,0.01,stored_snapshot,969.97,max(volume_min × original stop risk per lot / risk percentage); margin and partial-leg constraints additional
+004,exp004_b_control,percent,0.02,stored_snapshot,484.99,max(volume_min × original stop risk per lot / risk percentage); margin and partial-leg constraints additional
+004,exp004_b_control,percent,0.05,stored_snapshot,193.99,max(volume_min × original stop risk per lot / risk percentage); margin and partial-leg constraints additional

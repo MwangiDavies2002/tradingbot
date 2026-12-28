@@ -25,6 +25,7 @@ import { Beaker, Play, RefreshCw, FileText, XCircle, CheckCircle2, Loader2, Info
 import { api } from '../api/client'
 import MiniMarkdown from '../components/MiniMarkdown'
 import LabBuilder from '../components/lab/LabBuilder'
+import MasterRerunPanel from '../components/lab/MasterRerunPanel'
 
 interface ComparisonRow {
   experiment: string
@@ -643,6 +644,7 @@ export default function Experiments() {
       : 'border-transparent text-slate-400 hover:text-slate-200'}`
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
+      <MasterRerunPanel />
       <div className="flex items-center gap-2 border-b border-slate-700">
         <button className={tabCls(mode === 'legacy')} onClick={() => setMode('legacy')}>
           Frozen legacy studies (ORB · TSM · Intraday)

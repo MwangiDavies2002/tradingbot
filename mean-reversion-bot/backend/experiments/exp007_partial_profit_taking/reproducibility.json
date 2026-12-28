@@ -1,0 +1,14 @@
+{
+  "deterministic": true,
+  "primary_results_content_sha256": "e4df26152005761e95e1fd6e43d9693f474cd2893b6273adb65fd1bdf14fba19",
+  "repeat_results_content_sha256": "e4df26152005761e95e1fd6e43d9693f474cd2893b6273adb65fd1bdf14fba19",
+  "results_content_match": true,
+  "config_match": true,
+  "report_match": true,
+  "compared_files_excluding_manifest": 43,
+  "byte_differences": [
+    "results.json"
+  ],
+  "difference_explanation": "results.json differs only in meta.created_at; canonical content excluding that timestamp matches",
+  "repeat_output": ".scratch/exp007_repeat"
+}

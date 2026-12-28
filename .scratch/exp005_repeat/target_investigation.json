@@ -1,0 +1,66 @@
+{
+  "n_eligible_trades": 224,
+  "thresholds": {
+    "50": {
+      "trades_reached": 167,
+      "pct_of_all_trades": 74.55357142857143,
+      "median_minutes_to_reach": 18.0,
+      "mean_minutes_to_reach": 45.724550898203596
+    },
+    "100": {
+      "trades_reached": 124,
+      "pct_of_all_trades": 55.357142857142854,
+      "median_minutes_to_reach": 47.0,
+      "mean_minutes_to_reach": 71.9758064516129
+    },
+    "150": {
+      "trades_reached": 102,
+      "pct_of_all_trades": 45.535714285714285,
+      "median_minutes_to_reach": 70.0,
+      "mean_minutes_to_reach": 96.81372549019608
+    },
+    "200": {
+      "trades_reached": 81,
+      "pct_of_all_trades": 36.160714285714285,
+      "median_minutes_to_reach": 90.0,
+      "mean_minutes_to_reach": 109.25925925925925
+    },
+    "250": {
+      "trades_reached": 66,
+      "pct_of_all_trades": 29.464285714285715,
+      "median_minutes_to_reach": 109.0,
+      "mean_minutes_to_reach": 132.84848484848484
+    },
+    "300": {
+      "trades_reached": 53,
+      "pct_of_all_trades": 23.660714285714285,
+      "median_minutes_to_reach": 121.0,
+      "mean_minutes_to_reach": 145.8490566037736
+    }
+  },
+  "reached_200pips": 81,
+  "reached_200pips_pct": 36.160714285714285,
+  "tp200_before_sl_conservative": 41,
+  "tp200_before_sl_pct_of_reached_200": 50.617283950617285,
+  "stopped_before_200": 166,
+  "stopped_before_200_pct_of_all": 74.10714285714286,
+  "tp_sl_same_m1_ambiguity": 0,
+  "tp_sl_same_m1_ambiguity_pct_of_reached_200": 0.0,
+  "median_minutes_to_200": 90.0,
+  "mean_minutes_to_200": 109.25925925925925,
+  "reached_200_then_reversed": 78,
+  "reached_200_then_reversed_pct_of_reached_200": 96.29629629629629,
+  "reached_200_then_reversed_50pips": 79,
+  "reached_200_then_reversed_50pips_pct_of_reached_200": 97.53086419753086,
+  "median_mfe_pips": 118.39999999999691,
+  "median_mae_pips": 108.4699999999998,
+  "median_profit_given_back_before_eod_pips": 124.85000000000127,
+  "mean_profit_given_back_before_eod_pips": 182.0076339285715,
+  "definitions": {
+    "path": "Hypothetical entry-bar through EOD M1 path, regardless of the exit being tested",
+    "reversal": "After the first 200-pip touch, a subsequent M1 close gives back the 200-pip favourable level",
+    "reversal_50pips": "After the first 200-pip touch, a subsequent close is at least 50 pips below the running peak close",
+    "ambiguous": "The initial stop and 200-pip target are first touched in the same M1 candle; stop-first is used conservatively",
+    "holding_time": "Difference between M1 bar-open timestamps; intrabar fill time is unknown"
+  }
+}
