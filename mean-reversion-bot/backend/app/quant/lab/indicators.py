@@ -415,6 +415,24 @@ def minute_of_day(df):
     return df["mod"].astype(float)
 
 
+def utc_minute_of_day(df):
+    """Minutes since UTC midnight — matches the USD accounting session tags
+    (asian 0–420, london 420–780, new_york 780–1260, late 1260–1440 UTC)."""
+    ts = pd.to_datetime(df["ts"], utc=True)
+    return (ts.dt.hour * 60 + ts.dt.minute).astype(float)
+
+
+def atr_rank(df, n=60, rank_window=43200):
+    """Causal percentile rank (0..1) of ATR(n) within the trailing
+    `rank_window` bars inclusive of the current bar. NaN until both windows
+    are full. Used to exclude extreme-volatility entry bars."""
+    a = atr(df, n)
+    w = int(rank_window)
+    return a.rolling(w, min_periods=w).apply(
+        lambda x: (np.searchsorted(np.sort(x[:-1]), x[-1]) + 1) / len(x),
+        raw=True)
+
+
 def day_of_week(df):
     dow = pd.to_datetime(pd.Series(df["date"], index=df.index)).dt.dayofweek
     return dow.astype(float)
@@ -601,6 +619,7 @@ SERIES: dict[str, callable] = {
     "previous_day_high": previous_day_high, "previous_day_low": previous_day_low,
     "swing_high": swing_high, "swing_low": swing_low,
     "minute_of_day": minute_of_day, "day_of_week": day_of_week,
+    "utc_minute_of_day": utc_minute_of_day, "atr_rank": atr_rank,
     "nw_envelope_mid": nw_envelope_mid, "nw_envelope_upper": nw_envelope_upper,
     "nw_envelope_lower": nw_envelope_lower,
     "trendline_upper_line": trendline_upper_line,
@@ -655,6 +674,9 @@ PARAM_SPECS: dict[str, dict] = {
     "swing_low": {"lookback": {"type": "int", "default": 5, "min": 1},
                   "confirm": {"type": "int", "default": 1, "min": 1}},
     "minute_of_day": {}, "day_of_week": {},
+    "utc_minute_of_day": {},
+    "atr_rank": {"n": {"type": "int", "default": 60, "min": 2},
+                 "rank_window": {"type": "int", "default": 43200, "min": 10}},
     "nw_envelope_mid": {"lookback": {"type": "int", "default": 200, "min": 5},
                         "relative_weight": {"type": "float", "default": 8.0, "min": 0.5}},
     "nw_envelope_upper": {"lookback": {"type": "int", "default": 200, "min": 5},
@@ -708,6 +730,8 @@ DOCS: dict[str, str] = {
     "swing_high": "Fractal swing high, level becomes readable `confirm` bars after the swing completes (lookahead-safe).",
     "swing_low": "Fractal swing low, lookahead-safe like swing_high.",
     "minute_of_day": "Minute-of-day of the bar in the session timezone (for time filters).",
+    "utc_minute_of_day": "Minute-of-day of the bar in UTC — matches the USD accounting session tags (asian 00–07, london 07–13, new_york 13–21, late 21–24 UTC).",
+    "atr_rank": "Causal percentile rank (0..1) of ATR(n) over the trailing rank_window bars inclusive of the current bar. High values = extreme-volatility entry bars.",
     "day_of_week": "Day of week (Mon=0) of the session date (for calendar filters).",
     "nw_envelope_mid": "Nadaraya-Watson kernel regression estimate of close (rational-quadratic kernel, causal trailing window — non-repainting).",
     "nw_envelope_upper": "Upper NW envelope band: estimate + mult × kernel-weighted MAE of positive errors over the trailing window.",

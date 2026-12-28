@@ -228,7 +228,9 @@ LUXALGO_SCHEMA = [
          {"value": "confluence",
           "label": "Confluence: trendline break aligned with the NW envelope side (close beyond the mid estimate)"},
          {"value": "exp002_nw_reversion",
-          "label": "Experiment 002 — NW envelope reversion with a fixed pip target: SHORT upper-band + LONG control, entry confirmations A/B/C"}]},
+          "label": "Experiment 002 — NW envelope reversion with a fixed pip target: SHORT upper-band + LONG control, entry confirmations A/B/C"},
+         {"value": "exp003_short_ab",
+          "label": "Experiment 003 — Short A/B optimisation: baselines + independent session/volatility/frequency/stop filters + pre-registered improved combos (SHORT only)"}]},
     {"name": "trendline_pivot_windows", "group": "Signal", "type": "float_list",
      "label": "Trendline pivot windows (bars each side)",
      "default": [20, 50],
@@ -614,6 +616,48 @@ def _ind(series: str, **params) -> dict:
     return {"series": series, "params": params}
 
 
+def _nw_confirmation_cond(conf: str, direction: str, m_idx: int) -> dict:
+    """NW-envelope reversion entry conditions (Exp002/003). All operand
+    series are causal; shift-1 operands were fully formed before the signal
+    bar — no look-ahead."""
+    up = f"nw_envelope_upper_{m_idx}"
+    lo = f"nw_envelope_lower_{m_idx}"
+    # A — immediate: close beyond the band (breach state at bar close)
+    if conf == "immediate":
+        if direction == "short":
+            return {"op": "gt", "left": {"series": "close"}, "right": {"series": up}}
+        return {"op": "lt", "left": {"series": "close"}, "right": {"series": lo}}
+    # B — the breach bar COMPLETED and price closed back inside
+    if conf == "close_back_inside":
+        if direction == "short":
+            return {"op": "and", "children": [
+                {"op": "gt", "left": {"series": "close", "shift": 1},
+                 "right": {"series": up, "shift": 1}},
+                {"op": "lt", "left": {"series": "close"}, "right": {"series": up}},
+            ]}
+        return {"op": "and", "children": [
+            {"op": "lt", "left": {"series": "close", "shift": 1},
+             "right": {"series": lo, "shift": 1}},
+            {"op": "gt", "left": {"series": "close"}, "right": {"series": lo}},
+        ]}
+    # C — M1 micro-structure shift after the breach: the close breaks
+    # the prior window's low (short) / high (long). The window level
+    # is SHIFTED one bar: it was fully formed before the signal bar.
+    if direction == "short":
+        return {"op": "and", "children": [
+            {"op": "gt", "left": {"series": "close", "shift": 1},
+             "right": {"series": up, "shift": 1}},
+            {"op": "lt", "left": {"series": "close"},
+             "right": {"series": "window_low", "shift": 1}},
+        ]}
+    return {"op": "and", "children": [
+        {"op": "lt", "left": {"series": "close", "shift": 1},
+         "right": {"series": lo, "shift": 1}},
+        {"op": "gt", "left": {"series": "close"},
+         "right": {"series": "window_high", "shift": 1}},
+    ]}
+
+
 def drive_reversal_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict]:
     """Expand the drive-reversal config into the prespecified variant grid:
     (variant × multiplier) rows. Returns (variants, series_usage).
@@ -748,7 +792,7 @@ def luxalgo_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict
     modes = list(config.get("modes") or
                  ["trendline_break", "nw_envelope_reversion", "confluence"])
     KNOWN_MODES = ("trendline_break", "nw_envelope_reversion", "confluence",
-                   "exp002_nw_reversion")
+                   "exp002_nw_reversion", "exp003_short_ab")
     unknown = [m for m in modes if m not in KNOWN_MODES]
     if unknown:
         raise ValueError(f"unknown luxalgo_breaks mode(s) {unknown} — "
@@ -758,11 +802,12 @@ def luxalgo_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict
     # the engine computes one params-set per series name, so each instance of
     # the same indicator (two pivot windows, two envelope multipliers) gets a
     # numbered alias registered in indicators.SERIES
-    for idx, w in enumerate(windows, start=1):
-        usage[f"trendline_upper_break_{idx}"] = {"pivot_window": w}
-        usage[f"trendline_lower_break_{idx}"] = {"pivot_window": w}
-        usage[f"trendline_upper_line_{idx}"] = {"pivot_window": w}
-        usage[f"trendline_lower_line_{idx}"] = {"pivot_window": w}
+    if any(m in ("trendline_break", "confluence") for m in modes):
+        for idx, w in enumerate(windows, start=1):
+            usage[f"trendline_upper_break_{idx}"] = {"pivot_window": w}
+            usage[f"trendline_lower_break_{idx}"] = {"pivot_window": w}
+            usage[f"trendline_upper_line_{idx}"] = {"pivot_window": w}
+            usage[f"trendline_lower_line_{idx}"] = {"pivot_window": w}
     for idx, m in enumerate(mults, start=1):
         usage[f"nw_envelope_lower_{idx}"] = {"lookback": nw_lookback,
                                              "relative_weight": nw_alpha,
@@ -862,44 +907,7 @@ def luxalgo_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict
             raise ValueError(f"unknown exp002 confirmation(s) {unknown_c} — allowed: {list(KNOWN_CONF)}")
 
         def _conf_cond(conf: str, direction: str) -> dict:
-            # A — immediate: close beyond the band (breach state at bar close)
-            if conf == "immediate":
-                if direction == "short":
-                    return {"op": "gt", "left": {"series": "close"},
-                            "right": {"series": f"nw_envelope_upper_{m_idx}"}}
-                return {"op": "lt", "left": {"series": "close"},
-                        "right": {"series": f"nw_envelope_lower_{m_idx}"}}
-            # B — the breach bar COMPLETED and price closed back inside
-            if conf == "close_back_inside":
-                if direction == "short":
-                    return {"op": "and", "children": [
-                        {"op": "gt", "left": {"series": "close", "shift": 1},
-                         "right": {"series": f"nw_envelope_upper_{m_idx}", "shift": 1}},
-                        {"op": "lt", "left": {"series": "close"},
-                         "right": {"series": f"nw_envelope_upper_{m_idx}"}},
-                    ]}
-                return {"op": "and", "children": [
-                    {"op": "lt", "left": {"series": "close", "shift": 1},
-                     "right": {"series": f"nw_envelope_lower_{m_idx}", "shift": 1}},
-                    {"op": "gt", "left": {"series": "close"},
-                     "right": {"series": f"nw_envelope_lower_{m_idx}"}},
-                ]}
-            # C — M1 micro-structure shift after the breach: the close breaks
-            # the prior window's low (short) / high (long). The window level
-            # is SHIFTED one bar: it was fully formed before the signal bar.
-            if direction == "short":
-                return {"op": "and", "children": [
-                    {"op": "gt", "left": {"series": "close", "shift": 1},
-                     "right": {"series": f"nw_envelope_upper_{m_idx}", "shift": 1}},
-                    {"op": "lt", "left": {"series": "close"},
-                     "right": {"series": "window_low", "shift": 1}},
-                ]}
-            return {"op": "and", "children": [
-                {"op": "lt", "left": {"series": "close", "shift": 1},
-                 "right": {"series": f"nw_envelope_lower_{m_idx}", "shift": 1}},
-                {"op": "gt", "left": {"series": "close"},
-                 "right": {"series": "window_high", "shift": 1}},
-            ]}
+            return _nw_confirmation_cond(conf, direction, m_idx)
 
         conf_labels = {"immediate": "A immediate (close beyond band)",
                        "close_back_inside": "B close back inside",
@@ -914,6 +922,98 @@ def luxalgo_variants(config: dict, timeframe_sec: int) -> tuple[list[dict], dict
                     "confirmation": conf, "direction": direction,
                     "entry_cond": _conf_cond(conf, direction),
                 })
+
+    if "exp003_short_ab" in modes:
+        # Experiment 003: Short A / Short B optimisation on the extended
+        # dataset. SHORT side only. Baselines are the Exp002 A/B definitions;
+        # each filter is tested independently, plus the pre-registered
+        # "improved" combos declared BEFORE this run (from the Exp002 regime
+        # table: New York session strongest, London weakest, extreme
+        # volatility unfavourable, over-trading penalised).
+        m = mults[0]
+        m_idx = 1
+        usage.setdefault(f"nw_envelope_upper_{m_idx}",
+                         {"lookback": nw_lookback, "relative_weight": nw_alpha, "mult": m})
+        usage.setdefault(f"nw_envelope_lower_{m_idx}",
+                         {"lookback": nw_lookback, "relative_weight": nw_alpha, "mult": m})
+        struct_w = int(config.get("exp002_structure_window", 5))
+        usage.setdefault("window_low", {"window": struct_w})
+        usage.setdefault("window_high", {"window": struct_w})
+        # causal filter series (UTC session tags match usd_accounting)
+        atr_n = int((config.get("stop") or {}).get("atr_n", 60))
+        usage["utc_minute_of_day"] = {}
+        usage["atr_rank"] = {"n": atr_n,
+                             "rank_window": int(config.get("exp003_atr_rank_window", 43200))}
+        vol_cap = float(config.get("exp003_atr_rank_max", 0.75))
+
+        def _utc_between(lo: int, hi: int) -> dict:
+            return {"op": "and", "children": [
+                {"op": "gte", "left": {"series": "utc_minute_of_day"}, "right": {"const": lo}},
+                {"op": "lt", "left": {"series": "utc_minute_of_day"}, "right": {"const": hi}},
+            ]}
+
+        NY = _utc_between(13 * 60, 21 * 60)
+        LONDON = _utc_between(7 * 60, 13 * 60)
+        VOL_OK = {"op": "lt", "left": {"series": "atr_rank"}, "right": {"const": vol_cap}}
+        improved_over = {
+            "max_trades_per_day": 1,
+            "session": "new_york_utc_only",
+            "atr_rank_max": vol_cap,
+        }
+
+        def _filtered(base: dict, *extra: dict) -> dict:
+            kids = [base] + [e for e in extra if e is not None]
+            return kids[0] if len(kids) == 1 else {"op": "and", "children": kids}
+
+        filters = [
+            ("ny", "NY session only (13:00–21:00 UTC)", None, None),
+            ("nolondon", "London session excluded", None, None),
+            ("volmid", f"ATR rank < {vol_cap:g} (exclude extreme vol)", None, None),
+            ("1pd", "max 1 trade/day", {"max_trades_per_day": 1}, None),
+            ("stop150", "stop 1.5×ATR", {"stop": {"mode": "atr", "atr_n": atr_n,
+                                                  "atr_mult": 1.5, "buffer_atr": 0.25,
+                                                  "buffer_mode": "atr"}}, None),
+            ("stop300", "stop 3.0×ATR", {"stop": {"mode": "atr", "atr_n": atr_n,
+                                                  "atr_mult": 3.0, "buffer_atr": 0.25,
+                                                  "buffer_mode": "atr"}}, None),
+        ]
+        tp = config.get("profit_target_pips")
+        for conf, letter in (("immediate", "A"), ("close_back_inside", "B")):
+            base = _nw_confirmation_cond(conf, "short", m_idx)
+            rows.append({
+                "key": f"exp003_short_{letter.lower()}",
+                "label": f"Exp003 Short {letter} BASELINE — {conf}, bands ×{m:g}, "
+                         f"fixed {tp} pip target",
+                "variant": "exp003_short_ab", "multiplier": m,
+                "confirmation": conf, "direction": "short",
+                "entry_cond": base,
+            })
+            for fkey, flabel, sim_over, _ in filters:
+                extra_cond = None
+                if fkey == "ny":
+                    extra_cond = NY
+                elif fkey == "nolondon":
+                    extra_cond = {"op": "not", "child": LONDON}
+                elif fkey == "volmid":
+                    extra_cond = VOL_OK
+                rows.append({
+                    "key": f"exp003_short_{letter.lower()}@{fkey}",
+                    "label": f"Exp003 Short {letter} @{fkey} — {flabel}",
+                    "variant": "exp003_short_ab", "multiplier": m,
+                    "confirmation": conf, "direction": "short",
+                    "entry_cond": _filtered(base, extra_cond),
+                    **({"sim_overrides": sim_over} if sim_over else {}),
+                })
+            # pre-registered improved combo: NY session + vol cap + 1 trade/day
+            rows.append({
+                "key": f"exp003_short_{letter.lower()}@improved",
+                "label": f"Exp003 Short {letter} IMPROVED (pre-registered: "
+                         f"NY-only + ATR rank < {vol_cap:g} + 1 trade/day)",
+                "variant": "exp003_short_ab", "multiplier": m,
+                "confirmation": conf, "direction": "short",
+                "entry_cond": _filtered(base, NY, VOL_OK),
+                "sim_overrides": dict(improved_over),
+            })
     return rows, usage
 
 

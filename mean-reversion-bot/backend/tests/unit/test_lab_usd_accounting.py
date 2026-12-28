@@ -279,6 +279,41 @@ def test_cumulative_equity_and_drawdown():
     assert pts[2]["equity_R"] == pytest.approx(-0.7)
 
 
+def test_max_drawdown_pct_matches_account_equity_path():
+    # Regression: dd% used to be computed from raw per-1.0-lot trade values
+    # against a capital base of initial_capital * lots, producing values that
+    # changed nonsensically across lot scenarios. It must now equal
+    # max_drawdown_usd / peak account equity on the walk
+    # equity = initial_capital + cumsum(net_usd_per_lot * lots).
+    ledger = [
+        {"net_usd_per_lot": 100.0, "gross_R": 1.0,
+         "entry_ts": "2025-01-06 10:01:00+00:00", "side": "long"},
+        {"net_usd_per_lot": -600.0, "gross_R": -6.0,
+         "entry_ts": "2025-01-07 10:01:00+00:00", "side": "long"},
+        {"net_usd_per_lot": 200.0, "gross_R": 2.0,
+         "entry_ts": "2025-01-08 10:01:00+00:00", "side": "long"},
+    ]
+    p01 = USD.usd_performance(ledger, 0.10)
+    p1 = USD.usd_performance(ledger, 1.0)
+    # maxDD USD scales linearly with lots
+    assert p01["max_drawdown_usd"] == pytest.approx(0.10 * 600.0)
+    assert p1["max_drawdown_usd"] == pytest.approx(600.0)
+    # dd% = maxDD / peak equity on the fixed-$10k account walk
+    assert p1["max_drawdown_pct"] == pytest.approx(600.0 / 10_100.0)
+    assert p01["max_drawdown_pct"] == pytest.approx(60.0 / 10_010.0)
+    # peak / final equity fields
+    assert p1["peak_equity_usd"] == pytest.approx(10_100.0)
+    assert p1["final_equity_usd"] == pytest.approx(10_000.0 - 300.0)
+    assert p01["peak_equity_usd"] == pytest.approx(10_010.0)
+    # with a fixed capital base, larger lots give a proportionally deeper
+    # dd% (this is the intended semantics, not an inconsistency)
+    assert p1["max_drawdown_pct"] > p01["max_drawdown_pct"]
+    # internal consistency for every scenario
+    for p in (p01, p1):
+        assert p["max_drawdown_pct"] == pytest.approx(
+            p["max_drawdown_usd"] / p["peak_equity_usd"])
+
+
 def test_monthly_and_session_split():
     ledger = [
         {"net_usd_per_lot": 100.0, "entry_ts": "2025-01-06 03:00:00+00:00",
@@ -363,3 +398,94 @@ def test_verdict_picks_maximum_oos_expectancy():
     ]
     verdict = compute_verdict(rows, 2)
     assert verdict["best"] == "second"
+
+
+# ── Experiment 003: grid, filters, overrides, causality ──────────────────────
+
+EXP003_CFG = dict(LUXALGO_DEFAULT, modes=["exp003_short_ab"],
+                  nw_envelope_multipliers=[2.0], profit_target_pips=1000,
+                  pip_size=0.10)
+
+
+def test_exp003_grid_expands_sixteen_short_variants():
+    rows, usage = luxalgo_variants(EXP003_CFG, 60)
+    keys = {r["key"] for r in rows}
+    expected = {"exp003_short_a", "exp003_short_b"}
+    for letter in ("a", "b"):
+        expected |= {f"exp003_short_{letter}@{f}" for f in
+                     ("ny", "nolondon", "volmid", "1pd", "stop150", "stop300",
+                      "improved")}
+    assert keys == expected
+    for r in rows:
+        assert r["direction"] == "short"
+        errs = C.validate(r["entry_cond"], set(usage) | {"close", "open", "high", "low"})
+        assert errs == [], (r["key"], errs)
+    # trendline series must not be computed for exp003-only runs (runtime)
+    assert not any(k.startswith("trendline") for k in usage)
+    assert "utc_minute_of_day" in usage and "atr_rank" in usage
+
+
+def test_exp003_improved_combo_carries_sim_overrides():
+    rows, _ = luxalgo_variants(EXP003_CFG, 60)
+    imp = {r["key"]: r for r in rows}["exp003_short_b@improved"]
+    ov = imp["sim_overrides"]
+    assert ov["max_trades_per_day"] == 1
+    # stop dict must be a per-variant copy, never the shared config object
+    stop = {r["key"]: r for r in rows}["exp003_short_b@stop150"]["sim_overrides"]["stop"]
+    assert stop["atr_mult"] == 1.5
+    assert EXP003_CFG["stop"]["atr_mult"] == 2.0  # config untouched
+
+
+def test_exp003_sim_overrides_change_simulation():
+    # 1/day variant must produce <= baseline trades on identical signals;
+    # stop150 must produce a different stop distance than the 2.0 baseline.
+    rows, usage = luxalgo_variants(EXP003_CFG, 60)
+    by_key = {r["key"]: r for r in rows}
+    base = by_key["exp003_short_a"]
+    one_pd = by_key["exp003_short_a@1pd"]
+    stop15 = by_key["exp003_short_a@stop150"]
+
+    rows_n = 260
+    # gentle downtrend then range so shorts trigger and ATR is defined
+    import math
+    px = [2000.0 + 30 * math.sin(i / 17.0) - i * 0.02 for i in range(rows_n)]
+    recs = [(i * 60, px[i], px[i] + 0.4, px[i] - 0.4, px[i], 10)
+            for i in range(rows_n)]
+    from app.quant.lab.simulation import prepare_frame, compute_series
+    df, _ = prepare_frame(recs)
+    computed, _ = compute_series(usage, df)
+
+    def run(row):
+        cfg = dict(EXP003_CFG)
+        cfg["direction"] = "short"
+        for k, v in (row.get("sim_overrides") or {}).items():
+            cfg[k] = v
+        return simulate_variant(df, computed, row["entry_cond"], cfg)
+
+    r_base, r_one, r_stop = run(base), run(one_pd), run(stop15)
+    assert len(r_one["trades"]) <= len(r_base["trades"])
+    if r_base["trades"] and r_stop["trades"]:
+        sd15 = r_stop["trades"][0]["stop_dist"]
+        sd_base = r_base["trades"][0]["stop_dist"]
+        assert sd15 == pytest.approx(sd_base * 0.75, rel=0.01)  # 1.5 vs 2.0
+
+
+def test_atr_rank_and_utc_minute_causal():
+    import math
+    rows_n = 300
+    px = [2000.0 + 10 * math.sin(i / 9.0) for i in range(rows_n)]
+    recs = [(i * 60, px[i], px[i] + 0.5, px[i] - 0.5, px[i], 10) for i in range(rows_n)]
+    from app.quant.lab.simulation import prepare_frame, compute_series
+    df, _ = prepare_frame(recs)
+    computed, _ = compute_series({"atr_rank": {"n": 10, "rank_window": 50},
+                                  "utc_minute_of_day": {}}, df)
+    full_rank = computed["atr_rank"]
+    # truncating the future must not change past values (no look-ahead)
+    df_trunc = df.iloc[:200].reset_index(drop=True)
+    trunc_computed, _ = compute_series({"atr_rank": {"n": 10, "rank_window": 50}}, df_trunc)
+    trunc_rank = trunc_computed["atr_rank"]
+    assert full_rank.iloc[:200].equals(trunc_rank)
+    # utc minute matches the timestamps
+    import pandas as pd
+    want = pd.to_datetime(df["ts"], utc=True).dt.hour * 60 + pd.to_datetime(df["ts"], utc=True).dt.minute
+    assert computed["utc_minute_of_day"].equals(want.astype(float))

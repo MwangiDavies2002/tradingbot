@@ -522,6 +522,11 @@ def execute_experiment(config: dict, records: list, timeframe_sec: int,
         # a family configured "both" expands to one long and one short row,
         # and each must be simulated in its own direction.
         sim_params["direction"] = row.get("direction") or config.get("direction", "long")
+        # per-variant simulation overrides (session windows, frequency, stop
+        # params — Exp003 filter grid). Deep-copied: variants must never share
+        # mutable dicts with each other or with `config`.
+        for k, v in (row.get("sim_overrides") or {}).items():
+            sim_params[k] = json.loads(json.dumps(v)) if isinstance(v, dict) else v
         res = SIM.simulate_variant(df, computed, row["entry_cond"], sim_params)
         summary = SIM.summarize_trades(res["events"], res["trades"], sim_params,
                                        bootstrap=do_boot, seed=seed)
@@ -1065,6 +1070,8 @@ def _usd_report_sections(results: dict) -> list[str]:
 
     # SECTION B
     out += ["", "## SECTION B: Financial performance in USD (per 1.0 lot, snapshot costs)", "",
+            "MaxDD % = peak-to-trough drawdown of a fixed $10,000 starting account trading 1.0 lot "
+            "(equity = 10,000 + cumulative net USD).", "",
             "| Variant | Trades | Net USD | Expectancy USD | Gross profit | Gross loss | MaxDD USD | MaxDD % | Long net | Short net |",
             "|---|---|---|---|---|---|---|---|---|---|"]
     for v in variants:
@@ -1075,13 +1082,16 @@ def _usd_report_sections(results: dict) -> list[str]:
             f"| {v['label']} | {s.get('n_trades', 0)} | {_fmt(s.get('net_profit_usd'), 2)} | "
             f"{_fmt(s.get('expectancy_usd'), 2)} | {_fmt(s.get('gross_profit_usd'), 2)} | "
             f"{_fmt(s.get('gross_loss_usd'), 2)} | {_fmt(s.get('max_drawdown_usd'), 2)} | "
-            f"{_fmt(s.get('max_drawdown_pct'), 4)} | {_fmt(long_net, 2)} | {_fmt(short_net, 2)} |")
+            f"{_fmt_pct(s.get('max_drawdown_pct'))} | {_fmt(long_net, 2)} | {_fmt(short_net, 2)} |")
     est = variants[0]["usd_accounting"].get("assumptions", {})
     if est.get("is_estimate"):
         out += ["", f"**USD results are ESTIMATES**: " + "; ".join(est.get("estimate_reasons", []))]
 
     # SECTION C
     out += ["", "## SECTION C: USD performance by position size (reporting scenarios only)", "",
+            "Each scenario is a fixed $10,000 starting account trading the stated lot size; "
+            "MaxDD % is measured against that account's peak equity, so it grows with lot size "
+            "by design. Starting capital: $10,000.", "",
             "| Variant | Lots | Net USD | Expectancy USD/trade | MaxDD USD | MaxDD % |",
             "|---|---|---|---|---|---|"]
     for v in variants:
@@ -1090,7 +1100,7 @@ def _usd_report_sections(results: dict) -> list[str]:
             out.append(
                 f"| {v['key']} | {lots_key} | {_fmt(s.get('net_profit_usd'), 2)} | "
                 f"{_fmt(s.get('expectancy_usd'), 2)} | {_fmt(s.get('max_drawdown_usd'), 2)} | "
-                f"{_fmt(s.get('max_drawdown_pct'), 4)} |")
+                f"{_fmt_pct(s.get('max_drawdown_pct'))} |")
 
     # SECTION D (headline variant)
     ua = headline["usd_accounting"]
@@ -1160,5 +1170,15 @@ def _fmt(x, digits: int = 3) -> str:
         return "—"
     try:
         return f"{float(x):.{digits}f}"
+    except Exception:
+        return str(x)
+
+
+def _fmt_pct(x) -> str:
+    """Format a drawdown fraction as a percentage, e.g. 0.0388 -> '3.88%'."""
+    if x is None:
+        return "—"
+    try:
+        return f"{float(x) * 100:.2f}%"
     except Exception:
         return str(x)

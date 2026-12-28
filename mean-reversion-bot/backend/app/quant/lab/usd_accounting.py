@@ -226,27 +226,16 @@ def _consecutive(ledger: list, key: str) -> tuple[int, int]:
     return mw, ml
 
 
-def _max_dd_pct(ledger: list, initial_capital: float) -> float | None:
-    eq = initial_capital
-    peak = initial_capital
-    dd_pct = 0.0
-    for r in sorted(ledger, key=lambda r: r["entry_ts"]):
-        v = r.get("net_usd_per_lot")
-        if v is None:
-            continue
-        eq += v
-        peak = max(peak, eq)
-        if peak > 0:
-            dd_pct = max(dd_pct, (peak - eq) / peak)
-    return dd_pct if ledger else None
-
-
 def usd_performance(ledger: list, lots: float,
                     initial_capital: float = DEFAULT_INITIAL_CAPITAL_USD) -> dict:
     """The mandatory USD statistic block for one position-size scenario.
 
     `ledger` rows carry per-1.0-lot USD values; everything scales exactly
-    linearly with `lots` (price move, costs, commission, swap all linear)."""
+    linearly with `lots` (price move, costs, commission, swap all linear).
+    Drawdown percent is measured against a fixed account of
+    `initial_capital` USD (default $10,000) trading `lots`: equity =
+    initial_capital + cumsum(net_usd_per_lot * lots), dd% = maxDD / peak
+    equity. max_drawdown_usd is the same peak-to-trough depth in USD."""
     vals = [r["net_usd_per_lot"] for r in ledger if r.get("net_usd_per_lot") is not None]
     n = len(vals)
     if n == 0:
@@ -261,6 +250,17 @@ def usd_performance(ledger: list, lots: float,
     peak = np.maximum.accumulate(eq)
     dd = peak - eq
     max_dd = float(dd.max())
+    # Account-level drawdown percent: walk the account equity (fixed starting
+    # capital + scaled trade P&L) so dd% is consistent with max_drawdown_usd
+    # and answers "drawdown relative to starting capital" for each scenario.
+    if initial_capital:
+        eq_path = initial_capital + eq
+        peak_path = np.maximum.accumulate(eq_path)
+        peak_equity = float(peak_path.max())
+        max_dd_pct = (max_dd / peak_equity) if peak_equity > 0 else None
+        final_equity = float(eq_path[-1])
+    else:
+        peak_equity = max_dd_pct = final_equity = None
     mw, ml = _consecutive(ledger, "net_usd_per_lot")
     wins = scaled[scaled > 0]
     losses = scaled[scaled < 0]
@@ -284,8 +284,9 @@ def usd_performance(ledger: list, lots: float,
         "expectancy_usd": float(scaled.mean()),
         "total_return_usd": float(scaled.sum()),
         "max_drawdown_usd": max_dd,
-        "max_drawdown_pct": _max_dd_pct(ledger, initial_capital * lots / 1.0)
-        if initial_capital else None,
+        "max_drawdown_pct": max_dd_pct,
+        "peak_equity_usd": peak_equity,
+        "final_equity_usd": final_equity,
         "avg_winning_trade_usd": float(wins.mean()) if len(wins) else None,
         "avg_losing_trade_usd": float(losses.mean()) if len(losses) else None,
         "largest_winning_trade_usd": float(wins.max()) if len(wins) else None,
