@@ -819,6 +819,11 @@ def load_runs() -> list[dict]:
             out.append(s)
     except Exception as exc:
         logger.warning("Lab run DB read failed: %s", exc)
+    # PERMANENT presentation rule: most recent run first, across BOTH sources
+    # (local run dirs and DB-only mirrors). Without this, DB-mirrored runs
+    # were appended after the local list and the history appeared unordered.
+    out.sort(key=lambda s: (s.get("created_at") or "", s.get("run_id") or ""),
+             reverse=True)
     return out
 
 
